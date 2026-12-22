@@ -39,13 +39,24 @@ export class Field {
 }
 
 // ---- reflection probes: the square by night and by day, the court by day
-const side = mobile ? 64 : 256, cube = () => new THREE.CubeRenderTarget(side, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+const side = mobile ? 64 : 256;
+// the reflection pictures: six sides each, painted once (see bake) and loaded as files. Stored as the square root of the light, so bright lamps survive
+const BRIGHT = 8, cube = () => { const t = new THREE.CubeTexture(Array.from({ length: 6 }, () => { const c = document.createElement('canvas'); c.width = c.height = side; c.getContext('2d').fillRect(0, 0, side, side); return c; })); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.needsUpdate = true; return t; };
 const P = { night: { t: cube(), p: [0, 2.4, 2] }, day: { t: cube(), p: [0, 2.4, 2] }, court: { t: cube(), p: [1.9, 1.6, -57] } }, on = uniform(0); export const probeK = uniform(1);
-const boxed = (size, mid) => getParallaxCorrectNormal(reflectVector, vec3(...size), vec3(...mid)), blank = cube(), nodes = [], take = (n, dir, l) => { const t = cubeTexture(blank.texture, dir, l); nodes.push([t, n]); return t.rgb; }; // a blank stands in until the pictures are taken: nothing may show a texture while it is being drawn
+const boxed = (size, mid) => getParallaxCorrectNormal(reflectVector, vec3(...size), vec3(...mid)), take = (n, dir, l) => { const c = cubeTexture(P[n].t, dir, l).rgb; return c.mul(c).mul(BRIGHT); };
 const fres = () => normalView.dot(positionViewDirection).clamp().oneMinus().pow(5).mul(.93).add(.07);
 export const squareMirror = (blur) => { const d = boxed([54, 40, 54], [0, 9, 0]); return mix(take('night', d, blur), take('day', d, blur), env.day).mul(fres()).mul(on).mul(probeK).mul(smoothstep(-34, -27, positionWorld.z)); };
 export const pondMirror = () => take('court', boxed([45, 40, 45], [1.9, 9, -70]), float(0)).mul(fres()).mul(on);
 export const goldMirror = (l) => mix(take('night', reflectVector, l), take('day', reflectVector, l), env.day).mul(on);
-export async function shoot(E, hide) { // E: engine. Taken once behind the loading screen
-  const r = E.renderer, s = E.scene, was = hide.map((o) => o.visible), day = env.day.value; hide.forEach((o) => { o.visible = false; }); on.value = 0; for (const n of ['court', 'day', 'night']) { E.setDay(n !== 'night'); const c = new THREE.CubeCamera(.3, 260, P[n].t); c.position.set(...P[n].p); c.updateMatrixWorld(); E.moon.shadow.needsUpdate = true; c.update(r, s); await new Promise((q) => setTimeout(q, 0)); } E.setDay(!!day); for (const [t, n] of nodes) t.value = P[n].t.texture; on.value = 1; hide.forEach((o, i) => { o.visible = was[i]; }); r.setRenderTarget(null);
+export async function loadProbes() {
+  await Promise.all(Object.keys(P).map((n) => new Promise((ok, no) => { const i = new Image(); i.onerror = no; i.onload = () => { P[n].t.image.forEach((c, k) => c.getContext('2d').drawImage(i, k * 256, 0, 256, 256, 0, 0, side, side)); P[n].t.needsUpdate = true; ok(); }; i.src = `/tex/probe_${n}.webp`; }))); on.value = 1;
+}
+// developer tool: paints the three pictures again after the square has changed. Returns a strip of six sides for each. See docs/design/light.md
+export async function bake(E, hide) {
+  const r = E.renderer, s = E.scene, was = hide.map((o) => o.visible), day = env.day.value, auto = E.moon.shadow.autoUpdate, out = {}, one = new THREE.PerspectiveCamera(-90, 1, .3, 260), rt = new THREE.CubeRenderTarget(256, { type: THREE.HalfFloatType, generateMipmaps: false }); hide.forEach((o) => { o.visible = false; }); on.value = 0; E.moon.shadow.autoUpdate = false;
+  for (const n in P) {
+    E.setDay(n !== 'night'); const c = new THREE.CubeCamera(.3, 260, rt), x = Object.assign(document.createElement('canvas'), { width: 1536, height: 256 }).getContext('2d'); c.position.set(...P[n].p); c.coordinateSystem = r.coordinateSystem; c.updateCoordinateSystem(); c.updateMatrixWorld(true); E.moon.shadow.needsUpdate = true;
+    for (let i = 0; i < 6; i++) { c.children[i].matrixWorld.decompose(one.position, one.quaternion, one.scale); one.updateMatrixWorld(true); r.setRenderTarget(rt, i); r.render(s, one); const px = await r.readRenderTargetPixelsAsync(rt, 0, 0, 256, 256, 0, i), im = x.createImageData(256, 256); for (let k = 0; k < 65536 * 4; k++) im.data[k] = k % 4 === 3 ? 255 : Math.sqrt(Math.min(1, Math.max(0, THREE.DataUtils.fromHalfFloat(px[k])) / BRIGHT)) * 255; x.putImageData(im, i * 256, 0); } out[n] = x.canvas;
+  }
+  r.setRenderTarget(null); E.setDay(!!day); on.value = 1; E.moon.shadow.autoUpdate = auto; E.moon.shadow.needsUpdate = true; hide.forEach((o, i) => { o.visible = was[i]; }); rt.dispose(); return out;
 }

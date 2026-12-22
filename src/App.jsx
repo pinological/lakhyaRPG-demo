@@ -4,7 +4,7 @@ import { initAudio, mute } from './game/audio.js';
 import { useGame, set } from './store.js';
 import { useSave, saved } from './game/save.js';
 import { POWERS } from './game/powers.js';
-import { Icon } from './icons.jsx';
+import { Icon, CatIcon } from './icons.jsx';
 import { Title, Pause } from './Menu.jsx';
 
 
@@ -20,7 +20,7 @@ function Skill({ id, k, name, eng }) {
   );
 }
 const PAW = { jump: ['Space', 'Jump', 'M12 20V6m0 0-5 5m5-5 5 5M5 21h14'], swat: ['F', 'Swat', 'M12 20c-4 0-6-2-6-4.500S9 11 12 11s6 2 6 4.500S16 20 12 20ZM5 10V7m4.500 1V4.500m5 3.500V4.500M19 10V7'], meow: ['E', 'Meow', 'M4 10v4h4l5 4V6L8 10H4Zm12-1c1.500 1.500 1.500 4.500 0 6m2.500-8.500c3 3 3 8 0 11'], rest: ['Q', 'Rest', 'M20 14A8 8 0 1 1 10 4a6.500 6.500 0 0 0 10 10Z'] };
-function Paw({ id, eng, name }) { const [k, n, d] = PAW[id]; return <button className={`sk paw ${id} ready`} aria-label={`${name || n}, key ${k}`} onPointerDown={(e) => { e.stopPropagation(); initAudio(); eng.current.cat.act(id); if (id === 'jump') eng.current.cat.holdJump = 1; }} onPointerUp={() => { eng.current.cat.holdJump = 0; }} onPointerLeave={() => { if (eng.current?.cat) eng.current.cat.holdJump = 0; }}><svg viewBox="0 0 24 24"><path d={d} /></svg><kbd>{k}</kbd><span>{name || n}</span></button>; }
+function Paw({ id, eng, name }) { const [k, n, d] = PAW[id]; return <button className={`sk paw ${id} ready`} aria-label={`${name || n}, key ${k}`} onPointerDown={(e) => { e.stopPropagation(); initAudio(); eng.current.cat.act(id); if (id === 'jump') eng.current.cat.holdJump = 1; }} onPointerUp={() => { eng.current.cat.holdJump = 0; }} onPointerLeave={() => { if (eng.current?.cat) eng.current.cat.holdJump = 0; }}><CatIcon id={id} d={d} /><kbd>{k}</kbd><span>{name || n}</span></button>; }
 // The stick appears under the thumb, wherever on the left it lands, and comes along when the thumb slides too far
 function Stick({ eng }) {
   const zone = useRef(), ring = useRef(), knob = useRef(), o = useRef(null), RAD = 52;

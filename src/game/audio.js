@@ -10,7 +10,7 @@ export function initAudio() {
   const L = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.55 - t * .42); d[i] = lp * (1 - t) ** 3.2 * (i < 700 ? i / 700 : 1); } }
   const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = 1; wet.connect(cv).connect(out);
   nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  amb = noise(.02, 1e6, 300, 'lowpass', 300); beat(); birds();
+  amb = noise(.02, 1e6, 300, 'lowpass', 300); ambience(); beat(); birds();
   for (const n in TAKES) for (let i = 1; i <= TAKES[n]; i++) fetch(`/sfx/${n}${i}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => { (buf[n] ||= []).push(b); }).catch((e) => console.warn('sound missing', n + i, e.message));
 }
 export const mute = (m) => { quiet = m; if (out) out.gain.value = m ? 0 : .8; };
@@ -42,7 +42,29 @@ function birds() { // sparrows on the eaves, pigeons underneath
   if (day && ac.state === 'running' && !quiet) { const f = R(2700, 4300), n = 2 + Math.floor(R(0, 5)), v = R(.006, .018); if (Math.random() < .72) for (let i = 0; i < n; i++) tone(v, R(.05, .1), f * R(.92, 1.1), f * R(.75, 1.25), 'sine', i * R(.1, .15), .8, .012); else for (let i = 0; i < 3; i++) tone(.03, .34, 330 + (i === 1 ? 60 : 0), 290, 'triangle', i * .36, .6, .1); }
   setTimeout(birds, R(500, 2600));
 }
-let rn; export const rainVol = (v) => { if (!ac) return; if (!rn && v < .01) return; rn ||= [noise(.0001, 1e6, 6200, 'highpass', 6200, .3), noise(.0001, 1e6, 900, 'bandpass', 900, .35)]; rn[0].gain.setTargetAtTime(v * .05 + .00001, ac.currentTime, .4); rn[1].gain.setTargetAtTime(v * .06 + .00001, ac.currentTime, .4); };
+// the square itself: wind that swells and drops, leaves moving with it, crickets and frogs after dark, water in the pond, far-off bells
+const POND = { x: 1.9, z: -66.5 }; export const layers = {}; let gust = .4, rainy = 0;
+const layer = (n, src, pan = 0) => { const g = ac.createGain(); g.gain.value = 0; let o = src.connect(g); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; o = o.connect(p); } o.connect(out); return (layers[n] = g); };
+const hiss = (type, f, q) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(); s.buffer = nb; s.loop = true; s.playbackRate.value = R(.85, 1.1); b.type = type; b.frequency.value = f; b.Q.value = q; s.connect(b); s.start(0, Math.random()); return b; };
+// a few seconds of cricket song, looped; two of them at different speeds never line up
+function song(f, len, gap, n) { const L = Math.floor(ac.sampleRate * len), b = ac.createBuffer(1, L, ac.sampleRate), d = b.getChannelData(0); for (let t = R(.05, gap); t < len - .3; t += gap * R(.8, 1.25)) for (let k = 0; k < n; k++) { const a = Math.floor((t + k * .034) * ac.sampleRate), m = Math.floor(.021 * ac.sampleRate); for (let i = 0; i < m && a + i < L; i++) d[a + i] += Math.sin(i / ac.sampleRate * 6.2832 * f) * Math.sin(i / m * Math.PI) ** 2; } const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.start(); return s; }
+function ambience() {
+  const low = hiss('bandpass', 260, .5); layer('wind', low); layer('leaves', hiss('highpass', 3400, .4), .25); layer('water', hiss('bandpass', 620, .8)); layer('crickets', song(4300, 6.1, .62, 3), -.45); layer('crickets2', song(4750, 7.3, .9, 4), .5);
+  const near = (p) => Math.hypot(p.x - ear.x, p.z - ear.z), to = (n, v, k = 1.2) => layers[n].gain.setTargetAtTime(v, ac.currentTime, k);
+  const mix = () => { if (ac.state === 'running') { gust += (R(.1, 1) - gust) * .45; const calm = 1 - Math.min(1, heat) * .7, dry = 1 - Math.min(1, rainy); low.frequency.setTargetAtTime(190 + gust * 210, ac.currentTime, 1.4); to('wind', (day ? .05 : .075) * (.35 + gust), 1.4); to('leaves', (day ? .014 : .009) * gust * gust * 1.6, 1); to('water', .05 / (1 + Math.max(0, near(POND) - 9) ** 2 * .02)); to('crickets', day ? 0 : .02 * calm * dry); to('crickets2', day ? 0 : .014 * calm * dry); } setTimeout(mix, R(1400, 3200)); }; mix(); far();
+}
+// now and then, something further away
+function far() {
+  if (ac.state === 'running' && !quiet) { const k = Math.random(), pond = Math.hypot(POND.x - ear.x, POND.z - ear.z), calm = heat < .3;
+    if (gust > .65 && Math.random() < .5) { const n = 2 + Math.floor(R(0, 4)); for (let i = 0; i < n; i++) { const f = PENTA[Math.floor(Math.random() * 7)] * 4; tone(.011, 1.6, f, f * .999, 'sine', i * R(.12, .3), .9, .003); tone(.004, .7, f * 2.76, f * 2.75, 'sine', i * .2, .6, .003); } } // wind chimes under the eaves
+    else if (k < .16) play('gong', .1, { rate: R(1.9, 2.1), echo: 1, lp: 1500 }); // a temple bell some streets away
+    else if (day) { if (k < .45) for (let i = 0; i < 5; i++) noise(.02, .07, 1100, 'bandpass', 600, .8, i * R(.08, .13)); } // prayer flags flapping
+    else if (calm && k < .4) for (const [d, l] of [[0, .22], [.42, .16], [.62, .5]]) tone(.022, l, 395, 360, 'sine', d, 1, .05); // an owl
+    if (pond < 30) { const v = 1 / (1 + pond * .06); if (!day && !rainy && Math.random() < .8) { const f = R(150, 210), n = 2 + Math.floor(R(0, 3)); for (let i = 0; i < n; i++) for (let j = 0; j < 5; j++) tone(.05 * v, .035, f * 2, f * 1.7, 'triangle', i * .42 + j * .036, .3, .008); } else for (let i = 0; i < 2; i++) tone(.028 * v, .09, R(500, 700), R(1000, 1300), 'sine', i * R(.2, .6), .6, .006); } // frogs, or a drip
+  }
+  setTimeout(far, R(3500, 9000));
+}
+let rn; export const rainVol = (v) => { rainy = v; if (!ac) return; if (!rn && v < .01) return; rn ||= [noise(.0001, 1e6, 6200, 'highpass', 6200, .3), noise(.0001, 1e6, 900, 'bandpass', 900, .35)]; rn[0].gain.setTargetAtTime(v * .05 + .00001, ac.currentTime, .4); rn[1].gain.setTargetAtTime(v * .06 + .00001, ac.currentTime, .4); };
 // long sounds that fade in and out
 const held = {}; function loop(n, vol) { if (!ac) return; let h = held[n]; if (!h) { if (vol < .005 || !buf[n]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n][0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); h = held[n] = g; } h.gain.setTargetAtTime(vol, ac.currentTime, .25); }
 export const purr = (v) => loop('purr', v), crackle = (v) => loop('crackle', v);
@@ -51,7 +73,7 @@ export const sfx = {
   cast: A(() => { play('fire', .8); play('whoosh', .4); }),
   swing: A((k = 1) => { play('whoosh', .5, { rate: k, echo: .1 }); play('fire', .2, { rate: 1.25 * k, max: .35, echo: .05 }); }),
   punch: A((k = 1) => { if (k > 1.25) { play('heavy', 1.05, { rate: .95 }); play('punch', .6, { rate: .8 }); } else play('punch', .95, { rate: 1.12 - (k - 1) * .6 }); tone(.4 * k, .13, 120, 44); }),
-  pop: A((k = 1) => { play('jingle', .5 * k, { rate: 1.7 }); play('whoosh', .5 * k, { rate: 1.6 }); play('chime', .3, { rate: 1.6, echo: .5 }); }), zap: A((k = 1) => { play('blast', .5 * k, { rate: 1.9, echo: .5 }); play('fire', .35 * k, { rate: 2.2 }); play('rumble', .3 * k, { rate: 1.7, max: 1.1, at: .05, echo: .3 }); }),
+  pop: A((k = 1) => { play('jingle', .5 * k, { rate: 1.7 }); play('whoosh', .5 * k, { rate: 1.6 }); play('bell', .2, { rate: 1.9, echo: .5 }); }), zap: A((k = 1) => { play('blast', .5 * k, { rate: 1.9, echo: .5 }); play('fire', .35 * k, { rate: 2.2 }); play('rumble', .3 * k, { rate: 1.7, max: 1.1, at: .05, echo: .3 }); }),
   boom: A((k = 1) => { const v = Math.min(1.1, .3 + k * .65); play('boom', v, { rate: 1.1 - k * .14, echo: .4 }); play('fire', v * .5, { rate: .8, at: .03 }); if (k > .6) play('blast', v * .5, { rate: .85, echo: .4 }); if (k > 1) play('rumble', .5, { rate: 1.2, max: 2.2, echo: .2 }); }),
   crash: A((k = 1) => { if (k > 1) { play('blast', .5, { rate: .7 }); play('wood', .8, { rate: .75 }); for (let i = 0; i < 4; i++) play(i % 2 ? 'wood' : 'rubble', .75 - i * .1, { rate: R(.7, 1), at: .1 + i * .24, gap: 0, echo: .35 }); play('rumble', .35, { rate: 1.6, max: 1.6 }); } else { play('pot', .75 * k + .2); play('stone', .3, { at: .08 }); } }),
   dash: A(() => { play('whoosh', .9, { rate: .6, echo: .3 }); play('fire', .75, { rate: .9 }); }),

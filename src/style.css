@@ -73,3 +73,8 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 @media(max-height:480px){.title nav.main:has(.go small){grid-template-columns:repeat(3,1fr);width:min(600px,82vw)}.main .go{padding:10px 12px}}
 .opt.wide{grid-template-columns:auto 1fr}.seg{display:flex;justify-content:flex-end;gap:4px;flex-wrap:wrap}.seg button{padding:9px 12px;border-radius:7px;background:#0006;font-size:14px}.seg .on{background:var(--ember);color:#1c0a04;font-weight:700}.seg .next{background:var(--gold);color:#1c0a04;font-weight:700}.seg button:disabled{opacity:.35;cursor:default}
 @media(max-height:480px){.opt.wide{gap:8px;padding:6px 12px}.seg button{padding:8px 8px;font-size:13px}}
+@media(max-height:480px) and (pointer:fine){.skills,.day .skills{bottom:62px}}
+/* messages sit low and clear of the action: no box, just lettering with a dark edge */
+.note{bottom:88px;padding:0;background:none;width:max-content;max-width:min(560px,46vw);text-align:center;color:#fff3dc;opacity:.88;font-size:16px;text-shadow:0 1px 2px #000,0 0 6px #000c,0 0 16px #000a}
+@media(max-height:480px){.note{bottom:40px;font-size:14px;max-width:40vw}}
+@media(orientation:portrait){.note{bottom:250px;max-width:86vw;font-size:15px}}

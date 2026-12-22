@@ -1,7 +1,7 @@
 # Icon sheet prompt (Nano Banana Pro)
 
 Settings: aspect ratio **3:2**, **4K**. Attach the Lakhey artwork as a style reference.
-Save the result as `public/ui/icons.png`. The game picks it up by itself.
+Save a new sheet as `public/ui/icons.png` and delete `icons.webp`. The current sheet is the painted one with the dodge, bubble, dance and two mask icons replaced by the real Lakhey model (`tools/icons/sheet.py`).
 
 ```
 Create ONE game icon sprite sheet: a perfectly regular grid of 24 round icons, exactly 6 columns and 4 rows, on a 3:2 canvas. Every cell is the same square size, cells touch edge to edge, no gaps, no margins, no lines between cells. In every cell one circular medallion is centred and fills 92% of the cell, with the same thin antique-gold rim. Everything outside the circles is flat black #000000.

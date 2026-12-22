@@ -14,7 +14,7 @@ import { Kali } from './kali.js';
 import { Bars, Pops } from './bars.js';
 import { CatMode, daylight } from './cat.js';
 import { env, mobile, handheld } from './env.js';
-import { shoot, probeK } from './light.js';
+import { loadProbes, probeK } from './light.js';
 import { initAudio, sfx, from, listen, setHeat } from './audio.js';
 import { thin, thinCards, Blobs } from './lite.js';
 import { set, get } from '../store.js';
@@ -37,7 +37,7 @@ export class Engine {
     let done = 0; const total = names.length + 10, tick = (p) => p.then((x) => { set({ progress: ++done / total * .8 }); return x; }), tex = {};
     const gl = new GLTFLoader(), [lakhya, khyah, kichkandi, kali, props, man, bin, atlas, tree, leaves] = await Promise.all([tick(gl.loadAsync('/models/lakhya.glb')), tick(gl.loadAsync('/models/khyah.glb')), tick(gl.loadAsync('/models/kichkandi.glb')), tick(gl.loadAsync('/models/kali.glb')), tick(gl.loadAsync('/models/props.glb')), tick(fetch('/models/shatter.json').then((x) => x.json())), tick(fetch('/models/shatter.bin').then((x) => x.arrayBuffer())), tick(tl.loadAsync('/tex/fire_atlas.png')), tick(gl.loadAsync('/models/tree.glb')), tick(tl.loadAsync('/tex/leaves.webp')),
       ...names.map((n) => tick(tl.loadAsync(`/tex/${n}.jpg`)).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = mobile ? 2 : 8; if (/diff|albedo|emissive/.test(n)) t.colorSpace = THREE.SRGBColorSpace; if (/^(lakhya|khyah|kichkandi|kali)_/.test(n)) t.flipY = false; tex[n] = t; }))]);
-    if (this.dead) return; set({ stage: 'Lighting the lanterns', progress: .84 });
+    if (this.dead) return; set({ stage: 'Lighting the lanterns', progress: .84 }); performance.mark('lakhey:loaded'); const probes = loadProbes().catch((e) => console.warn('reflections missing', e));
     if (mobile) { const parts = (g) => { const o = []; g.scene.traverse((m) => { if (m.isMesh) o.push(m); }); return o; }; for (const [g, k] of [[lakhya, .7], [khyah, .4], [kichkandi, .45], [kali, .62]]) for (const m of parts(g)) { if (g === kali) { const c = m.geometry.clone(); await thin(c, .2); m.geometry.userData.far = c.index; } await thin(m.geometry, k, g === kali ? ['LockBorder'] : undefined); m.geometry.userData.near = m.geometry.index; } for (const m of parts(tree)) m.name.startsWith('leaves') ? thinCards(m.geometry, .22, 1.95) : await thin(m.geometry, .22); this.blobs = new Blobs(scene); }
     tex.leaves = leaves; this.sky = makeSky(scene, r, tex.night_sky, tex.day_sky);
     scene.fogNode = fog(mix(mix(vec3(.04, .055, .1), vec3(.085, .078, .1), smoothstep(14, 0, positionWorld.y)), vec3(.56, .66, .78), env.day).mul(env.storm.mul(.35).oneMinus()).add(vec3(.3, .36, .55).mul(env.bolt).mul(.5)), densityFogFactor(env.fogD));
@@ -46,7 +46,7 @@ export class Engine {
     this.world.onArea = (x, y, z, r, dmg) => { if (!this.blow) this.nature.ignite(x, z, r); this.spirits.damage(x, y, z, r * this.mods.area, dmg * this.mods.dmg); };
     this.world.onBreak = (p, big) => { if (p.house && this.run.on) this.run.say(this.world.foe ? 'A house has fallen' : 'You broke a house!'); if (!this.world.foe && !(p.house && this.run.on)) { this.charge(p.house ? 14 : big ? 25 : 8); this.hits++; this.hitT = 2.5; } this.shake(big ? .5 : .12); };
     this.ballGeo = new THREE.IcosahedronGeometry(.26, 4); this.ballMat = fireballMaterial(); this.pool = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(this.ballGeo, this.ballMat); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
-    this.rebuild(); await this.warm(); if (this.dead) return; await shoot(this, [this.player.root, this.kali.root]); this.bind(); this.last = performance.now(); r.setAnimationLoop((t) => this.frame(t)); set({ progress: 1, ready: true }); try { localStorage.removeItem('lakhya.try'); } catch {}
+    const mk = (n) => performance.mark("lakhey:" + n); mk("built"); this.rebuild(); await this.warm(); mk("warm"); if (this.dead) return; await probes; mk("lit"); this.bind(); this.last = performance.now(); r.setAnimationLoop((t) => this.frame(t)); set({ progress: 1, ready: true }); try { localStorage.removeItem('lakhya.try'); } catch {}
   }
   setDay(v) { daylight(this, v); }
   charge(n) { this.energy = Math.min(100, this.energy + n * this.mods.gain); }
