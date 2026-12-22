@@ -6,6 +6,7 @@ import { sfx } from './audio.js';
 import { Ragdoll, clean } from './puppet.js';
 import { Moves } from './moves.js';
 const UP = /Spine|Neck|Head|Shoulder|Arm|Hand/, SC = 1.12, v = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3();
+const R = (a, b) => a + Math.random() * (b - a);
 export class Player {
   constructor(scene, fx, A) {
     this.fx = fx; const o = this.root = A.lakhya.scene; o.scale.setScalar(SC); scene.add(o); this.pos = o.position; this.pos.set(0, 0, 8); this.vel = new THREE.Vector3(); this.yaw = Math.PI; this.ground = true; this.heat = uniform(0);
@@ -59,8 +60,11 @@ export class Player {
       // rotate about the character's own right / forward axes, expressed in the parent bone's space
       s.b.parent.getWorldQuaternion(q).invert().multiply(q2); const e = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.x, 0, s.z)), inv = q.clone().invert(); s.b.quaternion.copy(q).multiply(e).multiply(inv).multiply(s.rest); s.b.updateMatrixWorld(true); }
   }
+  // Fire grows out of the palms and the mane. It rides along with him, and streams back from whichever way the hand is moving.
   flames(dt, st) {
-    const fx = this.fx, pow = st.power, n = (this.emit += dt * (st.calm ? 26 : 46 + pow * 90)) | 0; this.emit -= n; const mv = .35;
-    for (let i = 0; i < n; i++) { const r = Math.random(); if (r < .62 || st.noHead) { if (st.noHead && i % 2 === 0) continue; this.palm(i % 2 ? 'Left' : 'Right', v); const s = .75 + pow * .8; fx.sprite(T.FLAME, v.x + (Math.random() - .5) * .1, v.y + .2 * s, v.z + (Math.random() - .5) * .1, { vx: this.vel.x * mv, vz: this.vel.z * mv, vy: .8, s0: s, s1: s * .5, life: .34, c: [1.5, 1.4, 1.3] }); } else { this.bone('Head', v, .35); const a = Math.random() * 6.28; fx.sprite(T.FLAME, v.x + Math.cos(a) * .27, v.y + .12 + Math.random() * .2, v.z + Math.sin(a) * .27, { vx: this.vel.x * mv, vz: this.vel.z * mv, vy: 1, s0: .8 + pow * .6, s1: .35, life: .42, c: [1.5, 1.3, 1.2] }); } if (r < .16) fx.spark(v.x, v.y + .1, v.z, (Math.random() - .5) * 1.2, 1 + Math.random() * 1.5, (Math.random() - .5) * 1.2, { g: -1.5, life: 1.1, size: .02 }); }
+    const fx = this.fx, pow = st.power, W = this.vel, H = this.hands ||= { Left: { p: new THREE.Vector3(), v: new THREE.Vector3() }, Right: { p: new THREE.Vector3(), v: new THREE.Vector3() } }, n = (this.emit += dt * (st.calm ? 46 : 60 + pow * 70)) | 0; this.emit -= n; const rn = (k) => (Math.random() - .5) * k;
+    for (const k in H) { const h = H[k]; this.palm(k, v); h.o = h.p.clone(); if (h.p.distanceToSquared(v) > 4) h.o.copy(v); h.v.lerp(ax.copy(v).sub(h.o).divideScalar(Math.max(dt, .008)).sub(W).clampLength(0, 12), .6); h.p.copy(v); }
+    for (let i = 0; i < n; i++) { const r = Math.random(); if (r < .66 || st.noHead) { if (st.noHead && i % 2 === 0) continue; const h = H[i % 2 ? 'Left' : 'Right'], t = Math.random(), s = .5 + pow * .5, sp = Math.min(1, h.v.length() / 5), d = [-h.v.x * .3 + rn(.5), 1.1 - h.v.y * .3 + rn(.3), -h.v.z * .3 + rn(.5)]; v.lerpVectors(h.o, h.p, t); fx.sprite(T.LICK, v.x + rn(.05), v.y - .03, v.z + rn(.05), { dir: d, vx: W.x * .95 + d[0] * .25, vy: W.y * .9 + d[1] * .25, vz: W.z * .95 + d[2] * .25, drag: .1, s0: s * R(.7, 1.1) * (1 + sp * .35), s1: s * .55, life: R(.16, .3), c: [1.2, 1.05, .95] }); if (r < .12) fx.sprite(T.GLOW, h.p.x, h.p.y, h.p.z, { vx: W.x, vy: W.y, vz: W.z, drag: .1, s0: .5 + pow * .4, s1: .2, life: .1, c: [1.5, .55, .14] }); }
+      else { this.bone('Head', v, .35); const a = Math.random() * 6.28, x = Math.cos(a), z = Math.sin(a), d = [x * .35 - W.x * .16, 1, z * .35 - W.z * .16]; fx.sprite(T.LICK, v.x + x * .24, v.y + .02 + Math.random() * .16, v.z + z * .24, { dir: d, vx: W.x * .95, vy: W.y * .9 + .3, vz: W.z * .95, drag: .1, s0: R(.55, .85) + pow * .45, s1: .4, life: R(.22, .4), c: [1.15, 1, .9] }); } if (r < .16) fx.spark(v.x, v.y + .1, v.z, W.x * .5 + rn(1.2), 1 + Math.random() * 1.5, W.z * .5 + rn(1.2), { g: -1.5, life: 1.1, size: .02 }); }
   }
 }

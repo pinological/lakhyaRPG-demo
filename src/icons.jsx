@@ -11,7 +11,8 @@ export const DRAW = {
 const CAT = ['rest', 'meow', 'swat', 'jump']; let cats = null; const cwait = new Set(); for (const n of ['webp', 'png']) { const i = new Image(); i.onload = () => { cats = i.src; cwait.forEach((f) => f(cats)); }; i.src = `/ui/cat.${n}`; }
 export function CatIcon({ id, d }) { const [src, on] = useState(cats), n = CAT.indexOf(id); useEffect(() => { cwait.add(on); return () => cwait.delete(on); }, []); return src ? <i className="ic" style={{ backgroundImage: `url(${src})`, backgroundSize: '200% 200%', backgroundPosition: `${(n % 2) * 100}% ${Math.floor(n / 2) * 100}%` }} /> : <svg viewBox="0 0 24 24"><path d={d} /></svg>; }
 let sheet = null; const wait = new Set(); for (const n of ['webp', 'png']) { const i = new Image(); i.onload = () => { sheet = i.src; wait.forEach((f) => f(sheet)); }; i.src = `/ui/icons.${n}`; }
-export function Icon({ id }) {
+export function Icon(p) { return p.id === 'pclaws' || p.id === 'spaws' ? <CatIcon id="swat" d={DRAW.ember} /> : <Painted {...p} />; }
+function Painted({ id }) {
   const [src, on] = useState(sheet), k = SHEET.includes(id) ? id : SAME[id] || id, n = SHEET.indexOf(k); useEffect(() => { wait.add(on); return () => wait.delete(on); }, []);
   return src && n >= 0 ? <i className="ic" style={{ backgroundImage: `url(${src})`, backgroundPosition: `${(n % 6) * 20}% ${Math.floor(n / 6) * 100 / 3}%` }} /> : <svg viewBox="0 0 24 24"><path d={DRAW[k] || DRAW.ember} /></svg>;
 }

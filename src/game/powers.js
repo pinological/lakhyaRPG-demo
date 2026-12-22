@@ -4,6 +4,7 @@ import { T } from './fx.js';
 import { sfx, from } from './audio.js';
 const R = (a, b) => a + Math.random() * (b - a), V = (x, y, z) => new THREE.Vector3(x, y, z), MAX = 5;
 export const POWERS = {
+  claws: ['Kali’s claws', ['Kali hits twice as hard', 'She hits harder and strikes more often', 'She leaps on to a second spirit and lands in a burst of moonlight', 'Her claws cut deeper', 'She strikes three spirits in a row']],
   lamps: ['Circling lamps', ['Two butter lamps circle you and burn what they touch', 'A third lamp', 'They burn hotter', 'A fourth lamp, a wider circle', 'Six lamps']],
   bolt: ['Sky bolt', ['Lightning strikes a spirit every few seconds', 'It strikes more often', 'It strikes two at once', 'It strikes harder', 'It strikes three at once']],
   cymbals: ['Flying cymbals', ['A bronze cymbal flies out and comes back', 'It cuts deeper', 'A second cymbal', 'They fly further', 'A third cymbal']],
@@ -34,7 +35,7 @@ export class Powers {
     for (let i = this.fires.length - 1; i >= 0; i--) { const q = this.fires[i], l = L.wake || 1, r = l > 3 ? 1.15 : .8; q.t -= dt; if (q.t < 0) { this.fires.splice(i, 1); continue; } if (Math.random() < dt * 11) f.sprite(T.FLAME, q.x + R(-r, r) * .6, .35, q.z + R(-r, r) * .6, { vy: .7, s0: 1.1, s1: .3, life: .45, c: [1.6, 1.3, 1.1] }); if ((q.n -= dt) < 0) { q.n = .5; if (this.near(q.x, q.z, r + .4).length) this.hit(q.x, .4, q.z, r, [.45, .45, .75, .85, 1.2][l - 1]); } }
     if (L.shield) { const most = L.shield > 4 ? 2 : 1; if (this.veil < most && (this.veilT -= dt) < 0) { this.veil++; this.veilT = 8; sfx.orb(6); } if (this.veil && live && Math.random() < dt * 9) { const a = this.a * 1.3 + R(0, .8); f.spark(p.x + Math.cos(a) * .85, p.y + R(.2, 1.9), p.z + Math.sin(a) * .85, -Math.sin(a) * 1.6, .3, Math.cos(a) * 1.6, { g: -.2, life: .6, size: .03, k: 1 }); } }
   }
-  strike(x, z, d) { const e = this.e, f = e.fx; let ox = 0, oz = 0; for (let i = 0; i < 15; i++) { ox += R(-.35, .35); oz += R(-.35, .35); const k = i / 15; f.sprite(T.GLOW, x + ox * k, .4 + i * .72, z + oz * k, { s0: 1.25, s1: .15, life: .2 + k * .08, c: [1.5, 1.9, 3.4] }); } f.flash(V(x, 2, z), 60, .22, 0x9fc0ff); f.sparks({ x, y: .3, z }, 22, 6, { up: 3 }); f.decal(x, z, 1.7, 1.5); from(x, z).zap?.(); this.hit(x, .8, z, 1.1, d); }
+  strike(x, z, d) { const e = this.e; e.fx.thunderbolt(x, z); e.shake(.22); from(x, z).zap(); this.hit(x, .8, z, 1.1, d); }
 }
 // the bubble he rides on a second jump
 import { normalView, positionViewDirection, positionLocal, sin, time, mix, vec3, vec4, uniform } from 'three/tsl';

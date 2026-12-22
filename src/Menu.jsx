@@ -3,6 +3,9 @@ import { useGame, set } from './store.js';
 import { useSave, tune, save, SHRINE, price, buy } from './game/save.js';
 import { mute, initAudio } from './game/audio.js';
 import { Icon } from './icons.jsx';
+import { PLACES } from './game/places.js';
+
+const Places = () => { const f = useSave((s) => s.places); return <ul className="places">{PLACES.map((p) => <li key={p.id} className={f.includes(p.id) ? '' : 'no'}><b>{f.includes(p.id) ? p.name : 'Not found yet'}</b>{f.includes(p.id) && <><i lang="ne">{p.np}</i><p>{p.text}</p></>}</li>)}</ul>; };
 
 const Back = ({ to, go }) => <button className="back" onClick={() => go(to)} aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>Back</button>;
 export function Settings({ eng }) {
@@ -18,7 +21,7 @@ export function Settings({ eng }) {
     <div className="opt wide"><span>Graphics{next && <small>This restarts the page. {run ? 'Your night continues from the start of this wave.' : 'Your progress is kept.'}</small>}</span><div className="seg">{[['lite', 'Light'], ['fast', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']].map(([k, n]) => <button key={k} aria-pressed={q === k} disabled={!gpu && (k === 'high' || k === 'ultra')} className={q === k ? 'on' : next === k ? 'next' : ''} onClick={() => { if (k === q) return go2(null); if ((k === 'lite') !== (q === 'lite') && next !== k) return go2(k); go2(null); eng.current.graphics(k); }}>{next === k ? 'Restart' : n}</button>)}</div></div>
     <div className="opt wide"><span>Sharpness</span><div className="seg">{[[0, 'Auto'], [.7, 'Low'], [1, 'Normal'], [1.5, 'Sharp'], [2, 'Finest']].filter(([v]) => v <= Math.max(1, devicePixelRatio + .3)).map(([v, n]) => <button key={n} aria-pressed={c.sharp === v} className={c.sharp === v ? 'on' : ''} onClick={() => eng.current.sharp(v)}>{n}</button>)}</div></div>
     {!run && <button className="opt" onClick={() => eng.current.weather.cycle()}><span>Weather</span><b>{w}</b></button>}
-    {!run && <button className="opt warn" onClick={() => { if (!sure) return ask(true); save({ embers: 0, perm: {}, best: 0, nights: 0, won: 0, friend: false, night: null, garl: null }); ask(false); }}><span>{sure ? 'Tap again to erase everything' : 'Erase saved progress'}</span></button>}
+    {!run && <button className="opt warn" onClick={() => { if (!sure) return ask(true); save({ embers: 0, perm: {}, best: 0, nights: 0, won: 0, friend: false, night: null, garl: null, places: [] }); ask(false); }}><span>{sure ? 'Tap again to erase everything' : 'Erase saved progress'}</span></button>}
   </div>;
 }
 export function Shrine() {
@@ -26,8 +29,8 @@ export function Shrine() {
 }
 const How = () => { const touch = matchMedia('(pointer:coarse)').matches; return <div className="how">
   <section><h3>Lakhey</h3><p>{touch ? 'Left thumb anywhere on the left side walks. Push all the way to run. Drag on the right to look.' : 'W A S D to walk, Shift to run, mouse to look, Esc for the menu.'}</p><p>Hold the fist to punch. Jump twice for the bubble, and keep jump held to float in it. Punch in the air to come down like a meteor.</p><p>Roll away just before a blow lands and time slows down.</p></section>
-  <section><h3>The night</h3><p>Six waves. Keep at least half of the houses standing. Every few spirits you gain a level and choose a power. The game saves at the start of each wave.</p></section>
-  <section><h3>Kali the Cat</h3><p>Jump at a wall and hold to climb. Go through a violet hoop to start a run. Sit still near Lakhey and see what he does.</p></section></div>; };
+  <section><h3>The night</h3><p>Six waves. Keep at least half of the houses standing. Every few spirits you gain a level and choose a power. The game saves at the start of each wave.</p><p>Kali fights beside you. Choose Kali’s claws, or sharpen them at the shrine, to make her stronger.</p></section>
+  <section><h3>Kali the Cat</h3><p>Jump at a wall and hold to climb. Go through a violet hoop to start a run. Walk up to a golden marker to learn about the place. The lane north leads to two more courts. Sit still near Lakhey and see what he does.</p></section></div>; };
 export function Title({ eng, start }) {
   const s = useGame(), v = useSave(), [page, go] = useState('home'), n = v.night;
   if (page !== 'home' && s.ready) return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ shrine: 'The shrine', set: 'Settings', how: 'How to play' }[page]}</h2>{page === 'shrine' ? <Shrine /> : page === 'set' ? <Settings eng={eng} /> : <How />}</section>;
@@ -41,8 +44,8 @@ export function Title({ eng, start }) {
 }
 export function Pause({ eng }) {
   const s = useGame(), [page, go] = useState('home'), g = eng.current;
-  if (page !== 'home') return <section className="sheet menu"><Back to="home" go={go} /><h2>{page === 'set' ? 'Settings' : 'How to play'}</h2>{page === 'set' ? <Settings eng={eng} /> : <How />}</section>;
-  return <section className="sheet menu"><h2>Paused</h2><nav className="col"><button className="go" autoFocus onClick={() => g.pause(false)}>Carry on</button><button className="go alt" onClick={() => go('set')}>Settings</button><button className="go alt" onClick={() => go('how')}>How to play</button>
+  if (page !== 'home') return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ set: 'Settings', how: 'How to play', places: 'Places' }[page]}</h2>{page === 'set' ? <Settings eng={eng} /> : page === 'places' ? <Places /> : <How />}</section>;
+  return <section className="sheet menu"><h2>Paused</h2><nav className="col"><button className="go" autoFocus onClick={() => g.pause(false)}>Carry on</button><button className="go alt" onClick={() => go('set')}>Settings</button><button className="go alt" onClick={() => go('how')}>How to play</button>{s.cat && <button className="go alt" onClick={() => go('places')}>Places found</button>}
     {!s.run && <button className="go alt" onClick={() => { set({ menu: null }); g.begin(s.cat ? 'free' : 'cat'); }}>{s.cat ? 'Switch to Lakhey' : 'Switch to Kali'}</button>}
     <button className="go alt" onClick={() => g.toMenu()}>Main menu</button></nav>{s.run && <p>Leaving is safe. The night continues from the start of this wave.</p>}</section>;
 }

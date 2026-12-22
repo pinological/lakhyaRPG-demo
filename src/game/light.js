@@ -4,8 +4,8 @@ import * as THREE from 'three/webgpu';
 import { texture, cubeTexture, uniform, vec2, vec3, float, mix, smoothstep, positionWorld, normalWorldGeometry, normalView, positionViewDirection, reflectVector, getParallaxCorrectNormal } from 'three/tsl';
 import { env, mobile } from './env.js';
 import { SUN } from './sky.js';
-import { TREES } from './env.js';
-export const C = .5, X0 = -48, Z0 = -98, W = 200, D = 296; // half-metre cells
+import { TREES, DURBAR } from './env.js';
+export const C = .5, X0 = -48, Z0 = -98, W = 266, D = 296; // half-metre cells
 const data = new Uint8Array(W * D * 4).fill(255), tex = new THREE.DataTexture(data, W, D); tex.magFilter = tex.minFilter = THREE.LinearFilter; for (let i = 0; i < W * D; i++) data[i * 4 + 1] = data[i * 4 + 2] = 0; tex.needsUpdate = true;
 const at = (xz) => texture(tex, xz.sub(vec2(X0, Z0)).div(vec2(W * C, D * C)));
 // 1 in the open, darker in corners, under eaves and along the foot of walls
@@ -14,11 +14,11 @@ export const skyAt = () => { const n = normalWorldGeometry, y = positionWorld.y,
 export const bounceAt = () => { const n = normalWorldGeometry; return vec3(1, .62, .4).mul(at(positionWorld.xz.add(n.xz.mul(1.2))).g).mul(smoothstep(7, .3, positionWorld.y)).mul(smoothstep(.9, .2, n.y)).mul(env.day).mul(.34); };
 
 // where the old road runs: a round of flagstones where he dances, one road through the gate to the court, one across the square
-export const LANE_X = 1.9, onRoad = (x, z) => { const k = Math.min(1, Math.max(0, (-14 - z) / 12)), cx = LANE_X * k * k * (3 - 2 * k), r = Math.hypot(x, z - 1.5); return Math.abs(x - cx) < 1.95 && z > -52 && z < 27 || Math.abs(z - 1.5) < 1.5 && Math.abs(x) < 26 || r < 5.4 || (Math.abs(x - LANE_X) < 11.4 && Math.abs(z + 66.5) < 15.2 && !(Math.abs(x - LANE_X) < 8.6 && Math.abs(z + 66.5) < 12.4)); };
-export const LAWNS = [...TREES.map(([x, z]) => [x, z, 4.6]), [-22, 22, 5], [22, 22, 5], [22, -22, 4.4], [-22, -21, 4.4], [-8.5, 16.5, 2.4], [8.7, 17, 2.4], [-17, -5, 3], [17.5, -4, 3], [LANE_X - 16, -48.5, 5], [LANE_X + 16, -88, 5.5], [LANE_X + 17, -78, 4]];
+export const LANE_X = 1.9, onRoad = (x, z) => { const k = Math.min(1, Math.max(0, (-14 - z) / 12)), cx = LANE_X * k * k * (3 - 2 * k), r = Math.hypot(x, z - 1.5); return Math.abs(x - cx) < 1.95 && z > -52 && z < 27 || Math.abs(z - 1.5) < 1.5 && Math.abs(x) < 26 || r < 5.4 || (Math.abs(z - DURBAR.z) < 1.9 && x > LANE_X + 9 && x < DURBAR.x + 11) || (Math.abs(x - DURBAR.x) < 6.6 && Math.abs(z - DURBAR.z) < 6.6) || (Math.abs(x - DURBAR.x - 3) < 1.7 && z > DURBAR.z && z < DURBAR.z + 13) || (Math.abs(x - DURBAR.x + 5.5) < 1.7 && z < DURBAR.z && z > DURBAR.z - 14) || (Math.abs(x - LANE_X) < 11.4 && Math.abs(z + 66.5) < 15.2 && !(Math.abs(x - LANE_X) < 8.6 && Math.abs(z + 66.5) < 12.4)); };
+export const LAWNS = [...TREES.map(([x, z]) => [x, z, 4.6]), [-22, 22, 5], [22, 22, 5], [22, -22, 4.4], [-22, -21, 4.4], [-8.5, 16.5, 2.4], [8.7, 17, 2.4], [-17, -5, 3], [17.5, -4, 3], [LANE_X - 16, -48.5, 5], [LANE_X + 16, -88, 5.5], [LANE_X + 17, -78, 4], [76, -89, 4], [38.5, -51.5, 3.6], [76.5, -50.6, 3], [39, -87.5, 3], [51.5, -52, 2.4]];
 export const inLawn = (x, z) => { let m = 0; for (const [a, b, r] of LAWNS) m = Math.max(m, 1 - Math.hypot(x - a, z - b) / r); return onRoad(x, z) ? 0 : m; };
 // the same two masks painted into a texture: r road edge, g lawn
-const GW = 240, GD = 340, gd = new Uint8Array(GW * GD * 4); { for (let j = 0; j < GD; j++) for (let i = 0; i < GW; i++) { const x = -48 + (i + .5) * .42, z = -100 + (j + .5) * .42; let n = 0; for (const [a, b] of [[-.14, -.14], [.14, -.14], [-.14, .14], [.14, .14]]) n += onRoad(x + a, z + b); const o = (j * GW + i) * 4; gd[o] = n * 63; gd[o + 1] = 255 * Math.min(1, Math.max(0, inLawn(x, z) * 3 + .1 * Math.sin(x * 3.1) * Math.sin(z * 2.7))); gd[o + 3] = 255; } }
+const GW = 320, GD = 340, gd = new Uint8Array(GW * GD * 4); { for (let j = 0; j < GD; j++) for (let i = 0; i < GW; i++) { const x = -48 + (i + .5) * .42, z = -100 + (j + .5) * .42; let n = 0; for (const [a, b] of [[-.14, -.14], [.14, -.14], [-.14, .14], [.14, .14]]) n += onRoad(x + a, z + b); const o = (j * GW + i) * 4; gd[o] = n * 63; gd[o + 1] = 255 * Math.min(1, Math.max(0, inLawn(x, z) * 3 + .1 * Math.sin(x * 3.1) * Math.sin(z * 2.7))); gd[o + 3] = 255; } }
 export const paint = new THREE.DataTexture(gd, GW, GD); paint.magFilter = paint.minFilter = THREE.LinearFilter; paint.needsUpdate = true; export const paintAt = (xz) => texture(paint, xz.sub(vec2(-48, -100)).div(vec2(GW * .42, GD * .42)));
 
 export class Field {

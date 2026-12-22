@@ -19,10 +19,22 @@ A playable, destructible Kathmandu square in Three.js (WebGPU) and React.
 - `src/game/pipeline.js`: SSGI, stochastic reflections, TRAA, bloom, grade
 - `src/game/world.js`: arena, materials, damage, baked destruction
 - `src/game/player.js`: animation, subsurface material, spring hair and cloth
-- `src/game/fx.js`: flipbook fire and smoke, sparks, lava decals, fire column
+- `src/game/fx.js`: eight fluid and flame animations on one sheet (`tools/build_flipbooks.py`), sparks, lightning, lava decals, fire column
 - `src/game/engine.js`: skills, camera, input. Tuning: `CD` and `COST` at the top
 - `source/`: TextureCraft project, rigged .blend (Mixamo bone names), props .blend
 - `tools/`: scripts that made the textures, rig, props and flipbooks
+
+- `src/game/landmarks.js`, `tools/build_landmarks.py`: the Basantapur monuments, sculpted by script in Blender 5.2 with contact shading baked into the corners
+- `src/game/places.js`: the twelve places to find, and what is told about them. Sources: [docs/places.md](docs/places.md)
+- `src/game/kali.js`: Kali at night. She finds the house under attack and fights beside Lakhey (10% of his punch at first, 60% at level five)
+- `src/game/cull.js`: draws only what the camera can see and no building hides
+
+To rebuild the monuments:
+
+    blender -b --factory-startup -P tools/build_landmarks.py -- <empty folder>
+    node tools/pack_glb.mjs <folder>/landmarks.glb public/models/landmarks.glb public/models/landmarks.bin
+
+Copy `landmarks.json` from that folder to `public/models/` too.
 
 ## Destruction
 Each prop is pre-fractured and its collapse baked at 15 FPS into `shatter.bin`. The GPU plays it back and blends frames, so breaking things costs no CPU physics.

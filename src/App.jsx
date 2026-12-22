@@ -1,3 +1,4 @@
+import { MiniMap } from './MiniMap.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Engine, CD, TIERS } from './game/engine.js';
 import { initAudio, mute } from './game/audio.js';
@@ -29,15 +30,6 @@ function Stick({ eng }) {
   const end = (e) => { if (o.current && e.pointerId !== o.current.id) return; o.current = null; if (eng.current) eng.current.stick = { x: 0, y: 0 }; knob.current.style.transform = ''; ring.current.classList.remove('live', 'full'); ring.current.style.left = ring.current.style.top = ring.current.style.bottom = ''; };
   return <div className="zone" ref={zone} onPointerDown={(e) => { if (o.current) return; e.currentTarget.setPointerCapture(e.pointerId); initAudio(); eng.current.touch = true; const r = e.currentTarget.getBoundingClientRect(); o.current = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top }; place(e.clientX - r.left, e.clientY - r.top); ring.current.classList.add('live'); }} onPointerMove={mv} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}><div className="stick" ref={ring}><i ref={knob} /></div></div>;
 }
-function Map({ eng }) {
-  const ref = useRef();
-  useEffect(() => { const t = setInterval(() => { const g = eng.current, c = ref.current?.getContext('2d'); if (!g?.run?.on || !c) return; const S = 168, k = S / 62, X = (v) => (v + 31) * k; c.clearRect(0, 0, S, S);
-    for (const p of g.run.houses) { p.alarm = Math.max(0, (p.alarm || 0) - .12); const side = Math.abs(p.n) > .5, w = (side ? p.hz : p.hx) * 2 * k - 1.5, h = (side ? p.hx : p.hz) * 2 * k - 1.5; c.fillStyle = p.state ? '#5a2a20' : p.alarm > 0 ? (Math.floor(performance.now() / 160) % 2 ? '#ff4a3a' : '#f6e7cf') : '#e9b44c'; c.globalAlpha = p.state ? .45 : .4 + .6 * p.hp / p.max; c.fillRect(X(p.x) - w / 2, X(p.z) - h / 2, w, h); } c.globalAlpha = 1;
-    for (const s of g.spirits.list) { if (s.st === 'dead') continue; c.fillStyle = '#c9a2ff'; c.beginPath(); c.arc(X(s.x), X(s.z), s.boss ? 6 : 3, 0, 7); c.fill(); }
-    if (g.kali) { c.fillStyle = '#fff'; c.strokeStyle = '#a678ff'; c.lineWidth = 2.5; c.beginPath(); c.arc(X(g.kali.pos.x), X(g.kali.pos.z), 3.5, 0, 7); c.fill(); c.stroke(); }
-    const p = g.player.pos, a = g.cam.yaw; c.save(); c.translate(X(p.x), X(p.z)); c.rotate(-a); c.fillStyle = '#ff6a21'; c.beginPath(); c.moveTo(0, -8); c.lineTo(5.5, 6); c.lineTo(-5.5, 6); c.fill(); c.restore(); }, 100); return () => clearInterval(t); }, []);
-  return <canvas ref={ref} className="map" width="168" height="168" aria-label="Map of the square" />;
-}
 export default function App() {
   const host = useRef(), eng = useRef(null), s = useGame(), hud = useSave((v) => v.set.hud), showFps = useSave((v) => v.set.fps);
   useEffect(() => { const e = eng.current = new Engine(host.current); window.__game = e; e.init().catch((x) => { console.error(x); set({ error: String(x.message || x) }); }); return () => e.dispose(); }, []);
@@ -47,13 +39,15 @@ export default function App() {
     <main>
       <div ref={host} className="view" />
       {s.started && <div style={{ '--hud': hud }} className={`hud ${cat ? 'day' : ''} ${cat?.rest ? 'calm' : ''}`}>
-        {r && <><Map eng={eng} /><div className="hp" role="meter" aria-label="Health" aria-valuenow={Math.round(s.hp)}><i style={{ transform: `scaleX(${s.hp / s.maxHp})` }} /><span>{Math.ceil(s.hp)}</span></div>
+        {(r || cat) && <MiniMap eng={eng} />}
+        {r && <><div className="hp" role="meter" aria-label="Health" aria-valuenow={Math.round(s.hp)}><i style={{ transform: `scaleX(${s.hp / s.maxHp})` }} /><span>{Math.ceil(s.hp)}</span></div>
           <div className={`stand ${r.houses - r.min < 4 ? 'low' : ''}`}><strong>{r.houses}</strong> of {r.total} houses standing<small>Lose below {r.min}</small></div>
           <div className="lvl" aria-label={`Level ${r.lv}`}><i style={{ transform: `scaleX(${Math.min(1, r.xp)})` }} /><b>Level {r.lv}</b></div>
           <div className="pow">{Object.entries(r.pow).map(([k, l]) => <span key={k} title={POWERS[k][0]}><Icon id={'p' + k} /><b>{l}</b></span>)}</div>
           {r.boss && <div className="boss"><span>{r.boss.name}</span><i><b style={{ transform: `scaleX(${Math.max(0, r.boss.k)})` }} /></i></div>}
           {s.hurt > 0 && <div className="ouch" key={s.hurt} />}</>}
         {cat ? <div className="top"><strong>{cat.got}</strong><em>of {cat.all} marigold garlands</em></div> : <div className="top"><strong>{r ? r.left : s.broken}</strong><em>{r ? `spirits left, wave ${r.wave} of ${r.waves}` : 'broken'}</em></div>}
+        {cat?.place && !cat.run && <aside className="place" key={cat.place.id}><b>{cat.place.name}</b><i lang="ne">{cat.place.np}</i><p>{cat.place.text}</p><small>{cat.found} of 12 places found</small></aside>}
         {cat?.run && <div className={`run ${cat.run.t > cat.run.par ? 'late' : ''}`}><span>{cat.run.name}</span><b>{cat.run.t.toFixed(1)}</b><em>hoop {cat.run.n} of {cat.run.all}, aim for {cat.run.par} s</em></div>}
         {!cat && s.combo > 2 && <div className={`streak t${s.tier}`}><b key={s.combo}>{s.combo}</b><span>{s.tier ? TIERS[s.tier][1] : 'hits'}</span></div>}
         <button className="pause" aria-label="Pause and menu" onClick={() => eng.current.pause(true)}><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg></button>
