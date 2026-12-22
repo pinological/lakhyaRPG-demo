@@ -43,7 +43,7 @@ export class Player {
       s.b.parent.getWorldQuaternion(q).invert().multiply(q2); const e = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.x, 0, s.z)), inv = q.clone().invert(); s.b.quaternion.copy(q).multiply(e).multiply(inv).multiply(s.rest); s.b.updateMatrixWorld(true); }
   }
   flames(dt, st) {
-    const fx = this.fx, pow = st.power, n = (this.emit += dt * (34 + pow * 60)) | 0; this.emit -= n; const mv = .35;
+    const fx = this.fx, pow = st.power, n = (this.emit += dt * (46 + pow * 90)) | 0; this.emit -= n; const mv = .35;
     for (let i = 0; i < n; i++) { const r = Math.random(); if (r < .62) { this.palm(i % 2 ? 'Left' : 'Right', v); const s = .75 + pow * .8; fx.sprite(T.FLAME, v.x + (Math.random() - .5) * .1, v.y + .2 * s, v.z + (Math.random() - .5) * .1, { vx: this.vel.x * mv, vz: this.vel.z * mv, vy: .8, s0: s, s1: s * .5, life: .34, c: [1.5, 1.4, 1.3] }); } else { this.bone('Head', v, .35); const a = Math.random() * 6.28; fx.sprite(T.FLAME, v.x + Math.cos(a) * .27, v.y + .12 + Math.random() * .2, v.z + Math.sin(a) * .27, { vx: this.vel.x * mv, vz: this.vel.z * mv, vy: 1, s0: .8 + pow * .6, s1: .35, life: .42, c: [1.5, 1.3, 1.2] }); } if (r < .16) fx.spark(v.x, v.y + .1, v.z, (Math.random() - .5) * 1.2, 1 + Math.random() * 1.5, (Math.random() - .5) * 1.2, { g: -1.5, life: 1.1, size: .02 }); }
   }
 }

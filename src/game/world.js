@@ -1,13 +1,15 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform, texture, textureLoad, ivec2, vec2, vec3, vec4, float, int, mix, smoothstep, positionLocal, normalLocal, positionWorld, transformNormalToView, normalMap, cross, floor, min, clamp, uv, mx_noise_float, mx_fractal_noise_float, sin, time, normalize, normalView, interleavedGradientNoise, screenCoordinate, bool, positionView } from 'three/tsl';
+import { attribute, uniform, texture, textureLoad, ivec2, vec2, vec3, vec4, float, int, mix, smoothstep, positionLocal, normalLocal, positionWorld, transformNormalToView, normalMap, cross, floor, min, clamp, uv, mx_noise_float, mx_fractal_noise_float, sin, time, normalize, normalView, interleavedGradientNoise, screenCoordinate, bool, positionView, fract, length, abs, cameraViewMatrix } from 'three/tsl';
 import { sfx } from './audio.js';
 import { T } from './fx.js';
+import { env, h2 } from './env.js';
+import { TREES } from './nature.js';
 
 const HP = { pot: 1, urn: 1, crate: 1, lantern: 2, wall: 2, stall: 1, chaitya: 3, bell: 3, shrine: 4, pagoda: 8 }, LIM = 32;
 const rnd = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
 
 export class World {
-  constructor(scene, fx, A) { this.scene = scene; this.fx = fx; this.props = []; this.broken = 0; this.A = A; this.onBreak = () => {}; this._mats(); this._ground(); this._prototypes(); this._layout(); }
+  constructor(scene, fx, A) { this.scene = scene; this.fx = fx; this.props = []; this.broken = 0; this.A = A; this.onBreak = () => {}; this.onArea = () => {}; this.trees = []; this._mats(); this._ground(); this._prototypes(); this._layout(); }
   _mats() {
     const { tex, shatter, man } = this.A, S = { brick: ['brick', .5], plaster: ['plaster', .45, 0xd8c6ae], roof: ['roof', .6, 0xb87a5e], wood: ['wood', .9, 0xb08058], stone: ['stone', .5, 0xb0a89c] };
     this.maxFrame = man.pot.frames - 1; const W = 1 + man.pot.frames * 2, H = shatter.length / 4 / W; let row = 0;
@@ -38,17 +40,18 @@ export class World {
     for (const n of ['brick', 'wood', 'roof', 'stone', 'gold', 'clay', 'lamp', 'cloth', 'plaster', 'window']) { this.mat[n] = make(n, false); this.smat[n] = make(n, true); this.fmat[n] = make(n, false, true); }
   }
   _ground() {
+    const ripple = (p, o) => { const c = floor(p), f = fract(p).sub(.5), t = fract(env.clock.mul(1.25).add(h2(c.add(o)))), d = f.sub(vec2(h2(c.add(3.1)), h2(c.add(8.7))).sub(.5).mul(.4)), l = length(d).add(.001), w = l.sub(t.mul(.45)), a = sin(w.mul(46)).mul(smoothstep(.09, 0, abs(w))).mul(t.oneMinus()).mul(.5), g = d.div(l).mul(a); return vec3(g.x, 0, g.y); }; // raindrop rings
     const { tex } = this.A, m = new THREE.MeshStandardNodeMaterial(), c = positionWorld.xz.mul(.3), arm = texture(tex.ground_arm, c);
-    const n = mx_fractal_noise_float(vec3(positionWorld.xz.mul(.16), 1.7), 3), wet = smoothstep(.02, .3, n.add(arm.r.oneMinus().mul(.25))); // rain pooled in the low bricks
+    const n = mx_fractal_noise_float(vec3(positionWorld.xz.mul(.16), 1.7), 3), wet = smoothstep(float(.12).sub(env.wet.mul(.5)), float(.42).sub(env.wet.mul(.42)), n.add(arm.r.oneMinus().mul(.25))); // rain pooled in the low bricks
     m.colorNode = texture(tex.ground_diff, c).mul(mix(float(.82), float(.34), wet)).mul(mx_noise_float(positionWorld.xz.mul(.6)).mul(.15).add(.95)); m.roughnessNode = mix(arm.g.mul(.85), float(.07), wet); m.metalnessNode = float(0); m.aoNode = arm.r;
-    m.normalNode = mix(normalMap(texture(tex.ground_nor, c), vec2(1.2)), normalView, wet.mul(.92)).normalize();
+    m.normalNode = mix(normalMap(texture(tex.ground_nor, c), vec2(1.2)), normalView, wet.mul(.92)).add(cameraViewMatrix.mul(vec4(ripple(positionWorld.xz.mul(1.7), 0).add(ripple(positionWorld.xz.mul(2.3).add(5.3), .5)).mul(env.rain).mul(wet.mul(.8).add(.2)).mul(smoothstep(18, 6, positionView.z.negate())), 0)).xyz).normalize();
     const g = new THREE.Mesh(new THREE.PlaneGeometry(130, 130).rotateX(-Math.PI / 2), m); g.receiveShadow = true; this.scene.add(g);
     // dark ridge line behind the rooftops
     const h = new THREE.CylinderGeometry(150, 150, 1, 180, 1, true), p = h.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, p.getY(i) > 0 ? 24 + 11 * Math.sin(a * 5) + 6 * Math.sin(a * 11 + 1) + 3.5 * Math.sin(a * 23) + 2 * Math.sin(a * 47) : -4); }
     const hm = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); hm.fog = false; hm.colorNode = mix(vec3(.012, .018, .034), vec3(.03, .045, .085), smoothstep(0, 34, positionLocal.y)); this.scene.add(new THREE.Mesh(h, hm));
   }
   _prototypes() { this.proto = {}; this.A.props.traverse((o) => { if (o.isMesh) { const root = this.A.man[o.name] || o.name.endsWith('_shards') ? o.name : o.parent.name; (this.proto[root] ||= []).push(o); } }); }
-  _spawn(name, sh) { const g = new THREE.Group(); for (const o of this.proto[name + (sh ? '_shards' : '')]) { const m = new THREE.Mesh(o.geometry, (sh ? this.smat : this.mat)[o.material.name]); m.castShadow = o.material.name !== 'lamp' && o.material.name !== 'window'; m.receiveShadow = true; if (sh) m.frustumCulled = false; g.add(m); } return g; }
+  _spawn(name, sh) { const g = new THREE.Group(); for (const o of this.proto[name + (sh ? '_shards' : '')]) { const m = new THREE.Mesh(o.geometry, (sh ? this.smat : this.mat)[o.material.name]); m.castShadow = o.material.name !== 'lamp' && o.material.name !== 'window'; m.receiveShadow = true; if (sh) { const d = this.A.man[name]; o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, d.height * .4, 0), Math.max(...d.half, d.height) * 1.3 + 5); } g.add(m); } return g; }
   add(name, x, z, ry = 0) {
     const d = this.A.man[name], g = this._spawn(name), s = { frame: 0, row: d.row, dx: 0, dz: 0, sink: 0, jolt: 0, fade: 0 }, sh = this._spawn(name, true);
     for (const q of [g, sh]) { q.position.set(x, 0, z); q.rotation.y = ry; q.children.forEach((m) => { m.userData.s = s; }); this.scene.add(q); } sh.visible = false;
@@ -63,7 +66,7 @@ export class World {
     this.add('wall', -10, 2.6, P / 2); this.add('wall', 10, 2, P / 2); this.add('wall', -8.5, 13.5); this.add('wall', 8.7, 14); this.add('wall', -19, -2, P / 2); this.add('wall', 19.5, -1, P / 2);
     this.add('stall', -18.5, 3.8, P / 2); this.add('stall', 18.5, 15, -P / 2); this.add('stall', -4.5, 19.5, P); this.add('stall', 5.5, 19.8, P);
     for (const [x, z, n] of [[-8.6, -4.6, 'crate'], [-9.6, -4.3, 'crate'], [9.2, -4.4, 'crate'], [16.9, 13, 'crate'], [16.6, 17, 'crate'], [-2.2, 19.4, 'crate'], [3.2, 19.6, 'crate'], [-17.6, 6, 'crate'], [8, 9.8, 'crate'], [-7.3, 9.6, 'crate']]) this.add(n, x, z, r() * 1.5);
-    const ok = (x, z) => this.props.every((p) => Math.hypot(p.x - x, p.z - z) > Math.max(p.hx, p.hz) + .75) && Math.hypot(x, z - 6) > 3.4;
+    const ok = (x, z) => this.props.every((p) => Math.hypot(p.x - x, p.z - z) > Math.max(p.hx, p.hz) + .75) && TREES.every((t) => Math.hypot(t[0] - x, t[1] - z) > 2.2) && Math.hypot(x, z - 6) > 3.4;
     for (let i = 0, k = 0; i < 400 && k < 30; i++) { const a = this.props[Math.floor(r() * 24)], t = r() * 6.28, d = Math.max(a.hx, a.hz) + .8 + r() * 1.2, x = a.x + Math.cos(t) * d, z = a.z + Math.sin(t) * d; if (Math.abs(x) < 21 && Math.abs(z) < 21 && ok(x, z)) { this.add(r() < .68 ? 'pot' : 'urn', x, z, r() * 6); k++; } }
     const row = (sx, sz, ry) => { let u = -27; for (let i = 0; u < 27; i++) { const n = 'house' + Math.floor(r() * 4), w = this.A.man[n].w + .06, t = u + w / 2; this.add(n, sx * 26.6 + (sz ? t : 0), sz * 26.6 + (sx ? t : 0), ry); u += w; } };
     row(0, -1, 0); row(0, 1, P); row(-1, 0, P / 2); row(1, 0, -P / 2); this._street(r);
@@ -82,13 +85,14 @@ export class World {
   }
   inside(p, x, y, z, m = 0) { if (p.state || y > p.h + m) return false; const a = x - p.x, b = z - p.z; return Math.abs(a * p.c - b * p.n) < p.hx + m && Math.abs(a * p.n + b * p.c) < p.hz + m; }
   // first thing a moving point touches
-  hit(x, y, z, m = .25) { if (y < .12) return 'ground'; if (Math.abs(x) > 33.5 || Math.abs(z) > 33.5) return 'house'; for (const p of this.props) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
+  hit(x, y, z, m = .25) { if (y < .12) return 'ground'; for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < (y < .5 ? 1.44 : y < 3.4 ? .42 : 0) + m) return t; } if (Math.abs(x) > 33.5 || Math.abs(z) > 33.5) return 'house'; for (const p of this.props) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
   collide(o, rad, housesOnly) {
     for (const p of this.props) { if (p.state || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const ex = p.hx * (p.solid ? .98 : .92) + rad, ez = p.hz * (p.solid ? .98 : .92) + rad; if (Math.abs(u) < ex && Math.abs(v) < ez) { if (ex - Math.abs(u) < ez - Math.abs(v)) u = Math.sign(u || 1) * ex; else v = Math.sign(v || 1) * ez; o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; } }
+    if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = 1.44 + rad; if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
     o.x = THREE.MathUtils.clamp(o.x, -LIM, LIM); o.z = THREE.MathUtils.clamp(o.z, -LIM, LIM);
   }
   damage(x, y, z, r, dmg, push = 1) {
-    let n = 0; for (const p of this.props) { if (p.state) continue; const a = x - p.x, b = z - p.z, u = Math.max(0, Math.abs(a * p.c - b * p.n) - p.hx), v = Math.max(0, Math.abs(a * p.n + b * p.c) - p.hz), w = Math.max(0, y - p.h); if (Math.hypot(u, v, w) > r) continue; p.hp -= dmg; if (p.hp <= 0) { this.shatter(p, x, z, push); n++; } else { p.s.jolt = p.house ? .01 : .035; if (p.name === 'bell') sfx.bell(); this.fx.dust({ x: p.x, y: p.h * .3, z: p.z }, Math.min(p.hx, 2), 4); } } return n;
+    this.onArea(x, y, z, r); let n = 0; for (const p of this.props) { if (p.state) continue; const a = x - p.x, b = z - p.z, u = Math.max(0, Math.abs(a * p.c - b * p.n) - p.hx), v = Math.max(0, Math.abs(a * p.n + b * p.c) - p.hz), w = Math.max(0, y - p.h); if (Math.hypot(u, v, w) > r) continue; p.hp -= dmg; if (p.hp <= 0) { this.shatter(p, x, z, push); n++; } else { p.s.jolt = p.house ? .01 : .035; if (p.name === 'bell') sfx.bell(); this.fx.dust({ x: p.x, y: p.h * .3, z: p.z }, Math.min(p.hx, 2), 4); } } return n;
   }
   shatter(p, x, z, push = 1) {
     p.state = 1; p.t = 0; p.g.visible = false; p.sh.visible = true; Object.assign(p.s, { frame: 0, sink: 0, jolt: 0 }); let a = p.x - x, b = p.z - z; const l = Math.hypot(a, b) || 1, k = push * (p.core ? .5 : 1.3) / l; a *= k; b *= k; p.s.dx = a * p.c - b * p.n; p.s.dz = a * p.n + b * p.c;

@@ -29,3 +29,16 @@ Each prop is pre-fractured and its collapse baked at 15 FPS into `shatter.bin`. 
 
 ## Credits
 Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (CC0). Font: Rakkas (OFL). Sounds are synthesised in code.
+
+## Night, weather and nature
+
+- **Sky:** Poly Haven HDRI `kloppenheim_07_puresky` (CC0), stored as a cube-root encoded 4K JPEG (`public/tex/night_sky.jpg`) and also used as the environment light.
+- **Trees:** Poly Haven `jacaranda_tree` (CC0), reduced from 3.9M faces by `tools/build_tree.py`; instanced, wind in the vertex shader. Fire burns the leaves off and they grow back.
+- **Grass:** 30,000 instanced blades (9,000 on phones). Bends with the wind, parts around Lakhya, burns to stubble and regrows.
+- **Weather** (`src/game/weather.js`): Clear, Mist, Rain, Storm. Changes by itself; press V to switch.
+- **Particles** (`src/game/fx.js`): fire, smoke and sparks are ring buffers. The CPU writes a particle once; the vertex shader moves it.
+- **Shared wind and wetness:** `src/game/env.js`.
+
+The houses around the square break too. `source/lakhya.tcraft` (86 MB) is not in the repository.
+
+Spirit image prompts: [docs/spirit-prompts.md](docs/spirit-prompts.md)

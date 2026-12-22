@@ -38,7 +38,8 @@ export default function App() {
         <div className="top"><strong>{s.broken}</strong><em>broken</em>{s.combo > 1 && <u key={s.combo}>{s.combo} hit</u>}</div>
         <div className="opts">
           <button onClick={() => eng.current.cycle()}>{{ ultra: 'Ultra: GI + reflections', high: 'High: GI', fast: 'Fast' }[s.quality]}<small>{s.fps} fps</small></button>
-          <button onClick={() => eng.current.world.reset()}>Rebuild square <kbd>T</kbd></button>
+          <button onClick={() => eng.current.reset()}>Rebuild square <kbd>T</kbd></button>
+          <button onClick={() => eng.current.weather.cycle()}>Weather: {s.weather} <kbd>V</kbd></button>
           <button onClick={() => { mute(!s.muted); set({ muted: !s.muted }); }}>{s.muted ? 'Unmute' : 'Mute'}</button>
         </div>
         {s.banner && (s.banner === 'ultimate' ? <div className="ultname"><h2>Agni Tandava</h2><p>Dance of the burning sky</p></div> : <div className="note">{s.banner}</div>)}

@@ -6,6 +6,9 @@ import { buildPipeline, grade } from './pipeline.js';
 import { Fx, T, fireballMaterial } from './fx.js';
 import { World } from './world.js';
 import { Player } from './player.js';
+import { Nature } from './nature.js';
+import { Weather } from './weather.js';
+import { env, mobile } from './env.js';
 import { initAudio, sfx } from './audio.js';
 import { set, get } from '../store.js';
 export const CD = { fire: .34, slam: 6, dash: 4, ult: 18 }, COST = 100;
@@ -17,34 +20,35 @@ export class Engine {
     const r = this.renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: location.search.includes('webgl') }); await r.init(); if (this.dead) return; this.webgpu = !!r.backend.isWebGPUBackend; if (!this.webgpu) set({ quality: 'fast' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; this.host.appendChild(r.domElement);
     const scene = this.scene = new THREE.Scene(), cam = this.camera = new THREE.PerspectiveCamera(52, 1, .1, 320); this.resize();
-    const tl = new THREE.TextureLoader(), names = []; for (const n of ['ground', 'brick', 'roof', 'wood', 'stone', 'plaster']) for (const k of ['diff', 'nor', 'arm']) names.push(`${n}_${k}`); for (const k of ['albedo', 'orm', 'normal', 'emissive', 'sss']) names.push('lakhya_' + k);
-    let done = 0; const total = names.length + 5, tick = (p) => p.then((x) => { set({ progress: ++done / total * .8 }); return x; }), tex = {};
-    const gl = new GLTFLoader(), [lakhya, props, man, bin, atlas] = await Promise.all([tick(gl.loadAsync('/models/lakhya.glb')), tick(gl.loadAsync('/models/props.glb')), tick(fetch('/models/shatter.json').then((x) => x.json())), tick(fetch('/models/shatter.bin').then((x) => x.arrayBuffer())), tick(tl.loadAsync('/tex/fire_atlas.png')),
+    const tl = new THREE.TextureLoader(), names = []; for (const n of ['ground', 'brick', 'roof', 'wood', 'stone', 'plaster']) for (const k of ['diff', 'nor', 'arm']) names.push(`${n}_${k}`); for (const k of ['albedo', 'orm', 'normal', 'emissive', 'sss']) names.push('lakhya_' + k); for (const k of ['diff', 'nor', 'arm']) names.push('bark_' + k); names.push('night_sky');
+    let done = 0; const total = names.length + 7, tick = (p) => p.then((x) => { set({ progress: ++done / total * .8 }); return x; }), tex = {};
+    const gl = new GLTFLoader(), [lakhya, props, man, bin, atlas, tree, leaves] = await Promise.all([tick(gl.loadAsync('/models/lakhya.glb')), tick(gl.loadAsync('/models/props.glb')), tick(fetch('/models/shatter.json').then((x) => x.json())), tick(fetch('/models/shatter.bin').then((x) => x.arrayBuffer())), tick(tl.loadAsync('/tex/fire_atlas.png')), tick(gl.loadAsync('/models/tree.glb')), tick(tl.loadAsync('/tex/leaves.webp')),
       ...names.map((n) => tick(tl.loadAsync(`/tex/${n}.jpg`)).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (/diff|albedo|emissive/.test(n)) t.colorSpace = THREE.SRGBColorSpace; if (n.startsWith('lakhya')) t.flipY = false; tex[n] = t; }))]);
     if (this.dead) return; set({ stage: 'Lighting the lanterns', progress: .84 });
-    this.sky = makeSky(scene, r);
-    scene.fogNode = fog(mix(vec3(.03, .05, .11), vec3(.085, .07, .09), smoothstep(14, 0, positionWorld.y)), densityFogFactor(.011));
-    scene.add(new THREE.HemisphereLight(0x7f9ce0, 0x5a3826, .8)); const moon = this.moon = new THREE.DirectionalLight(0xa9c2ff, 3.1); moon.castShadow = true; moon.shadow.mapSize.set(2048, 2048); Object.assign(moon.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); moon.shadow.bias = -.0004; moon.shadow.normalBias = .04; moon.position.copy(MOON).multiplyScalar(48); scene.add(moon, moon.target);
-    const fx = this.fx = new Fx(scene, atlas); this.world = new World(scene, fx, { tex, props: props.scene, man, shatter: new Float32Array(bin) }); this.player = new Player(scene, fx, { tex, lakhya });
+    tex.leaves = leaves; this.sky = makeSky(scene, r, tex.night_sky);
+    scene.fogNode = fog(mix(vec3(.04, .055, .1), vec3(.085, .078, .1), smoothstep(14, 0, positionWorld.y)).mul(env.storm.mul(.35).oneMinus()).add(vec3(.3, .36, .55).mul(env.bolt).mul(.5)), densityFogFactor(env.fogD));
+    scene.add(new THREE.HemisphereLight(0x7f9ce0, 0x5a3826, .8)); const moon = this.moon = new THREE.DirectionalLight(0xa9c2ff, 3.1); moon.castShadow = true; moon.shadow.mapSize.setScalar(mobile ? 1024 : 2048); Object.assign(moon.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 90 }); moon.shadow.bias = -.0004; moon.shadow.normalBias = .04; moon.position.copy(MOON).multiplyScalar(48); scene.add(moon, moon.target);
+    const fx = this.fx = new Fx(scene, atlas); this.world = new World(scene, fx, { tex, props: props.scene, man, shatter: new Float32Array(bin) }); this.player = new Player(scene, fx, { tex, lakhya }); this.nature = new Nature(scene, fx, this.world, { tex, tree: tree.scene }); this.weather = new Weather(scene, moon);
     this.world.onBreak = (p, big) => { this.energy = Math.min(100, this.energy + (p.house ? 14 : big ? 25 : 8)); this.hits++; this.hitT = 2.5; this.shake(big ? .5 : .12); };
     this.ballGeo = new THREE.IcosahedronGeometry(.26, 4); this.ballMat = fireballMaterial(); this.pool = Array.from({ length: 26 }, () => { const m = new THREE.Mesh(this.ballGeo, this.ballMat); m.visible = false; m.frustumCulled = false; scene.add(m); return m; });
     this.rebuild(); await this.warm(); if (this.dead) return; this.bind(); this.last = performance.now(); r.setAnimationLoop((t) => this.frame(t)); set({ progress: 1, ready: true });
   }
   rebuild() { this.pipe?.dispose?.(); this.pipe = buildPipeline(this.renderer, this.scene, this.camera, get().quality); this.fx.dn.value = this.pipe.depthNode.value; this.fx.softOn.value = this.webgpu ? 1 : 0; }
   async warm() { // compile every shader behind the loading screen, so the first explosion never hitches
-    const w = this.world, f = this.fx, o = V().set(0, 1, 2); this.player.update(.016, { power: 0 }); this.updateCam(.016); w.props.forEach((p) => { p.sh.visible = true; if (!p.solid) p.g.children.forEach((m) => { m.material = w.fmat[m.material.name]; }); }); f.rings.forEach((r) => { r.visible = true; }); f.columns.forEach((r) => { r.visible = true; }); this.pool[0].visible = true; f.explode(o, 1); f.decal(0, 4, 3);
-    for (let i = 0; i < 4; i++) { f.update(.02, this.camera); this.pipe.render(); set({ progress: .86 + i * .03 }); await new Promise((r) => setTimeout(r, 30)); }
-    w.props.forEach((p) => { p.sh.visible = false; p.g.children.forEach((m) => { m.material = w.mat[m.material.name]; }); }); f.rings.forEach((r) => { r.visible = false; }); f.columns.forEach((r) => { r.visible = false; }); this.pool[0].visible = false; f.p.length = f.s.length = f.jobs.length = 0; f.lights.forEach((l) => { l.l.intensity = 0; }); for (let i = 0; i < 28; i++) f.da.iPos.setXYZW(i, 0, -50, 0, .01); f.da.iPos.needsUpdate = true;
+    const w = this.world, f = this.fx, o = V().set(0, 1, 2); this.player.update(.016, { power: 0 }); this.updateCam(.016); const cull = (v) => w.props.forEach((p) => [...p.g.children, ...p.sh.children].forEach((m) => { m.frustumCulled = v; })); cull(false); w.props.forEach((p) => { p.sh.visible = true; if (!p.solid) p.g.children.forEach((m) => { m.material = w.fmat[m.material.name]; }); }); f.rings.forEach((r) => { r.visible = true; }); f.columns.forEach((r) => { r.visible = true; }); this.pool[0].visible = true; f.explode(o, 1); f.decal(0, 4, 3); this.weather.rain.visible = this.weather.splash.visible = true;
+    for (let i = 0; i < 4; i++) { f.update(.02); this.pipe.render(); set({ progress: .86 + i * .03 }); await new Promise((r) => setTimeout(r, 30)); }
+    cull(true); w.props.forEach((p) => { p.sh.visible = false; p.g.children.forEach((m) => { m.material = w.mat[m.material.name]; }); }); f.rings.forEach((r) => { r.visible = false; }); f.columns.forEach((r) => { r.visible = false; }); this.pool[0].visible = false; f.clear(); for (const b of env.burns.array) b.w = -999; f.lights.forEach((l) => { l.l.intensity = 0; }); for (let i = 0; i < 28; i++) f.da.iPos.setXYZW(i, 0, -50, 0, .01); f.da.iPos.needsUpdate = true;
   }
   bind() {
     const el = this.renderer.domElement, on = (t, e, f, o) => { t.addEventListener(e, f, o); (this.off ||= []).push(() => t.removeEventListener(e, f, o)); };
-    on(window, 'keydown', (e) => { if (e.repeat || !get().started) return; const k = e.code; this.keys[k] = 1; if (k === 'Space') { e.preventDefault(); this.jump(); } if (k === 'KeyQ') this.skill('slam'); if (k === 'KeyE') this.skill('dash'); if (k === 'KeyR') this.skill('ult'); if (k === 'KeyF') this.skill('fire'); if (k === 'KeyT') this.world.reset(); if (k === 'KeyH') set({ help: !get().help }); if (k === 'KeyG') this.cycle(); });
+    on(window, 'keydown', (e) => { if (e.repeat || !get().started) return; const k = e.code; this.keys[k] = 1; if (k === 'Space') { e.preventDefault(); this.jump(); } if (k === 'KeyQ') this.skill('slam'); if (k === 'KeyE') this.skill('dash'); if (k === 'KeyR') this.skill('ult'); if (k === 'KeyF') this.skill('fire'); if (k === 'KeyT') this.reset(); if (k === 'KeyV') this.weather.cycle(); if (k === 'KeyH') set({ help: !get().help }); if (k === 'KeyG') this.cycle(); });
     on(window, 'keyup', (e) => { this.keys[e.code] = 0; }); on(window, 'blur', () => { this.keys = {}; this.fireHeld = 0; }); on(window, 'resize', () => this.resize());
     on(el, 'pointerdown', (e) => { if (!get().started) return; initAudio(); if (e.pointerType === 'mouse') { if (!document.pointerLockElement) { this.drag = e.pointerId; try { el.requestPointerLock()?.catch?.(() => {}); } catch {} } if (e.button === 0) this.fireHeld = 1; } else this.drag = e.pointerId; });
     on(window, 'pointerup', (e) => { if (e.button === 0 && e.pointerType === 'mouse') this.fireHeld = 0; if (this.drag === e.pointerId) this.drag = null; });
     on(window, 'pointermove', (e) => { if (document.pointerLockElement === el || this.drag === e.pointerId) { const s = e.pointerType === 'mouse' ? .0024 : .006; this.cam.yaw -= e.movementX * s; this.cam.pitch = cl(this.cam.pitch + e.movementY * s, -.3, 1.15); } });
     on(document, 'pointerlockchange', () => set({ locked: document.pointerLockElement === el })); on(el, 'wheel', (e) => { this.cam.dist = cl(this.cam.dist + e.deltaY * .004, 3.6, 11); }, { passive: true }); on(el, 'contextmenu', (e) => e.preventDefault());
   }
+  reset() { this.world.reset(); this.nature.reset(); }
   cycle() { const o = this.webgpu ? ['ultra', 'high', 'fast'] : ['fast'], q = o[(o.indexOf(get().quality) + 1) % o.length]; set({ quality: q }); this.rebuild(); }
   resize() { const w = this.host.clientWidth || innerWidth, h = this.host.clientHeight || innerHeight; this.renderer.setPixelRatio(Math.min(devicePixelRatio, Math.min(1, 1920 / w))); this.renderer.setSize(w, h); if (this.camera) { this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); } }
   shake(k) { this.cam.shake = Math.min(1.1, this.cam.shake + k); }
@@ -99,13 +103,14 @@ export class Engine {
     c.shake = Math.max(0, c.shake - dt * 1.9); const q = c.shake ** 2 * .22, n = this.fx.time * 34; this.camera.position.x += Math.sin(n * 1.1) * q; this.camera.position.y += Math.sin(n * 1.37 + 1) * q; this.camera.rotation.z += Math.sin(n * .9 + 2) * q * .12; const fv = (this.camera.aspect < 1 ? 68 : 52) + Math.min(9, Math.max(0, Math.hypot(this.player.vel.x, this.player.vel.z) - 6) * .8); if (Math.abs(this.camera.fov - fv) > .02) { this.camera.fov += (fv - this.camera.fov) * (1 - Math.exp(-6 * dt)); this.camera.updateProjectionMatrix(); }
   }
   frame(now) {
-    let raw = Math.min(.05, (now - this.last) / 1000); this.last = now; this.tick(raw); this.pipe.render();
+    const gap = now - this.last; let raw = Math.min(.05, gap / 1000); this.last = now; if (gap > 250) this.low = this.ft = this.fn = 0; // the browser paused us, that is not a slow machine
+    this.tick(raw); const sh = this.moon.shadow; sh.autoUpdate = get().quality === 'ultra'; if (!sh.autoUpdate) sh.needsUpdate = !(this.odd = !this.odd); this.pipe.render();
     this.ft = (this.ft || 0) + raw; this.fn = (this.fn || 0) + 1; if (this.ft > .5) { const fps = this.fn / this.ft; set({ fps: Math.round(fps) }); this.ft = this.fn = 0; if (get().started && !document.hidden) { this.low = fps < 28 ? (this.low || 0) + 1 : 0; if (this.low > 8 && get().quality !== 'fast') { this.low = 0; this.cycle(); } } }
   }
   tick(raw) {
     let dt = raw; if (this.freeze > 0) { this.freeze -= raw; dt = raw * .06; } for (const k in this.cd) this.cd[k] = Math.max(0, this.cd[k] - dt); this.power = Math.max(0, this.power - dt * (this.ulting ? 0 : .9)); grade.flash.value = Math.max(0, grade.flash.value - raw * 2.2); this.energy = Math.min(100, this.energy + dt * 1.6); if ((this.hitT = (this.hitT || 0) - dt) < 0) this.hits = 0;
-    if (this.fireHeld) this.skill('fire'); this.move(dt); this.player.update(dt, { power: this.power }); this.world.update(dt, this.player.pos); this.updateBalls(dt); this.updateCam(dt); this.fx.update(dt, this.camera);
-    if (Math.random() < dt * 14) { const a = R(0, 6.28), r = R(2, 16); this.fx.spark(this.player.pos.x + Math.cos(a) * r, R(.1, 3), this.player.pos.z + Math.sin(a) * r, R(-.3, .5), R(.2, .8), R(-.3, .3), { g: -.15, life: R(2, 4), size: .016, k: 5, drag: .1 }); }
+    if (this.fireHeld) this.skill('fire'); this.move(dt); this.player.update(dt, { power: this.power }); this.world.update(dt, this.player.pos); this.updateBalls(dt); this.updateCam(dt); this.weather.update(dt, this.player.pos); this.nature.update(dt); this.fx.update(dt);
+    for (let i = 0; i < 2; i++) if (Math.random() < dt * 14) { const a = R(0, 6.28), r = R(2, 16); this.fx.spark(this.player.pos.x + Math.cos(a) * r, R(.1, 3), this.player.pos.z + Math.sin(a) * r, R(-.3, .5), R(.2, .8), R(-.3, .3), { g: -.15, life: R(2, 4), size: .016, k: 5, drag: .1 }); }
     if ((this.ui = (this.ui || 0) + raw) > .07) { this.ui = 0; set({ cd: { ...this.cd }, energy: this.energy, broken: this.world.broken, combo: this.hits }); }
   }
   dispose() { this.dead = true; this.off?.forEach((f) => f()); this.renderer?.setAnimationLoop(null); this.renderer?.domElement.remove(); this.renderer?.dispose(); }
