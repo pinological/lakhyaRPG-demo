@@ -33,3 +33,9 @@ Being a real cat somewhere beautiful. A quiet tribute to the real Kali, so she l
 ## Done when
 - A few minutes of random running and jumping never drops her out of the world or leaves her stuck.
 - Paws stay planted at every speed.
+
+## Added later
+- **Story with Lakhey** (`bond.js`): he dances, stops and watches when she is near, shoos her off the first time she climbs, she washes, tries again and he lets her stay. The stick then walks both of them. He remembers her (saved).
+- **Parkour** (`parkour.js`): north gate, lane and a second court with a pond and a tall temple. Flag ropes, bamboo towers, bouncing awnings, three timed hoop runs. The gate is shut at night.
+- **Climbing**: paws reach one after another, the back bunches with each pull, and she heaves herself over the edge.
+- **Birds**: swat near a pigeon and she pounces. It always gets away; only feathers fall.

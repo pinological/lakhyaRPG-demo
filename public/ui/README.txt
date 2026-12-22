@@ -1,2 +1,2 @@
-Put finished icons here, named as in docs/nano-banana-batch.csv (skill_fire.png, gift_heart.png ...).
-The game shows skill_* and gift_* pictures by itself. Missing ones fall back to the drawn icons.
+Put the icon sheet here as icons.png (or icons.webp): 6 across, 4 down.
+The prompt and the order are in docs/icon-sheet-prompt.md. Until it is here the game shows its own drawn icons.

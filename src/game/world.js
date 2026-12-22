@@ -4,8 +4,8 @@ import { sfx, from } from './audio.js';
 import { T } from './fx.js';
 import { env, h2, mobile, lampAt } from './env.js';
 import { noiseTex } from './lite.js';
-import { TREES } from './nature.js';
-import { Field, skyAt, bounceAt, squareMirror, goldMirror, probeK } from './light.js';
+import { TREES } from './env.js';
+import { Field, skyAt, bounceAt, squareMirror, goldMirror, probeK, paintAt } from './light.js';
 import { Cull } from './cull.js';
 import { Parkour, LANE, COURT } from './parkour.js';
 
@@ -52,7 +52,10 @@ export class World {
     const ripple = (p, o) => { const c = floor(p), f = fract(p).sub(.5), t = fract(env.clock.mul(1.25).add(h2(c.add(o)))), d = f.sub(vec2(h2(c.add(3.1)), h2(c.add(8.7))).sub(.5).mul(.4)), l = length(d).add(.001), w = l.sub(t.mul(.45)), a = sin(w.mul(46)).mul(smoothstep(.09, 0, abs(w))).mul(t.oneMinus()).mul(.5), g = d.div(l).mul(a); return vec3(g.x, 0, g.y); }; // raindrop rings
     const { tex } = this.A, m = new THREE.MeshStandardNodeMaterial(), c = positionWorld.xz.mul(.3), arm = texture(tex.ground_arm, c);
     const n = mobile ? texture(noiseTex(), positionWorld.xz.mul(.01)).g.sub(.5).mul(1.7) : mx_fractal_noise_float(vec3(positionWorld.xz.mul(.16), 1.7), 3), wet = smoothstep(float(.12).sub(env.wet.mul(.5)), float(.42).sub(env.wet.mul(.42)), n.add(arm.r.oneMinus().mul(.25))).mul(env.day.mul(smoothstep(.3, .05, env.wet)).oneMinus()); // rain pooled in the low bricks
-    m.colorNode = texture(tex.ground_diff, c).mul(mix(float(.82), float(.34), wet)).mul(mobile ? texture(noiseTex(), positionWorld.xz.mul(.037)).r.mul(.3).add(.8) : mx_noise_float(positionWorld.xz.mul(.6)).mul(.15).add(.95)); if (mobile) m.emissiveNode = m.colorNode.rgb.mul(lampAt(positionWorld)); m.roughnessNode = mix(arm.g.mul(.85), float(.07), wet); m.metalnessNode = float(0); m.aoNode = arm.r.mul(skyAt()).mul(wet.mul(probeK).mul(-.7).add(1)); const mirror = squareMirror(arm.g.mul(mobile ? 1.5 : 2.5)).mul(wet); m.emissiveNode = mobile ? m.emissiveNode.add(mirror) : mirror;
+    // flagstones of three widths in staggered rows, worn pale in the middle, with dark joints; lawns are earth under the grass
+    const P2 = positionWorld.xz, mk = paintAt(P2), road = smoothstep(.45, .6, mk.r), lawn = smoothstep(.25, .75, mk.g.add((mobile ? texture(noiseTex(), P2.mul(.09)).g.sub(.5) : mx_noise_float(P2.mul(1.3)).mul(.4)))), rowN = floor(P2.y.div(.62)), sx = P2.x.div(.98).add(h2(vec2(rowN, 7.7)).mul(3)), cell = vec2(floor(sx), rowN), tone = h2(cell), fx = fract(sx), fy = fract(P2.y.div(.62)), joint = smoothstep(.0, .035, min(min(fx, fx.oneMinus()).mul(.98), min(fy, fy.oneMinus()).mul(.62))), rim = smoothstep(.3, .5, mk.r).mul(smoothstep(.8, .62, mk.r));
+    const slab = texture(tex.stone_diff, P2.mul(.42).add(tone.mul(3))).rgb.mul(vec3(1.18, 1.06, .9)).mul(tone.mul(.34).add(.86)).mul(joint.mul(.62).add(.38)), turf = mix(vec3(.075, .058, .03), vec3(.07, .092, .014), mk.g).mul(texture(tex.ground_diff, P2.mul(.11)).g.mul(2.2).add(.45)), under = mix(mix(texture(tex.ground_diff, c).rgb, turf, lawn), slab, road).mul(rim.mul(-.38).add(1));
+    m.colorNode = vec4(under, 1).mul(mix(float(.82), float(.34), wet)).mul(mobile ? texture(noiseTex(), positionWorld.xz.mul(.037)).r.mul(.3).add(.8) : mx_noise_float(positionWorld.xz.mul(.6)).mul(.15).add(.95)); if (mobile) m.emissiveNode = m.colorNode.rgb.mul(lampAt(positionWorld)); m.roughnessNode = mix(arm.g.mul(.85), float(.07), wet); m.metalnessNode = float(0); m.aoNode = arm.r.mul(skyAt()).mul(wet.mul(probeK).mul(-.7).add(1)); const mirror = squareMirror(arm.g.mul(mobile ? 1.5 : 2.5)).mul(wet); m.emissiveNode = mobile ? m.emissiveNode.add(mirror) : mirror;
     if (mobile) m.normalNode = mix(normalMap(texture(tex.ground_nor, c), vec2(1.2)), normalView, wet.mul(.92)).normalize(); else m.normalNode = mix(normalMap(texture(tex.ground_nor, c), vec2(1.2)), normalView, wet.mul(.92)).add(cameraViewMatrix.mul(vec4(ripple(positionWorld.xz.mul(1.7), 0).add(ripple(positionWorld.xz.mul(2.3).add(5.3), .5)).mul(env.rain).mul(wet.mul(.8).add(.2)).mul(smoothstep(18, 6, positionView.z.negate())), 0)).xyz).normalize();
     const g = new THREE.Mesh(new THREE.PlaneGeometry(130, 190).rotateX(-Math.PI / 2).translate(0, 0, -30), m); g.receiveShadow = true; this.scene.add(g);
     // dark ridge line behind the rooftops
@@ -97,7 +100,7 @@ export class World {
   clearView(a, b, dt) {
     const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), N = Math.ceil(L / .22);
     for (const p of this.props) { if (p.solid) continue; let hit = 0; if (!p.state && Math.hypot(p.x - b.x, p.z - b.z) < L + 3) for (let i = 0; i < N - 1 && !hit; i++) { const k = i / N; hit = this.inside(p, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k, .28); }
-      const s = p.s, was = s.fade > .01; s.fade += ((hit ? .86 : 0) - s.fade) * (1 - Math.exp(-(hit ? 14 : 6) * dt)); const now = s.fade > .01; if (now !== was) for (const m of p.g.children) m.material = (now ? this.fmat : this.mat)[m.material.name]; }
+      const s = p.s, was = s.fade > .01; s.fade += ((hit ? .97 : 0) - s.fade) * (1 - Math.exp(-(hit ? 14 : 6) * dt)); const now = s.fade > .01; if (now !== was) for (const m of p.g.children) m.material = (now ? this.fmat : this.mat)[m.material.name]; }
   }
   inside(p, x, y, z, m = 0) { if (p.state || y > p.h + m) return false; const a = x - p.x, b = z - p.z; return Math.abs(a * p.c - b * p.n) < p.hx + m && Math.abs(a * p.n + b * p.c) < p.hz + m; }
   // first thing a moving point touches

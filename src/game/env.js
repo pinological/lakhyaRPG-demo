@@ -15,3 +15,5 @@ export const handheld = touch;
 export const mobile = /[?&]lite/.test(Q) || (!/[?&]full/.test(Q) && (pick ? pick === 'lite' : touch));
 // lantern glow for the light build: worked out with plain distance, not as six real lamps
 export const lampAt = (p) => { let s = float(0); for (let i = 0; i < 6; i++) { const l = env.lamps.element(i), d = p.sub(vec3(l.x, 1.85, l.y)), q = dot(d, d); s = s.add(l.z.mul(smoothstep(150, 20, q)).div(q.mul(.55).add(1))); } return vec3(1, .34, .075).mul(s).mul(.42).mul(env.day.oneMinus()); };
+// where the jacarandas stand: x, z, size
+export const TREES = [[-10.5, 19, 1], [11.6, 19.4, .95], [-20.6, 16.5, .9], [21, 2.6, .92], [-20.8, -6.6, .95], [21, -6.2, .88], [-14.5, -86, 1.05], [18.6, -52.5, .95], [-15.8, -51.6, .9]];

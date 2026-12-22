@@ -18,3 +18,10 @@ Lakhey fights with burning fists. Every blow should land, be heard and pay off.
 
 ## Done when
 - A steady player reaches the last wave and does not always win it.
+
+## Added later
+- **Jump, then bubble**: a high leap; pressed again in the air it makes a bubble, held to float. It pops on landing or when he punches down. He can stand on walls, stalls and roofs.
+- **Powers** (`powers.js`): six that work by themselves, five levels each. Levels come from spirits burned, gifts from waves.
+- **The shrine** (`save.js`): embers earned at night buy lasting upgrades. A checkpoint is written at the start of every wave.
+- **Bodies**: a hit hands the body to the physics, its muscles pull it back to the animation; heavy blows floor it, and flying bodies knock others over.
+- **Controls**: the stick appears under the left thumb, the camera follows by itself, and a press made a moment too early is kept.
