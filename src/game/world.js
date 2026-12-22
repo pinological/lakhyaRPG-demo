@@ -7,19 +7,20 @@ import { noiseTex } from './lite.js';
 import { TREES } from './env.js';
 import { Field, skyAt, bounceAt, squareMirror, goldMirror, probeK, paintAt } from './light.js';
 import { Cull } from './cull.js';
+import { landmarks } from './landmarks.js';
 import { Parkour, LANE, COURT } from './parkour.js';
 
 const HP = { pot: 1, urn: 1, crate: 1, lantern: 2, wall: 2, stall: 1, chaitya: 3, bell: 3, shrine: 4, pagoda: 8 }, LIM = 32;
 const rnd = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
 
 export class World {
-  constructor(scene, fx, A) { this.scene = scene; this.fx = fx; this.props = []; this.broken = 0; this.dirty = 1; this.A = A; this.onBreak = () => {}; this.onArea = () => {}; this.trees = []; this.solids = []; this.street = []; this._mats(); this._ground(); this._prototypes(); this._layout(); this.park = new Parkour(this, scene); this.blocks = [...this.props, ...this.solids]; this.park.finish(); this.field = new Field(this); this.cull = new Cull(this.field); this._batch(); }
+  constructor(scene, fx, A) { this.scene = scene; this.fx = fx; this.props = []; this.broken = 0; this.dirty = 1; this.A = A; this.onBreak = () => {}; this.onArea = () => {}; this.trees = []; this.solids = []; this.street = []; this._mats(); this._ground(); this._prototypes(); landmarks(this); this._layout(); this.park = new Parkour(this, scene); this.blocks = [...this.props, ...this.solids]; this.park.finish(); this.field = new Field(this); this.cull = new Cull(this.field); this._batch(); }
   // scenery that never breaks: drawn with the rest, solid, climbable
   fix(name, x, z, ry = 0, sc = 1) { const d = this.A.man[name], o = new THREE.Object3D(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(sc); o.updateMatrix(); (this.far[name] ||= []).push(o.matrix.clone()); this.solids.push({ name, x, z, ry, sc, c: Math.cos(ry), n: Math.sin(ry), hx: d.half[0] * sc, hz: d.half[1] * sc, h: d.height * sc, state: 0, solid: 1, core: name === 'shrine' || name === 'pagoda' ? 1 : 0, s: {} }); }
   // how far a cat may roam by day: the square, the lane, the court
   fence(x, z, oz) { const E = 30.5, c = THREE.MathUtils.clamp; if (z > -E) return [c(x, -E, E), Math.min(z, E)]; if (z > -46.5) { if (Math.abs(x - LANE) > 2.45) return oz > -E - .01 ? [c(x, -E, E), -E] : oz < -46.4 ? [x, -46.5] : [c(x, LANE - 2.45, LANE + 2.45), z]; return [x, z]; } return [c(x, COURT.x - 24, COURT.x + 24), Math.max(z, COURT.z - 24)]; }
   _mats() {
-    const { tex, shatter, man } = this.A, S = { brick: ['brick', .5], plaster: ['plaster', .45, 0xd8c6ae], roof: ['roof', .6, 0xb87a5e], wood: ['wood', .9, 0xb08058], stone: ['stone', .5, 0xb0a89c] };
+    const { tex, shatter, man } = this.A, S = { brick: ['brick', .5], plaster: ['plaster', .45, 0xd8c6ae], lime: ['stone', .5, 0xffffff], roof: ['roof', .6, 0xb87a5e], wood: ['wood', .9, 0xb08058], stone: ['stone', .5, 0xb0a89c] };
     this.maxFrame = man.pot.frames - 1; const W = 1 + man.pot.frames * 2, H = shatter.length / 4 / W; let row = 0;
     for (const k in man) if (man[k].shards) { man[k].row = row; row += man[k].shards; }
     const st = new THREE.DataTexture(shatter, W, H, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
@@ -30,14 +31,16 @@ export class World {
     const rot = (v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2)), push = vec3(u('dx'), 0, u('dz')).mul(clamp(f.div(14), 0, 1).oneMinus().pow(2).oneMinus()), sink = u('sink');
     const pos = rot(positionLocal.sub(pv)).add(p).add(push.mul(smoothstep(0, .6, p.y.add(.4)).mul(.6).add(.4))).sub(vec3(0, sink, 0)), nrm = rot(normalLocal);
     this.mat = {}; this.smat = {}; this.fmat = {};
+    const limewash = mix(vec3(.72, .62, .5), vec3(1, .97, .9), smoothstep(.02, .55, positionWorld.y)); // whitewashed stupas, splashed with dust near the ground
     const jolt = u('jolt'), make = (name, sh, see) => {
       const m = mobile && name !== 'gold' ? new THREE.MeshLambertNodeMaterial() : new THREE.MeshStandardNodeMaterial(), s = S[name]; m.name = name;
-      if (s && mobile) { const c = uv().mul(s[1]), base = texture(tex[s[0] + '_diff'], c).rgb.mul(vec3(...new THREE.Color(s[2] ?? 0xffffff).toArray())).mul(texture(noiseTex(), positionWorld.xz.add(positionWorld.y).mul(.03)).r.mul(.35).add(.78)); m.colorNode = base; m.emissiveNode = sh ? base.mul(varying(lampAt(positionWorld))) : base.mul(varying(lampAt(positionWorld)).add(bounceAt())); if (!sh) m.aoNode = skyAt(); if (!sh && name !== 'plaster') m.normalNode = normalMap(texture(tex[s[0] + '_nor'], c), vec2(1.1)); }
+      if (s && mobile) { const c = uv().mul(s[1]), base0 = texture(tex[s[0] + '_diff'], c).rgb.mul(vec3(...new THREE.Color(s[2] ?? 0xffffff).toArray())).mul(texture(noiseTex(), positionWorld.xz.add(positionWorld.y).mul(.03)).r.mul(.35).add(.78)), base = name === 'lime' ? limewash.mul(smoothstep(0, .5, base0.g).mul(.16).add(.5)) : base0; m.colorNode = base; m.emissiveNode = sh ? base.mul(varying(lampAt(positionWorld))) : base.mul(varying(lampAt(positionWorld)).add(bounceAt())); if (!sh) m.aoNode = skyAt(); if (!sh && name !== 'plaster') m.normalNode = normalMap(texture(tex[s[0] + '_nor'], c), vec2(1.1)); }
       else if (s) {
         const c = uv().mul(s[1]); m.colorNode = texture(tex[s[0] + '_diff'], c).mul(vec4(new THREE.Color(s[2] ?? 0xffffff), 1)).mul(mx_noise_float(positionWorld.mul(.45)).mul(.22).add(.95));
-        const arm = texture(tex[s[0] + '_arm'], c); m.roughnessNode = arm.g.mul(name === 'roof' ? .72 : .9); m.metalnessNode = float(0); m.aoNode = sh ? arm.r : arm.r.mul(skyAt()); if (!sh) m.emissiveNode = m.colorNode.rgb.mul(bounceAt()); if (!sh) m.normalNode = normalMap(texture(tex[s[0] + '_nor'], c), vec2(1.1));
+        if (name === 'lime') m.colorNode = vec4(limewash.mul(smoothstep(.0, .5, m.colorNode.g).mul(.16).add(.54)), 1); const arm = texture(tex[s[0] + '_arm'], c); m.roughnessNode = arm.g.mul(name === 'roof' ? .72 : .9); m.metalnessNode = float(0); m.aoNode = sh ? arm.r : arm.r.mul(skyAt()); if (!sh) m.emissiveNode = m.colorNode.rgb.mul(bounceAt()); if (!sh) m.normalNode = normalMap(texture(tex[s[0] + '_nor'], c), vec2(1.1));
       } else if (name === 'gold') { m.color.set(0xe0a040); m.metalness = 1; m.roughnessNode = mobile ? float(.26) : mx_noise_float(positionWorld.mul(9)).mul(.1).add(.24); if (!sh) { m.aoNode = float(.12); m.emissiveNode = vec3(.75, .36, .06).mul(goldMirror(float(mobile ? 2 : 3.2))); } }
       else if (name === 'clay') { m.color.set(0x8c4526); m.roughness = .42; }
+      else if (name === 'saffron') { m.colorNode = vec3(.78, .44, .012).mul(smoothstep(.0, .3, positionWorld.y).mul(.25).add(.75)); m.roughness = .7; if (mobile) m.emissiveNode = m.colorNode.mul(varying(lampAt(positionWorld))); }
       else if (name === 'cloth') { m.colorNode = mix(vec3(.42, .02, .015), vec3(.75, .42, .08), smoothstep(.0, .05, sin(uv().x.mul(9)).sub(.8))); m.roughness = .85; }
       else if (name === 'lamp') { m.color.set(0x331a08); m.emissiveNode = vec3(1, .42, .1).mul(sin(time.mul(9).add(positionWorld.x.mul(3))).mul(.12).add(1)).mul(sh ? 1.2 : 6).mul(env.day.mul(.97).oneMinus()); }
       else if (name === 'window') { m.color.set(0x1a0f08); m.roughness = .3; m.emissiveNode = vec3(1, .47, .14).mul((mobile ? smoothstep(.3, .65, texture(noiseTex(), positionWorld.xz.add(positionWorld.y.mul(1.7)).mul(.044)).r) : smoothstep(-.35, .3, mx_noise_float(positionWorld.mul(.7))))).mul(sh ? .5 : 1.7).mul(env.day.mul(.985).oneMinus()); }
@@ -46,7 +49,7 @@ export class World {
       if (see) { m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThan(u('fade')); m.maskShadowNode = bool(true); } // see-through copy, used only while a prop stands between the camera and Lakhey
       return m;
     };
-    for (const n of ['brick', 'wood', 'roof', 'stone', 'gold', 'clay', 'lamp', 'cloth', 'plaster', 'window']) { this.mat[n] = make(n, false); this.smat[n] = make(n, true); this.fmat[n] = make(n, false, true); }
+    for (const n of ['brick', 'wood', 'roof', 'stone', 'gold', 'clay', 'lamp', 'cloth', 'plaster', 'lime', 'saffron', 'window']) { this.mat[n] = make(n, false); this.smat[n] = make(n, true); this.fmat[n] = make(n, false, true); }
   }
   _ground() {
     const ripple = (p, o) => { const c = floor(p), f = fract(p).sub(.5), t = fract(env.clock.mul(1.25).add(h2(c.add(o)))), d = f.sub(vec2(h2(c.add(3.1)), h2(c.add(8.7))).sub(.5).mul(.4)), l = length(d).add(.001), w = l.sub(t.mul(.45)), a = sin(w.mul(46)).mul(smoothstep(.09, 0, abs(w))).mul(t.oneMinus()).mul(.5), g = d.div(l).mul(a); return vec3(g.x, 0, g.y); }; // raindrop rings
@@ -69,7 +72,7 @@ export class World {
     this.im = {}; for (const n in by) { this.im[n] = this.proto[n].map((q) => { const m = new THREE.InstancedMesh(q.geometry, this.mat[q.material.name], by[n].length); by[n].forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = q.material.name !== 'lamp' && q.material.name !== 'window'; m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); return m; }); const d = this.A.man[n], big = /^house|pagoda|shrine/.test(n); this.gr[n] = this.cull.add(this.im[n], by[n], by[n].map((m) => { const e = m.elements, k = Math.hypot(e[0], e[1], e[2]); return { x: e[12], z: e[14], r: (Math.hypot(...d.half) + (big ? .9 : .2)) * k, h: d.height * k }; })); }
   }
   rest(p, on) { if (p.still === on) return; p.still = on; p.g.visible = !on && !p.state; this.gr[p.name].here[p.ix] = on ? 1 : 0; }
-  _prototypes() { this.proto = {}; this.A.props.traverse((o) => { if (o.isMesh) { const root = this.A.man[o.name] || o.name.endsWith('_shards') ? o.name : o.parent.name; (this.proto[root] ||= []).push(o); } }); }
+  _prototypes() { this.proto = {}; this.A.props.traverse((o) => { if (o.isMesh) { if (/^chaitya/.test(o.name + '|' + o.parent.name) || /^chaitya/.test(o.parent.name)) if (o.material.name === 'stone') { o.material = o.material.clone(); o.material.name = 'lime'; } const root = this.A.man[o.name] || o.name.endsWith('_shards') ? o.name : o.parent.name; (this.proto[root] ||= []).push(o); } }); }
   _spawn(name, sh) { const g = new THREE.Group(); for (const o of this.proto[name + (sh ? '_shards' : '')]) { const m = new THREE.Mesh(o.geometry, (sh ? this.smat : this.mat)[o.material.name]); m.castShadow = o.material.name !== 'lamp' && o.material.name !== 'window'; m.receiveShadow = true; if (sh) { const d = this.A.man[name]; o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, d.height * .4, 0), Math.max(...d.half, d.height) * 1.3 + 5); } g.add(m); } return g; }
   add(name, x, z, ry = 0) {
     const d = this.A.man[name], g = this._spawn(name), s = { frame: 0, row: d.row, dx: 0, dz: 0, sink: 0, jolt: 0, fade: 0 }, sh = this._spawn(name, true);

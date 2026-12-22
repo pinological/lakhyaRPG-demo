@@ -36,7 +36,7 @@ export function Title({ eng, start }) {
       {n && <button className="go" onClick={() => start('continue')}>Continue the night<small>Wave {n.wave + 1}, level {n.lv + 1}</small></button>}
       <button className={n ? 'go alt' : 'go'} onClick={() => start('night')}>{n ? 'Start a new night' : 'Defend the night'}</button>
       <button className="go cat" onClick={() => start('cat')}>Play as Kali the Cat</button>
-      <div className="small"><button onClick={() => go('shrine')}>Shrine<b>{v.embers}</b></button><button onClick={() => start('free')}>Roam</button><button onClick={() => go('how')}>How to play</button><button onClick={() => go('set')}>Settings</button></div></nav>}
+      <div className="small"><button onClick={() => go('shrine')}>Shrine<b>{v.embers}</b></button><button onClick={() => start('free')}>Roam</button><button onClick={() => go('how')}>How to play</button><button onClick={() => go('set')}>Settings</button></div><p className="soon">Full Android game coming soon 🙏</p></nav>}
   </div></section>;
 }
 export function Pause({ eng }) {

@@ -6,7 +6,7 @@
   var css = document.createElement('style');
   css.textContent = '.turn{position:absolute;z-index:50;display:none;align-items:center;gap:9px;border:0;border-radius:8px;background:#e9b44c;color:#1c0a04;font:700 16px/1 "Segoe UI",system-ui,sans-serif;padding:13px 18px;right:18px;top:18px;cursor:pointer;touch-action:manipulation}' +
     '.turn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.turn.on{display:flex}.turn.play{right:74px;left:auto;top:14px;height:48px;padding:10px 13px;font-size:13px;background:#140a0866;color:#f6e7cf}.menu~.turn{display:none}' +
-    '.turned .turn.play span{display:none}.turned .hp{width:300px}.turned .boss{width:300px}.turned .note{max-width:420px}';
+    '.turn.play span{display:none}.turn.play{right:calc(74px + env(safe-area-inset-right))}@media(orientation:portrait){.turn.play span{display:inline}}.turned .turn.play span{display:none}.turned .hp{width:300px}.turned .boss{width:300px}.turned .note{max-width:420px}';
   document.head.appendChild(css);
   function media(on) { // the page is sideways but the phone still reports portrait, so answer its size rules ourselves
     saved.forEach(function (s) { s.r.media.mediaText = s.t; }); saved = []; if (!on) return;

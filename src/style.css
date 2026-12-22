@@ -78,3 +78,7 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 .note{bottom:88px;padding:0;background:none;width:max-content;max-width:min(560px,46vw);text-align:center;color:#fff3dc;opacity:.88;font-size:16px;text-shadow:0 1px 2px #000,0 0 6px #000c,0 0 16px #000a}
 @media(max-height:480px){.note{bottom:40px;font-size:14px;max-width:40vw}}
 @media(orientation:portrait){.note{bottom:250px;max-width:86vw;font-size:15px}}
+/* the picture runs under a phone's camera hole; the buttons stay clear of it */
+.hud{left:env(safe-area-inset-left);right:env(safe-area-inset-right)}
+.turned .hud{left:env(safe-area-inset-top);right:env(safe-area-inset-bottom)}
+.title .soon{grid-column:1/-1;margin:2px 0 0;font-size:14px;color:#ffcf6b;text-shadow:0 1px 3px #000}
