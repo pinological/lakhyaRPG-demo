@@ -1,29 +1,72 @@
-// Everything is synthesised, so there are no sound files to license.
-let ac, out, nb, amb;
+// Real recordings (all CC0, see public/sfx/CREDITS.txt), several takes of each so nothing repeats, layered and placed in the square.
+// Weather and birds are synthesised, because they never stop and never repeat.
+const TAKES = { punch: 5, heavy: 3, whoosh: 4, boom: 3, blast: 3, rumble: 1, fire: 4, wood: 3, rubble: 4, pot: 3, stone: 2, thud: 3, hurt: 2, gong: 1, bell: 2, jingle: 1, khyah: 4, roar: 3, kich: 2, moan: 3, meow: 4, step: 3, purr: 1, crackle: 1 };
+let ac, out, wet, nb, amb, quiet = false, day = 0, ear = { x: 0, z: 0, yaw: 0 }, spot = null;
+const buf = {}, last = {}, when = {}, R = (a, b) => a + Math.random() * (b - a);
 export function initAudio() {
-  if (ac) { ac.resume(); return; }
-  ac = new AudioContext(); out = ac.createGain(); out.gain.value = .55; const cp = ac.createDynamicsCompressor(); out.connect(cp).connect(ac.destination);
+  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+  ac = new AudioContext(); out = ac.createGain(); out.gain.value = quiet ? 0 : .8; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; out.connect(cp).connect(ac.destination);
+  // brick courtyard: a short dense echo that everything feeds a little
+  const L = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.55 - t * .42); d[i] = lp * (1 - t) ** 3.2 * (i < 700 ? i / 700 : 1); } }
+  const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = 1; wet.connect(cv).connect(out);
   nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  amb = noise(.035, 1e6, 320, 'lowpass', 320); beat();
+  amb = noise(.02, 1e6, 300, 'lowpass', 300); beat(); birds();
+  for (const n in TAKES) for (let i = 1; i <= TAKES[n]; i++) fetch(`/sfx/${n}${i}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => { (buf[n] ||= []).push(b); }).catch((e) => console.warn('sound missing', n + i, e.message));
 }
-export const mute = (m) => { if (out) out.gain.value = m ? 0 : .55; };
+export const mute = (m) => { quiet = m; if (out) out.gain.value = m ? 0 : .8; };
+export const setDay = (v) => { day = v; if (amb) amb.gain.setTargetAtTime(v ? .008 : .02, ac.currentTime, .6); };
+// where the listener stands, and where the next sounds come from
+export const listen = (x, z, yaw) => { ear.x = x; ear.z = z; ear.yaw = yaw; };
+export const from = (x, z) => { const a = x - ear.x, b = z - ear.z, d = Math.hypot(a, b); spot = { g: 1 / (1 + Math.max(0, d - 3) * .11), pan: d < .5 ? 0 : (a * Math.cos(ear.yaw) - b * Math.sin(ear.yaw)) / d * Math.min(.75, d * .12) }; queueMicrotask(() => { spot = null; }); return sfx; };
+// one recording: random take, a little random pitch, optional delay, echo amount and tone
+function play(n, vol = 1, { rate = 1, vary = .07, at = 0, echo = .22, lp = 0, gap = .03, max = 0 } = {}) {
+  const b = buf[n]; if (!b?.length) return null; const t = ac.currentTime + at; if (t - (when[n] ?? -9) < gap) return null; when[n] = t; let i = Math.floor(Math.random() * b.length); if (b.length > 1 && i === last[n]) i = (i + 1) % b.length; last[n] = i;
+  const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b[i]; s.playbackRate.value = rate * R(1 - vary, 1 + vary); let e = s; if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; e = e.connect(f); } g.gain.value = vol * (spot?.g ?? 1); e.connect(g); let o = g; if (spot?.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = spot.pan; o = g.connect(p); }
+  o.connect(out); if (echo) { const w = ac.createGain(); w.gain.value = echo; o.connect(w).connect(wet); } s.start(t); if (max) { g.gain.setValueAtTime(g.gain.value, t + max * .6); g.gain.linearRampToValueAtTime(0, t + max); s.stop(t + max + .02); } return { s, g };
+}
 function noise(vol, dur, f0, type = 'lowpass', f1 = f0, q = .7, at = 0) {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at; s.buffer = nb; s.loop = true; f.type = type; f.Q.value = q;
   f.frequency.setValueAtTime(f0, t); if (dur < 1e5) { f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.02, dur * .1)); g.gain.exponentialRampToValueAtTime(.0008, t + dur); } else g.gain.value = vol;
   s.connect(f).connect(g).connect(out); s.start(t, Math.random()); if (dur < 1e5) s.stop(t + dur); return g;
 }
-function tone(vol, dur, f0, f1, type = 'sine', at = 0) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur); }
-let bi = 0; // a slow dhime drum pattern under the scene
-function beat() { const p = [1, 0, 0, .5, 0, .6, 0, 0, .9, 0, .5, .5, 0, .6, 0, .3], v = p[bi++ % 16]; if (v && ac.state === 'running') { tone(.16 * v, .28, 105, 52); if (v < .6) tone(.05 * v, .09, 420, 300, 'triangle'); } setTimeout(beat, 290); }
-let rn; export const rainVol = (v) => { if (!ac) return; rn ||= noise(.0001, 1e6, 5200, 'bandpass', 5200, .35); rn.gain.setTargetAtTime(v * .11 + .0001, ac.currentTime, .4); };
+function tone(vol, dur, f0, f1, type = 'sine', at = 0, echo = 0, soft = 0) { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); if (soft) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + soft); } else g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0008, t + dur); o.connect(g).connect(out); if (echo) { const w = ac.createGain(); w.gain.value = echo; g.connect(w).connect(wet); } o.start(t); o.stop(t + dur); }
+// dhime drum at night: a deep left hand, a dry right hand. It gets busier in a fight. By day, a few slow plucked notes.
+let bi = 0, heat = 0; export const setHeat = (v) => { heat = v; };
+const PENTA = [262, 294, 330, 392, 440, 523, 587];
+function beat() {
+  if (ac.state === 'running' && !quiet) { if (day) { if (bi % 5 === 0 && Math.random() < .62) { const f = PENTA[Math.floor(Math.random() * 7)]; tone(.045, 1.9, f, f * .999, 'triangle', 0, .9, .004); tone(.016, .9, f * 2.003, f * 2, 'sine', 0, .6); if (Math.random() < .35) tone(.03, 1.6, f * 1.5, f * 1.498, 'triangle', .29, .9, .004); } }
+    else { const p = [1, 0, 0, .5, 0, .6, 0, 0, .9, 0, .5, .5, 0, .6, 0, .3], q = [0, 0, .4, 0, .5, 0, .4, .3, 0, .4, 0, 0, .5, 0, .4, .4], i = bi % 16, v = p[i], w = q[i] * heat; if (v) { tone(.2 * v, .34, 98, 50, 'sine', 0, .25); noise(.05 * v, .03, 900, 'lowpass', 300); } if (w > .05) { tone(.055 * w, .08, 390, 310, 'triangle', 0, .3); noise(.07 * w, .05, 2300, 'bandpass', 1500, 1.4); } } bi++; }
+  setTimeout(beat, day ? 330 : 265 - heat * 25);
+}
+function birds() { // sparrows on the eaves, pigeons underneath
+  if (day && ac.state === 'running' && !quiet) { const f = R(2700, 4300), n = 2 + Math.floor(R(0, 5)), v = R(.006, .018); if (Math.random() < .72) for (let i = 0; i < n; i++) tone(v, R(.05, .1), f * R(.92, 1.1), f * R(.75, 1.25), 'sine', i * R(.1, .15), .8, .012); else for (let i = 0; i < 3; i++) tone(.03, .34, 330 + (i === 1 ? 60 : 0), 290, 'triangle', i * .36, .6, .1); }
+  setTimeout(birds, R(500, 2600));
+}
+let rn; export const rainVol = (v) => { if (!ac) return; if (!rn && v < .01) return; rn ||= [noise(.0001, 1e6, 6200, 'highpass', 6200, .3), noise(.0001, 1e6, 900, 'bandpass', 900, .35)]; rn[0].gain.setTargetAtTime(v * .05 + .00001, ac.currentTime, .4); rn[1].gain.setTargetAtTime(v * .06 + .00001, ac.currentTime, .4); };
+// long sounds that fade in and out
+const held = {}; function loop(n, vol) { if (!ac) return; let h = held[n]; if (!h) { if (vol < .005 || !buf[n]) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf[n][0]; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); h = held[n] = g; } h.gain.setTargetAtTime(vol, ac.currentTime, .25); }
+export const purr = (v) => loop('purr', v), crackle = (v) => loop('crackle', v);
 const A = (f) => (...a) => { if (ac && ac.state === 'running') try { f(...a); } catch (e) { console.warn('sound skipped', e); } }; // sound must never stop the game
 export const sfx = {
-  cast: A(() => { noise(.35, .5, 500, 'bandpass', 2400, .8); tone(.12, .3, 220, 90, 'sawtooth'); }),
-  boom: A((k = 1) => { noise(.75 * k, .9, 2600, 'lowpass', 90); tone(.7 * k, .6, 120, 32); }),
-  crash: A((k = 1) => { for (let i = 0; i < 7; i++) noise(.22 * k, .09 + Math.random() * .12, 900 + Math.random() * 2600, 'bandpass', 500, 2.5, i * .06 + Math.random() * .08); noise(.35 * k, 1.1, 700, 'lowpass', 120); }),
-  dash: A(() => { noise(.5, .65, 300, 'bandpass', 3200, .6); }),
-  roar: A(() => { for (const f of [82, 87, 123]) tone(.16, 1.7, f * 1.7, f * .7, 'sawtooth'); noise(.4, 1.6, 700, 'bandpass', 240, 1.4); }),
-  thunder: A((far = 1) => { noise(.5 / (.6 + far * .4), 3.4, 420, 'lowpass', 45, .7, far); noise(.3 / (.6 + far), .5, 1500, 'lowpass', 200, .7, far); tone(.3, 2.2, 62, 26, 'sine', far + .1); }),
-  bells: A(() => { for (let i = 0; i < 3; i++) tone(.013, .14, 3600 + Math.random() * 1600, 3300, 'sine', i * .02); }),
-  bell: A(() => { for (const [f, v] of [[196, .3], [392, .14], [531, .1], [784, .05]]) tone(v, 3.2, f, f * .995); }),
+  cast: A(() => { play('fire', .8); play('whoosh', .4); }),
+  swing: A((k = 1) => { play('whoosh', .5, { rate: k, echo: .1 }); play('fire', .2, { rate: 1.25 * k, max: .35, echo: .05 }); }),
+  punch: A((k = 1) => { if (k > 1.25) { play('heavy', 1.05, { rate: .95 }); play('punch', .6, { rate: .8 }); } else play('punch', .95, { rate: 1.12 - (k - 1) * .6 }); tone(.4 * k, .13, 120, 44); }),
+  pop: A((k = 1) => { play('jingle', .5 * k, { rate: 1.7 }); play('whoosh', .5 * k, { rate: 1.6 }); play('chime', .3, { rate: 1.6, echo: .5 }); }), zap: A((k = 1) => { play('blast', .5 * k, { rate: 1.9, echo: .5 }); play('fire', .35 * k, { rate: 2.2 }); play('rumble', .3 * k, { rate: 1.7, max: 1.1, at: .05, echo: .3 }); }),
+  boom: A((k = 1) => { const v = Math.min(1.1, .3 + k * .65); play('boom', v, { rate: 1.1 - k * .14, echo: .4 }); play('fire', v * .5, { rate: .8, at: .03 }); if (k > .6) play('blast', v * .5, { rate: .85, echo: .4 }); if (k > 1) play('rumble', .5, { rate: 1.2, max: 2.2, echo: .2 }); }),
+  crash: A((k = 1) => { if (k > 1) { play('blast', .5, { rate: .7 }); play('wood', .8, { rate: .75 }); for (let i = 0; i < 4; i++) play(i % 2 ? 'wood' : 'rubble', .75 - i * .1, { rate: R(.7, 1), at: .1 + i * .24, gap: 0, echo: .35 }); play('rumble', .35, { rate: 1.6, max: 1.6 }); } else { play('pot', .75 * k + .2); play('stone', .3, { at: .08 }); } }),
+  dash: A(() => { play('whoosh', .9, { rate: .6, echo: .3 }); play('fire', .75, { rate: .9 }); }),
+  dodge: A(() => { play('whoosh', .7, { rate: .85 }); play('jingle', .3, { rate: 1.2 }); }), perfect: A(() => { play('bell', .55, { rate: 1.5, echo: .8 }); play('whoosh', .5, { rate: .45, echo: .6 }); }),
+  roar: A(() => { play('roar', 1.05, { rate: .85, vary: .04, echo: .5 }); play('khyah', .5, { rate: .55, echo: .5 }); }),
+  meow: A((k = 1) => { play('meow', .7 * k, { vary: .05, echo: .25, gap: .3 }); }),
+  spook: A(() => { play('moan', .36, { rate: R(1.1, 1.5), echo: .7, gap: .4, max: 1.8 }); }),
+  wail: A((k = 1, who = 'khyah') => { if (who === 'kichkandi') play('kich', .55, { rate: 1.05 / k, echo: .6 }); else play('khyah', .75, { rate: .9 / k, echo: .4 }); if (k > 1.3) play('moan', .8, { rate: .8, echo: .8 }); }),
+  grunt: A((who) => { who === 'kichkandi' ? play('kich', .2, { rate: 1.45, max: .3, gap: .25 }) : play('khyah', .34, { rate: 1.25, max: .4, gap: .2 }); }),
+  growl: A((k = 1) => { k > 1.3 ? play('moan', .75, { rate: 1.2, echo: .6 }) : play('roar', .7, { rate: k, echo: .4 }); }),
+  spit: A(() => { play('whoosh', .4, { rate: 1.3 }); play('moan', .22, { rate: 2, max: .5, gap: .1 }); }), thud: A(() => { play('thud', .75, { rate: .8 }); play('wood', .22, { rate: 1.2, max: .3 }); }), hurt: A(() => { play('hurt', .75); play('punch', .6, { rate: .8 }); }),
+  horn: A(() => { play('gong', .9, { vary: .01, echo: .6 }); for (const [f, d] of [[147, .25], [220, .27], [196, .95], [294, .97]]) tone(.05, .85, f, f * .99, 'sawtooth', d, .5, .06); }),
+  thunder: A((far = 1) => { play('rumble', 1.1 / (.6 + far * .4), { rate: .8, at: far, echo: .3 }); if (far < 1) play('blast', .45, { rate: .5, at: far, echo: .5 }); }),
+  bells: A(() => { play('step', .28, { vary: .12, echo: .08 }); play('jingle', .13, { rate: R(1.1, 1.5), echo: .1 }); }), paw: A((v = 1) => { play('step', .09 * v, { rate: 1.7, lp: 1200, echo: .05, gap: .02 }); }),
+  bell: A(() => { play('gong', .75, { rate: 1.5, vary: .02, echo: .8 }); play('bell', .4, { rate: .5, echo: .8 }); }), chime: A((k = 0) => { play('bell', .5, { rate: .8 * 1.122 ** k, vary: 0, echo: .8, gap: 0 }); }), orb: A((k = 0) => { tone(.05, .16, 620 * 1.06 ** k, 900 * 1.06 ** k, 'sine', 0, .3, .01); }),
+  step: A((k = 1) => { play('step', .5 * k + .1, { rate: .85, gap: .05 }); play('jingle', .12, { rate: 1.3 }); }), stomp: A((k = 1) => { play('step', .7 * k, { rate: .7 }); play('jingle', .4 * k, { rate: R(.95, 1.1), echo: .3 }); tone(.22 * k * (spot?.g ?? 1), .36, 96, 48, 'sine', 0, .35); }), wings: A((n = 1) => { for (let i = 0; i < Math.min(9, 3 + n); i++) noise(.05, .06, 1500, 'bandpass', 700, 1, i * .075 + Math.random() * .03); }), scratch: A(() => { noise(.07, .05, 2600, 'bandpass', 1500, 2); }), land: A((k = 1) => { play('thud', .3 * k, { rate: 1.3, echo: .1 }); }),
 };
+export const heard = () => ({ state: ac?.state, loaded: Object.fromEntries(Object.entries(buf).map(([k, v]) => [k, v.length])) });

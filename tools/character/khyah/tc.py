@@ -1,0 +1,21 @@
+import json,os
+R=os.getcwd().replace('\\','/'); S=[]; a=lambda i,**p:S.append({'id':i,'params':p})
+for k in('skirt','lining','pant','brass','fur','strand','gold2','tips','roots','face','faceart'): a('resource.import',path=f'{R}/m/k_{k}.png')
+def fill(name,color,rough,metal=0,mask=None,**kw):
+    a('layer.add.fill',name=name,color=color,roughness=rough,metallic=metal)
+    if mask: a('mask.add.bitmap',image=f'k_{mask}.png',projection='uv')
+def mat(name,m,mask,scale,blend=None):
+    a('layer.add.fill',name=name); a('layer.fill.material',material=m); a('layer.fill.projection',projection='triplanar',scale=scale)
+    if mask: a('mask.add.bitmap',image=f'k_{mask}.png',projection='uv')
+    if blend: a('layer.blending.set',channels=blend)
+fill('Skin','#37353d',.52); mat('Skin pores','skin',None,9,{'baseColor':{'mode':'multiply','opacity':.0},'roughness':{'opacity':.35}})
+fill('Trousers','#2b2722',.86,0,'pant'); mat('Trouser weave','linen','pant',14,{'baseColor':{'mode':'multiply','opacity':.55}})
+fill('Lining','#4a0d12',.9,0,'lining')
+fill('Brocade red','#8e1520',.72,0,'skirt'); mat('Brocade weave','fabric','skirt',22,{'baseColor':{'mode':'multiply','opacity':.35}})
+fill('Gold thread','#c79a3e',.42,.55,'gold2')
+fill('Fur','#1b1a1f',.60,0,'fur'); fill('Fur roots','#0b0a0d',.75,0,'roots'); fill('Fur tips','#47454f',.46,0,'tips')
+mat('Brass','bronze','brass',5); fill('Brass tint','#a9813c',.38,.95,'brass')
+a('layer.add.image',name='k_faceart.png',channel='baseColor',projection='uv'); a('mask.add.bitmap',image='k_face.png',projection='uv')
+fill('Shadow in the folds','#120e12',.85); a('mask.smart.apply',name='dirt_cavities'); a('layer.blending.set',channels={'baseColor':{'mode':'multiply','opacity':.55},'roughness':{'opacity':.3},'metallic':{'opacity':0}})
+fill('Lit edges','#c9b9a0',.4); a('mask.smart.apply',name='edges_soft'); a('layer.blending.set',channels={'baseColor':{'mode':'overlay','opacity':.35},'roughness':{'opacity':.25},'metallic':{'opacity':0}})
+json.dump({'open':R+'/k2.tcraft','steps':S,'save':R+'/khyah.tcraft'},open('batch.json','w'))

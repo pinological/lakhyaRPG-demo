@@ -1,0 +1,4 @@
+import bpy,sys
+d=sys.argv[-1]; bpy.ops.wm.open_mainfile(filepath=d+'/uv.blend'); o=bpy.data.objects['Kichkandi']; me=o.data; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; m=bpy.data.materials.new('b'); m.use_nodes=True; me.materials.clear(); me.materials.append(m); t=m.node_tree.nodes.new('ShaderNodeTexImage'); m.node_tree.nodes.active=t; sc=bpy.context.scene; sc.render.engine='CYCLES'
+pr=bpy.context.preferences.addons['cycles'].preferences; pr.compute_device_type='OPTIX'; pr.get_devices(); [setattr(x,'use',x.type!='CPU') for x in pr.devices]; sc.cycles.device='GPU'; sc.cycles.samples=64; sc.render.bake.margin=8
+im=bpy.data.images.new('ao',1024,1024,is_data=True); t.image=im; bpy.ops.object.bake(type='AO'); im.filepath_raw=d+'/hp_ao.png'; im.file_format='PNG'; im.save(); print('BAKED')

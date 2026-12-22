@@ -1,6 +1,6 @@
 import bpy,sys,math,numpy as np
 from mathutils import Vector as Vc, Matrix, Quaternion
-d,anim,out=sys.argv[-3:]
+d,anim,out=sys.argv[-3:]; who='Lakhya'
 bpy.ops.wm.open_mainfile(filepath=d+'/body.blend'); ob=bpy.data.objects['Lakhya']; me=ob.data
 z=np.load(d+'/m2.npz'); V,F,cls=z['V'],z['F'],z['cls']; sc=bpy.context.scene
 P='mixamorig'
@@ -169,10 +169,20 @@ low=pose((.6,-.1,-.75),(.4,-.9,-.1),8,.7); up=pose((.35,-.15,.95),(-.12,.1,1),-1
 tween([(0,idle0),(7,low),(17,up),(21,up),(26,smash,2),(38,hold),(52,idle0)],'Slam')
 g1=pose((.3,-.35,-.85),(-.6,-.7,.25),24,.8,0,8); r1=pose((.95,.15,.35),(.55,-.1,.85),-16,.55,0,-16,1.3); r2=pose((.95,.2,.5),(.45,.0,.95),-20,.5,.0,-22,1.3)
 tween([(0,idle0),(16,g1),(26,g1),(32,r1,2),(44,r2),(56,r1),(68,r2),(80,r1),(96,idle0)],'Ultimate')
+# fists: each arm posed on its own, with a twist of hips and chest behind it
+def fist(L,R_,bend=0,crouch=0,twist=0,lift=0,head=0):
+    dl,_=pose((.4,-.5,-.7),(0,-.8,.2),bend,crouch,0,head,.9); rz=lambda a:Matrix.Rotation(math.radians(a),3,'Z')
+    for k,w in(('Hips',.35),('Spine',.7),('Spine2',1),('Neck',.5),('Head',.15)): dl[k]=rz(twist*w)@dl[k]
+    for s_,v_ in(('Left',L),('Right',R_)): dl[s_+'Shoulder']=dl['Spine2'].copy(); aim(dl,s_,v_[0],v_[1])
+    return dl,ground(dl,Vc((0,0,1)),lift)
+gd=((.35,-.45,-.8),(-.35,-.6,.7))
+if who!='Kichkandi':
+    tween([(0,idle0),(4,fist(((.95,.1,-.1),(.1,-.95,.1)),gd,6,.35,32)),(8,fist(((.45,-.9,.08),(-.85,-.5,.08)),gd,12,.45,-42),2),(12,fist(((.15,-.95,.05),(-.95,-.2,.05)),gd,12,.42,-55)),(20,idle0)],'Hook')
+    tween([(0,idle0),(6,fist(gd,((.35,.35,-.88),(.05,-.75,-.55)),26,.85,-34)),(11,fist(gd,((.12,-.72,.68),(-.06,-.22,.98)),-10,.12,36,.28,-14),2),(16,fist(gd,((.12,-.5,.86),(-.05,-.08,1)),-14,.18,42,.34,-18)),(21,fist(gd,((.3,-.6,-.3),(-.1,-.9,.2)),8,.5,12)),(28,idle0)],'Uppercut')
 for o in list(bpy.data.objects):
     if o not in(ob,ar): bpy.data.objects.remove(o)
 for pb in ar.pose.bones: pb.matrix_basis=Matrix.Identity(4)
-keep=set(clips.values())|{'Slam','Ultimate'}
+keep=set(clips.values())|{'Slam','Ultimate','Hook','Uppercut'}
 for a in list(bpy.data.actions):
     if a.name not in keep: bpy.data.actions.remove(a)
 sc.render.fps=30; bpy.ops.wm.save_as_mainfile(filepath=d+'/rigged.blend')

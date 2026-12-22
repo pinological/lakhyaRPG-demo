@@ -1,4 +1,4 @@
-# Lakhya: Fire Dancer Playground
+# Lakhey: Fire Dancer Playground
 
 A playable, destructible Kathmandu square in Three.js (WebGPU) and React.
 
@@ -34,7 +34,7 @@ Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (
 
 - **Sky:** Poly Haven HDRI `kloppenheim_07_puresky` (CC0), stored as a cube-root encoded 4K JPEG (`public/tex/night_sky.jpg`) and also used as the environment light.
 - **Trees:** Poly Haven `jacaranda_tree` (CC0), reduced from 3.9M faces by `tools/build_tree.py`; instanced, wind in the vertex shader. Fire burns the leaves off and they grow back.
-- **Grass:** 30,000 instanced blades (9,000 on phones). Bends with the wind, parts around Lakhya, burns to stubble and regrows.
+- **Grass:** 30,000 instanced blades (9,000 on phones). Bends with the wind, parts around Lakhey, burns to stubble and regrows.
 - **Weather** (`src/game/weather.js`): Clear, Mist, Rain, Storm. Changes by itself; press V to switch.
 - **Particles** (`src/game/fx.js`): fire, smoke and sparks are ring buffers. The CPU writes a particle once; the vertex shader moves it.
 - **Shared wind and wetness:** `src/game/env.js`.

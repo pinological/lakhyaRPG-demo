@@ -10,11 +10,15 @@ import { temporalDenoise } from 'three/addons/tsl/display/DenoiseNode.js';
 import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
+import { env } from './env.js';
 export const grade = { heat: uniform(0), flash: uniform(0) };
 
 export function buildPipeline(renderer, scene, camera, quality) {
   const pipe = new THREE.RenderPipeline(renderer);
   pipe.outputColorTransform = false;
+  if (quality === 'lite') { // one pass over the scene, a quarter-size glow, then the grade
+    const flat = pass(scene, camera), col = flat.getTextureNode('output'), gl = bloom(col, .45, .6, 1); gl.setResolutionScale(.25); finish(pipe, col.rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
+  }
   const pre = pass(scene, camera);
   pre.transparent = false;
   pre.setMRT(mrt({ output: packNormalToOctahedral(normalView), metalrough: vec2(metalness, roughness), velocity: vec3(velocity, velocityViewZ) }));
@@ -47,14 +51,15 @@ export function buildPipeline(renderer, scene, camera, quality) {
   }
   const aa = traa(color, depth, vel, camera);
   const glow = bloom(aa, .38, .6, 1);
-  let c = aa.rgb.add(glow.rgb);
+  finish(pipe, aa.rgb.add(glow.rgb)); pipe.nodes = nodes; pipe.depthNode = depth;
+  return pipe;
+}
+function finish(pipe, c) {
   const q = screenUV.sub(.5), v = smoothstep(.95, .25, q.length());
-  c = c.mul(mix(float(.5), float(1), v));
+  c = c.mul(mix(mix(float(.5), float(.8), env.day), float(1), v));
   c = c.add(vec3(1, .28, .05).mul(grade.heat).mul(v.oneMinus()).mul(.5)).add(vec3(1, .6, .3).mul(grade.flash));
-  const l = luminance(c); c = mix(vec3(l), c, 1.1);
-  c = c.mul(mix(vec3(.92, .97, 1.12), vec3(1.05, 1, .93), smoothstep(0, .5, l)));
+  const l = luminance(c); c = mix(vec3(l), c, mix(float(1.1), float(1.16), env.day));
+  c = c.mul(mix(mix(vec3(.92, .97, 1.12), vec3(1.05, 1, .93), smoothstep(0, .5, l)), mix(vec3(.96, .98, 1.05), vec3(1.04, 1.005, .95), smoothstep(0, .6, l)), env.day));
   const out = renderOutput(vec4(c, 1));
   pipe.outputNode = vec4(out.rgb.add(interleavedGradientNoise(screenCoordinate.xy).sub(.5).div(200)), 1);
-  pipe.nodes = nodes; pipe.depthNode = depth;
-  return pipe;
 }

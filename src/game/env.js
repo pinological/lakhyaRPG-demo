@@ -1,10 +1,17 @@
 // Shared weather uniforms: one wind moves the grass, trees, rain, smoke and sparks.
 import * as THREE from 'three/webgpu';
-import { uniform, uniformArray, vec2, vec3, sin, fract, dot, time } from 'three/tsl';
+import { uniform, uniformArray, vec2, vec3, sin, fract, dot, time, float, smoothstep } from 'three/tsl';
 export const BURNS = 10;
-export const env = { wind: uniform(new THREE.Vector2(.4, .2)), gust: uniform(.4), rain: uniform(0), wet: uniform(0), storm: uniform(0), bolt: uniform(0), fogD: uniform(.011), hero: uniform(new THREE.Vector3()), clock: uniform(0), blow: uniform(0), burns: uniformArray(Array.from({ length: BURNS }, () => new THREE.Vector4(0, 0, 0, -999)), 'vec4') };
+export const env = { wind: uniform(new THREE.Vector2(.4, .2)), gust: uniform(.4), rain: uniform(0), wet: uniform(0), storm: uniform(0), bolt: uniform(0), day: uniform(0), fogD: uniform(.011), hero: uniform(new THREE.Vector3()), clock: uniform(0), lamps: uniformArray(Array.from({ length: 6 }, () => new THREE.Vector4()), 'vec4'), blow: uniform(0), burns: uniformArray(Array.from({ length: BURNS }, () => new THREE.Vector4(0, 0, 0, -999)), 'vec4') };
 export const h2 = (p) => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758.5453));
 export const h1 = (x) => fract(sin(x.mul(127.1)).mul(43758.5453));
 // travelling gusts: `blow` is wind strength integrated over time, so a change of wind never makes the field jump
 export const gustAt = (xz) => { const a = xz.x.mul(.21).add(xz.y.mul(.13)).sub(env.blow), b = xz.x.mul(-.09).add(xz.y.mul(.34)).sub(env.blow.mul(1.37)); return sin(a).mul(.5).add(sin(b).mul(.3)).add(sin(a.mul(2.7).add(b)).mul(.2)).mul(.5).add(.6); };
-export const mobile = typeof matchMedia !== 'undefined' && matchMedia('(pointer:coarse)').matches;
+// tablets and phones get the light build of the scene; ?lite and ?full force it either way
+const Q = typeof location === 'undefined' ? '' : location.search, touch = typeof matchMedia !== 'undefined' && (matchMedia('(pointer:coarse)').matches || /Android|iPad|iPhone|Mobile|Tablet|Silk/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
+// the player may pick another level in Settings. If the full picture failed to load last time, fall back to the light one
+const pick = (() => { try { const k = 'lakhya.save', d = JSON.parse(localStorage.getItem(k)), g = d?.set?.gfx; if (g === 'full' && touch && localStorage.getItem('lakhya.try')) { d.set.gfx = 'lite'; localStorage.setItem(k, JSON.stringify(d)); localStorage.removeItem('lakhya.try'); return 'lite'; } if (g === 'full' && touch) localStorage.setItem('lakhya.try', '1'); return g; } catch { return null; } })();
+export const handheld = touch;
+export const mobile = /[?&]lite/.test(Q) || (!/[?&]full/.test(Q) && (pick ? pick === 'lite' : touch));
+// lantern glow for the light build: worked out with plain distance, not as six real lamps
+export const lampAt = (p) => { let s = float(0); for (let i = 0; i < 6; i++) { const l = env.lamps.element(i), d = p.sub(vec3(l.x, 1.85, l.y)), q = dot(d, d); s = s.add(l.z.mul(smoothstep(150, 20, q)).div(q.mul(.55).add(1))); } return vec3(1, .34, .075).mul(s).mul(.42).mul(env.day.oneMinus()); };

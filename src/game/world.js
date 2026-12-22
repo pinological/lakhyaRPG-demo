@@ -1,15 +1,23 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform, texture, textureLoad, ivec2, vec2, vec3, vec4, float, int, mix, smoothstep, positionLocal, normalLocal, positionWorld, transformNormalToView, normalMap, cross, floor, min, clamp, uv, mx_noise_float, mx_fractal_noise_float, sin, time, normalize, normalView, interleavedGradientNoise, screenCoordinate, bool, positionView, fract, length, abs, cameraViewMatrix } from 'three/tsl';
-import { sfx } from './audio.js';
+import { attribute, uniform, texture, textureLoad, ivec2, vec2, vec3, vec4, float, int, mix, smoothstep, positionLocal, normalLocal, positionWorld, transformNormalToView, normalMap, cross, floor, min, clamp, uv, mx_noise_float, mx_fractal_noise_float, sin, time, normalize, normalView, interleavedGradientNoise, screenCoordinate, bool, positionView, fract, length, abs, cameraViewMatrix, varying } from 'three/tsl';
+import { sfx, from } from './audio.js';
 import { T } from './fx.js';
-import { env, h2 } from './env.js';
+import { env, h2, mobile, lampAt } from './env.js';
+import { noiseTex } from './lite.js';
 import { TREES } from './nature.js';
+import { Field, skyAt, bounceAt, squareMirror, goldMirror, probeK } from './light.js';
+import { Cull } from './cull.js';
+import { Parkour, LANE, COURT } from './parkour.js';
 
 const HP = { pot: 1, urn: 1, crate: 1, lantern: 2, wall: 2, stall: 1, chaitya: 3, bell: 3, shrine: 4, pagoda: 8 }, LIM = 32;
 const rnd = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
 
 export class World {
-  constructor(scene, fx, A) { this.scene = scene; this.fx = fx; this.props = []; this.broken = 0; this.A = A; this.onBreak = () => {}; this.onArea = () => {}; this.trees = []; this._mats(); this._ground(); this._prototypes(); this._layout(); }
+  constructor(scene, fx, A) { this.scene = scene; this.fx = fx; this.props = []; this.broken = 0; this.dirty = 1; this.A = A; this.onBreak = () => {}; this.onArea = () => {}; this.trees = []; this.solids = []; this.street = []; this._mats(); this._ground(); this._prototypes(); this._layout(); this.park = new Parkour(this, scene); this.blocks = [...this.props, ...this.solids]; this.park.finish(); this.field = new Field(this); this.cull = new Cull(this.field); this._batch(); }
+  // scenery that never breaks: drawn with the rest, solid, climbable
+  fix(name, x, z, ry = 0, sc = 1) { const d = this.A.man[name], o = new THREE.Object3D(); o.position.set(x, 0, z); o.rotation.y = ry; o.scale.setScalar(sc); o.updateMatrix(); (this.far[name] ||= []).push(o.matrix.clone()); this.solids.push({ name, x, z, ry, sc, c: Math.cos(ry), n: Math.sin(ry), hx: d.half[0] * sc, hz: d.half[1] * sc, h: d.height * sc, state: 0, solid: 1, core: name === 'shrine' || name === 'pagoda' ? 1 : 0, s: {} }); }
+  // how far a cat may roam by day: the square, the lane, the court
+  fence(x, z, oz) { const E = 30.5, c = THREE.MathUtils.clamp; if (z > -E) return [c(x, -E, E), Math.min(z, E)]; if (z > -46.5) { if (Math.abs(x - LANE) > 2.45) return oz > -E - .01 ? [c(x, -E, E), -E] : oz < -46.4 ? [x, -46.5] : [c(x, LANE - 2.45, LANE + 2.45), z]; return [x, z]; } return [c(x, COURT.x - 24, COURT.x + 24), Math.max(z, COURT.z - 24)]; }
   _mats() {
     const { tex, shatter, man } = this.A, S = { brick: ['brick', .5], plaster: ['plaster', .45, 0xd8c6ae], roof: ['roof', .6, 0xb87a5e], wood: ['wood', .9, 0xb08058], stone: ['stone', .5, 0xb0a89c] };
     this.maxFrame = man.pot.frames - 1; const W = 1 + man.pot.frames * 2, H = shatter.length / 4 / W; let row = 0;
@@ -23,18 +31,19 @@ export class World {
     const pos = rot(positionLocal.sub(pv)).add(p).add(push.mul(smoothstep(0, .6, p.y.add(.4)).mul(.6).add(.4))).sub(vec3(0, sink, 0)), nrm = rot(normalLocal);
     this.mat = {}; this.smat = {}; this.fmat = {};
     const jolt = u('jolt'), make = (name, sh, see) => {
-      const m = new THREE.MeshStandardNodeMaterial(), s = S[name]; m.name = name;
-      if (s) {
+      const m = mobile && name !== 'gold' ? new THREE.MeshLambertNodeMaterial() : new THREE.MeshStandardNodeMaterial(), s = S[name]; m.name = name;
+      if (s && mobile) { const c = uv().mul(s[1]), base = texture(tex[s[0] + '_diff'], c).rgb.mul(vec3(...new THREE.Color(s[2] ?? 0xffffff).toArray())).mul(texture(noiseTex(), positionWorld.xz.add(positionWorld.y).mul(.03)).r.mul(.35).add(.78)); m.colorNode = base; m.emissiveNode = sh ? base.mul(varying(lampAt(positionWorld))) : base.mul(varying(lampAt(positionWorld)).add(bounceAt())); if (!sh) m.aoNode = skyAt(); if (!sh && name !== 'plaster') m.normalNode = normalMap(texture(tex[s[0] + '_nor'], c), vec2(1.1)); }
+      else if (s) {
         const c = uv().mul(s[1]); m.colorNode = texture(tex[s[0] + '_diff'], c).mul(vec4(new THREE.Color(s[2] ?? 0xffffff), 1)).mul(mx_noise_float(positionWorld.mul(.45)).mul(.22).add(.95));
-        const arm = texture(tex[s[0] + '_arm'], c); m.roughnessNode = arm.g.mul(name === 'roof' ? .72 : .9); m.metalnessNode = float(0); m.aoNode = arm.r; if (!sh) m.normalNode = normalMap(texture(tex[s[0] + '_nor'], c), vec2(1.1));
-      } else if (name === 'gold') { m.color.set(0xe0a040); m.metalness = 1; m.roughnessNode = mx_noise_float(positionWorld.mul(9)).mul(.1).add(.24); }
+        const arm = texture(tex[s[0] + '_arm'], c); m.roughnessNode = arm.g.mul(name === 'roof' ? .72 : .9); m.metalnessNode = float(0); m.aoNode = sh ? arm.r : arm.r.mul(skyAt()); if (!sh) m.emissiveNode = m.colorNode.rgb.mul(bounceAt()); if (!sh) m.normalNode = normalMap(texture(tex[s[0] + '_nor'], c), vec2(1.1));
+      } else if (name === 'gold') { m.color.set(0xe0a040); m.metalness = 1; m.roughnessNode = mobile ? float(.26) : mx_noise_float(positionWorld.mul(9)).mul(.1).add(.24); if (!sh) { m.aoNode = float(.12); m.emissiveNode = vec3(.75, .36, .06).mul(goldMirror(float(mobile ? 2 : 3.2))); } }
       else if (name === 'clay') { m.color.set(0x8c4526); m.roughness = .42; }
       else if (name === 'cloth') { m.colorNode = mix(vec3(.42, .02, .015), vec3(.75, .42, .08), smoothstep(.0, .05, sin(uv().x.mul(9)).sub(.8))); m.roughness = .85; }
-      else if (name === 'lamp') { m.color.set(0x331a08); m.emissiveNode = vec3(1, .42, .1).mul(sin(time.mul(9).add(positionWorld.x.mul(3))).mul(.12).add(1)).mul(sh ? 1.2 : 6); }
-      else if (name === 'window') { m.color.set(0x1a0f08); m.roughness = .3; m.emissiveNode = vec3(1, .47, .14).mul(smoothstep(-.35, .3, mx_noise_float(positionWorld.mul(.7)))).mul(sh ? .5 : 1.7); }
+      else if (name === 'lamp') { m.color.set(0x331a08); m.emissiveNode = vec3(1, .42, .1).mul(sin(time.mul(9).add(positionWorld.x.mul(3))).mul(.12).add(1)).mul(sh ? 1.2 : 6).mul(env.day.mul(.97).oneMinus()); }
+      else if (name === 'window') { m.color.set(0x1a0f08); m.roughness = .3; m.emissiveNode = vec3(1, .47, .14).mul((mobile ? smoothstep(.3, .65, texture(noiseTex(), positionWorld.xz.add(positionWorld.y.mul(1.7)).mul(.044)).r) : smoothstep(-.35, .3, mx_noise_float(positionWorld.mul(.7))))).mul(sh ? .5 : 1.7).mul(env.day.mul(.985).oneMinus()); }
       if (sh) { m.positionNode = pos; m.normalNode = transformNormalToView(nrm); m.side = THREE.DoubleSide; m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThan(smoothstep(5.2, 3, positionView.z.negate()).mul(.92)); m.maskShadowNode = bool(true); } // rubble right at the lens dissolves
       else m.positionNode = positionLocal.add(vec3(sin(time.mul(70)), 0, sin(time.mul(83))).mul(jolt).mul(positionLocal.y));
-      if (see) { m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThan(u('fade')); m.maskShadowNode = bool(true); } // see-through copy, used only while a prop stands between the camera and Lakhya
+      if (see) { m.maskNode = interleavedGradientNoise(screenCoordinate.xy).greaterThan(u('fade')); m.maskShadowNode = bool(true); } // see-through copy, used only while a prop stands between the camera and Lakhey
       return m;
     };
     for (const n of ['brick', 'wood', 'roof', 'stone', 'gold', 'clay', 'lamp', 'cloth', 'plaster', 'window']) { this.mat[n] = make(n, false); this.smat[n] = make(n, true); this.fmat[n] = make(n, false, true); }
@@ -42,19 +51,26 @@ export class World {
   _ground() {
     const ripple = (p, o) => { const c = floor(p), f = fract(p).sub(.5), t = fract(env.clock.mul(1.25).add(h2(c.add(o)))), d = f.sub(vec2(h2(c.add(3.1)), h2(c.add(8.7))).sub(.5).mul(.4)), l = length(d).add(.001), w = l.sub(t.mul(.45)), a = sin(w.mul(46)).mul(smoothstep(.09, 0, abs(w))).mul(t.oneMinus()).mul(.5), g = d.div(l).mul(a); return vec3(g.x, 0, g.y); }; // raindrop rings
     const { tex } = this.A, m = new THREE.MeshStandardNodeMaterial(), c = positionWorld.xz.mul(.3), arm = texture(tex.ground_arm, c);
-    const n = mx_fractal_noise_float(vec3(positionWorld.xz.mul(.16), 1.7), 3), wet = smoothstep(float(.12).sub(env.wet.mul(.5)), float(.42).sub(env.wet.mul(.42)), n.add(arm.r.oneMinus().mul(.25))); // rain pooled in the low bricks
-    m.colorNode = texture(tex.ground_diff, c).mul(mix(float(.82), float(.34), wet)).mul(mx_noise_float(positionWorld.xz.mul(.6)).mul(.15).add(.95)); m.roughnessNode = mix(arm.g.mul(.85), float(.07), wet); m.metalnessNode = float(0); m.aoNode = arm.r;
-    m.normalNode = mix(normalMap(texture(tex.ground_nor, c), vec2(1.2)), normalView, wet.mul(.92)).add(cameraViewMatrix.mul(vec4(ripple(positionWorld.xz.mul(1.7), 0).add(ripple(positionWorld.xz.mul(2.3).add(5.3), .5)).mul(env.rain).mul(wet.mul(.8).add(.2)).mul(smoothstep(18, 6, positionView.z.negate())), 0)).xyz).normalize();
-    const g = new THREE.Mesh(new THREE.PlaneGeometry(130, 130).rotateX(-Math.PI / 2), m); g.receiveShadow = true; this.scene.add(g);
+    const n = mobile ? texture(noiseTex(), positionWorld.xz.mul(.01)).g.sub(.5).mul(1.7) : mx_fractal_noise_float(vec3(positionWorld.xz.mul(.16), 1.7), 3), wet = smoothstep(float(.12).sub(env.wet.mul(.5)), float(.42).sub(env.wet.mul(.42)), n.add(arm.r.oneMinus().mul(.25))).mul(env.day.mul(smoothstep(.3, .05, env.wet)).oneMinus()); // rain pooled in the low bricks
+    m.colorNode = texture(tex.ground_diff, c).mul(mix(float(.82), float(.34), wet)).mul(mobile ? texture(noiseTex(), positionWorld.xz.mul(.037)).r.mul(.3).add(.8) : mx_noise_float(positionWorld.xz.mul(.6)).mul(.15).add(.95)); if (mobile) m.emissiveNode = m.colorNode.rgb.mul(lampAt(positionWorld)); m.roughnessNode = mix(arm.g.mul(.85), float(.07), wet); m.metalnessNode = float(0); m.aoNode = arm.r.mul(skyAt()).mul(wet.mul(probeK).mul(-.7).add(1)); const mirror = squareMirror(arm.g.mul(mobile ? 1.5 : 2.5)).mul(wet); m.emissiveNode = mobile ? m.emissiveNode.add(mirror) : mirror;
+    if (mobile) m.normalNode = mix(normalMap(texture(tex.ground_nor, c), vec2(1.2)), normalView, wet.mul(.92)).normalize(); else m.normalNode = mix(normalMap(texture(tex.ground_nor, c), vec2(1.2)), normalView, wet.mul(.92)).add(cameraViewMatrix.mul(vec4(ripple(positionWorld.xz.mul(1.7), 0).add(ripple(positionWorld.xz.mul(2.3).add(5.3), .5)).mul(env.rain).mul(wet.mul(.8).add(.2)).mul(smoothstep(18, 6, positionView.z.negate())), 0)).xyz).normalize();
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(130, 190).rotateX(-Math.PI / 2).translate(0, 0, -30), m); g.receiveShadow = true; this.scene.add(g);
     // dark ridge line behind the rooftops
     const h = new THREE.CylinderGeometry(150, 150, 1, 180, 1, true), p = h.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, p.getY(i) > 0 ? 24 + 11 * Math.sin(a * 5) + 6 * Math.sin(a * 11 + 1) + 3.5 * Math.sin(a * 23) + 2 * Math.sin(a * 47) : -4); }
-    const hm = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); hm.fog = false; hm.colorNode = mix(vec3(.012, .018, .034), vec3(.03, .045, .085), smoothstep(0, 34, positionLocal.y)); this.scene.add(new THREE.Mesh(h, hm));
+    const hm = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide }); hm.fog = false; const lie = smoothstep(0, 34, positionLocal.y); hm.colorNode = mix(mix(vec3(.012, .018, .034), vec3(.03, .045, .085), lie), mix(vec3(.5, .6, .66), vec3(.2, .33, .4), lie), env.day); this.scene.add(new THREE.Mesh(h, hm));
   }
+  // Props at rest are drawn as instances, one draw per part of each kind. A prop steps out to its own meshes only while it shakes, fades, breaks or grows back.
+  _batch() {
+    const near = {}, by = {}; for (const p of this.props) { p.g.updateMatrix(); (near[p.name] ||= []).push(p.g.matrix.clone()); p.ix = near[p.name].length - 1; p.mx = p.g.matrix.clone(); p.still = true; p.g.visible = false; }
+    for (const n of new Set([...Object.keys(near), ...Object.keys(this.far)])) by[n] = [...(near[n] || []), ...(this.far[n] || [])]; this.gr = {};
+    this.im = {}; for (const n in by) { this.im[n] = this.proto[n].map((q) => { const m = new THREE.InstancedMesh(q.geometry, this.mat[q.material.name], by[n].length); by[n].forEach((x, i) => m.setMatrixAt(i, x)); m.castShadow = q.material.name !== 'lamp' && q.material.name !== 'window'; m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); return m; }); const d = this.A.man[n], big = /^house|pagoda|shrine/.test(n); this.gr[n] = this.cull.add(this.im[n], by[n], by[n].map((m) => { const e = m.elements, k = Math.hypot(e[0], e[1], e[2]); return { x: e[12], z: e[14], r: (Math.hypot(...d.half) + (big ? .9 : .2)) * k, h: d.height * k }; })); }
+  }
+  rest(p, on) { if (p.still === on) return; p.still = on; p.g.visible = !on && !p.state; this.gr[p.name].here[p.ix] = on ? 1 : 0; }
   _prototypes() { this.proto = {}; this.A.props.traverse((o) => { if (o.isMesh) { const root = this.A.man[o.name] || o.name.endsWith('_shards') ? o.name : o.parent.name; (this.proto[root] ||= []).push(o); } }); }
   _spawn(name, sh) { const g = new THREE.Group(); for (const o of this.proto[name + (sh ? '_shards' : '')]) { const m = new THREE.Mesh(o.geometry, (sh ? this.smat : this.mat)[o.material.name]); m.castShadow = o.material.name !== 'lamp' && o.material.name !== 'window'; m.receiveShadow = true; if (sh) { const d = this.A.man[name]; o.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, d.height * .4, 0), Math.max(...d.half, d.height) * 1.3 + 5); } g.add(m); } return g; }
   add(name, x, z, ry = 0) {
     const d = this.A.man[name], g = this._spawn(name), s = { frame: 0, row: d.row, dx: 0, dz: 0, sink: 0, jolt: 0, fade: 0 }, sh = this._spawn(name, true);
-    for (const q of [g, sh]) { q.position.set(x, 0, z); q.rotation.y = ry; q.children.forEach((m) => { m.userData.s = s; }); this.scene.add(q); } sh.visible = false;
+    for (const q of [g, sh]) { q.position.set(x, 0, z); q.rotation.y = ry; q.children.forEach((m) => { m.userData.s = s; }); q.updateMatrixWorld = function (f) { if (this.visible) THREE.Group.prototype.updateMatrixWorld.call(this, f || this.was !== true); this.was = this.visible; }; this.scene.add(q); } sh.visible = false; // hidden props cost nothing
     const pr = { name, x, z, ry, c: Math.cos(ry), n: Math.sin(ry), hx: d.half[0], hz: d.half[1], h: d.height, hp: HP[name] || 5, max: HP[name] || 5, g, sh, s, state: 0, t: 0 };
     if (name === 'shrine' || name === 'pagoda') pr.core = 1; if (d.w) pr.house = 1; pr.solid = pr.core || pr.house; this.props.push(pr); return pr;
   }
@@ -68,16 +84,16 @@ export class World {
     for (const [x, z, n] of [[-8.6, -4.6, 'crate'], [-9.6, -4.3, 'crate'], [9.2, -4.4, 'crate'], [16.9, 13, 'crate'], [16.6, 17, 'crate'], [-2.2, 19.4, 'crate'], [3.2, 19.6, 'crate'], [-17.6, 6, 'crate'], [8, 9.8, 'crate'], [-7.3, 9.6, 'crate']]) this.add(n, x, z, r() * 1.5);
     const ok = (x, z) => this.props.every((p) => Math.hypot(p.x - x, p.z - z) > Math.max(p.hx, p.hz) + .75) && TREES.every((t) => Math.hypot(t[0] - x, t[1] - z) > 2.2) && Math.hypot(x, z - 6) > 3.4;
     for (let i = 0, k = 0; i < 400 && k < 30; i++) { const a = this.props[Math.floor(r() * 24)], t = r() * 6.28, d = Math.max(a.hx, a.hz) + .8 + r() * 1.2, x = a.x + Math.cos(t) * d, z = a.z + Math.sin(t) * d; if (Math.abs(x) < 21 && Math.abs(z) < 21 && ok(x, z)) { this.add(r() < .68 ? 'pot' : 'urn', x, z, r() * 6); k++; } }
-    const row = (sx, sz, ry) => { let u = -27; for (let i = 0; u < 27; i++) { const n = 'house' + Math.floor(r() * 4), w = this.A.man[n].w + .06, t = u + w / 2; this.add(n, sx * 26.6 + (sz ? t : 0), sz * 26.6 + (sx ? t : 0), ry); u += w; } };
+    const row = (sx, sz, ry) => { let u = -27; for (let i = 0; u < 27; i++) { const n = 'house' + Math.floor(r() * 4), w = this.A.man[n].w + .06, t = u + w / 2; if (sz === -1 && Math.abs(t - LANE) < 1) { u += w; continue; } this.add(n, sx * 26.6 + (sz ? t : 0), sz * 26.6 + (sx ? t : 0), ry); u += w; } };
     row(0, -1, 0); row(0, 1, P); row(-1, 0, P / 2); row(1, 0, -P / 2); this._street(r);
-    for (const l of this.lanterns) { l.light = new THREE.PointLight(0xff9442, 11, 12, 1.7); l.light.position.set(l.x, 1.85, l.z); this.scene.add(l.light); }
+    this.lanterns.forEach((l, i) => { if (mobile) { const v = env.lamps.array[i].set(l.x, l.z, 11, 0); l.light = { set intensity(k) { v.z = k; } }; return; } l.light = new THREE.PointLight(0xff9442, 11, 12, 1.7); l.light.position.set(l.x, 1.85, l.z); this.scene.add(l.light); });
   }
   _street(r) { // the next street, seen once a house comes down; instanced, so it costs a few dozen draws
     const P = Math.PI, at = {}, o = new THREE.Object3D();
-    for (const [sx, sz, ry] of [[0, -1, 0], [0, 1, P], [-1, 0, P / 2], [1, 0, -P / 2]]) for (let u = -36; u < 36;) { const n = 'house' + Math.floor(r() * 4), w = this.A.man[n].w + .06, t = u + w / 2; o.position.set(sx * 35.5 + (sz ? t : 0), 0, sz * 35.5 + (sx ? t : 0)); o.rotation.y = ry; o.updateMatrix(); (at[n] ||= []).push(o.matrix.clone()); u += w; }
-    for (const n in at) for (const q of this.proto[n]) { const m = new THREE.InstancedMesh(q.geometry, this.mat[q.material.name], at[n].length); at[n].forEach((x, i) => m.setMatrixAt(i, x)); m.receiveShadow = true; m.frustumCulled = false; this.scene.add(m); }
+    for (const [sx, sz, ry] of [[0, -1, 0], [0, 1, P], [-1, 0, P / 2], [1, 0, -P / 2]]) for (let u = -36; u < 36;) { const n = 'house' + Math.floor(r() * 4), w = this.A.man[n].w + .06, t = u + w / 2; if (sz === -1 && Math.abs(t - LANE) < w / 2 + 5.4) { u += w; continue; } o.position.set(sx * 35.5 + (sz ? t : 0), 0, sz * 35.5 + (sx ? t : 0)); o.rotation.y = ry; o.updateMatrix(); (at[n] ||= []).push(o.matrix.clone()); const d = this.A.man[n]; this.street.push({ name: n, x: o.position.x, z: o.position.z, c: Math.cos(ry), n: Math.sin(ry), hx: d.half[0], hz: d.half[1], h: d.height, state: 0 }); u += w; }
+    this.far = at;
   }
-  // props between the camera and Lakhya dissolve instead of hiding him
+  // props between the camera and Lakhey dissolve instead of hiding him
   clearView(a, b, dt) {
     const L = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z), N = Math.ceil(L / .22);
     for (const p of this.props) { if (p.solid) continue; let hit = 0; if (!p.state && Math.hypot(p.x - b.x, p.z - b.z) < L + 3) for (let i = 0; i < N - 1 && !hit; i++) { const k = i / N; hit = this.inside(p, a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, a.z + (b.z - a.z) * k, .28); }
@@ -85,22 +101,37 @@ export class World {
   }
   inside(p, x, y, z, m = 0) { if (p.state || y > p.h + m) return false; const a = x - p.x, b = z - p.z; return Math.abs(a * p.c - b * p.n) < p.hx + m && Math.abs(a * p.n + b * p.c) < p.hz + m; }
   // first thing a moving point touches
-  hit(x, y, z, m = .25) { if (y < .12) return 'ground'; for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < (y < .5 ? 1.44 : y < 3.4 ? .42 : 0) + m) return t; } if (Math.abs(x) > 33.5 || Math.abs(z) > 33.5) return 'house'; for (const p of this.props) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
-  collide(o, rad, housesOnly) {
-    for (const p of this.props) { if (p.state || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const ex = p.hx * (p.solid ? .98 : .92) + rad, ez = p.hz * (p.solid ? .98 : .92) + rad; if (Math.abs(u) < ex && Math.abs(v) < ez) { if (ex - Math.abs(u) < ez - Math.abs(v)) u = Math.sign(u || 1) * ex; else v = Math.sign(v || 1) * ez; o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; } }
-    if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = 1.44 + rad; if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
-    o.x = THREE.MathUtils.clamp(o.x, -LIM, LIM); o.z = THREE.MathUtils.clamp(o.z, -LIM, LIM);
+  hit(x, y, z, m = .25) { if (y < .12) return 'ground'; for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < (y < .5 ? 1.44 : y < 3.4 ? .42 : 0) + m) return t; } if (Math.abs(x) > 33.5 || Math.abs(z) > 33.5) return 'house'; for (const p of this.blocks) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
+  collide(o, rad, housesOnly, skip) {
+    for (const p of this.blocks) { if (p.state || p === skip || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const ex = p.hx * (p.solid ? .98 : .92) + rad, ez = p.hz * (p.solid ? .98 : .92) + rad; if (Math.abs(u) < ex && Math.abs(v) < ez) { if (ex - Math.abs(u) < ez - Math.abs(v)) u = Math.sign(u || 1) * ex; else v = Math.sign(v || 1) * ez; o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; } }
+    const far = env.day.value > .5 && o.z < -26; if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = 1.44 + rad; if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
+    if (far) { [o.x, o.z] = this.fence(o.x, o.z, o.z); return; } o.x = THREE.MathUtils.clamp(o.x, -LIM, LIM); o.z = THREE.MathUtils.clamp(o.z, -LIM, LIM);
   }
-  damage(x, y, z, r, dmg, push = 1) {
-    this.onArea(x, y, z, r); let n = 0; for (const p of this.props) { if (p.state) continue; const a = x - p.x, b = z - p.z, u = Math.max(0, Math.abs(a * p.c - b * p.n) - p.hx), v = Math.max(0, Math.abs(a * p.n + b * p.c) - p.hz), w = Math.max(0, y - p.h); if (Math.hypot(u, v, w) > r) continue; p.hp -= dmg; if (p.hp <= 0) { this.shatter(p, x, z, push); n++; } else { p.s.jolt = p.house ? .01 : .035; if (p.name === 'bell') sfx.bell(); this.fx.dust({ x: p.x, y: p.h * .3, z: p.z }, Math.min(p.hx, 2), 4); } } return n;
+  harm(p, dmg, x, z, push = 1) { if (p.state) return false; p.hp -= dmg; if (p.hp <= 0) { this.shatter(p, x, z, push); return true; } p.s.jolt = p.house ? .01 : .035; if (p.name === 'bell') from(p.x, p.z).bell(); this.fx.dust({ x: p.x, y: p.h * .3, z: p.z }, Math.min(p.hx, 2), 4); return false; }
+  damage(x, y, z, r, dmg, push = 1, foe = false) {
+    this.foe = foe; if (!foe) this.onArea(x, y, z, r, dmg); let n = 0; for (const p of this.props) { if (p.state) continue; const a = x - p.x, b = z - p.z, u = Math.max(0, Math.abs(a * p.c - b * p.n) - p.hx), v = Math.max(0, Math.abs(a * p.n + b * p.c) - p.hz), w = Math.max(0, y - p.h); if (Math.hypot(u, v, w) > r || (this.spare && p.house)) continue; if (this.harm(p, !foe && this.hold && p.house ? dmg * .5 : dmg, x, z, push)) n++; } this.foe = false; return n;
   }
   shatter(p, x, z, push = 1) {
-    p.state = 1; p.t = 0; p.g.visible = false; p.sh.visible = true; Object.assign(p.s, { frame: 0, sink: 0, jolt: 0 }); let a = p.x - x, b = p.z - z; const l = Math.hypot(a, b) || 1, k = push * (p.core ? .5 : 1.3) / l; a *= k; b *= k; p.s.dx = a * p.c - b * p.n; p.s.dz = a * p.n + b * p.c;
-    const big = p.h > 3, q = { x: p.x, y: .2, z: p.z }; this.fx.dust(q, Math.max(p.hx, p.hz) * .8, big ? 26 : 5); if (big) for (let i = 1; i < 5; i++) this.fx.after(i * .28, () => this.fx.dust(q, p.hx, 9)); this.fx.sparks({ x: p.x, y: p.h * .4, z: p.z }, big ? 40 : 10, 5); sfx.crash(big ? 1.3 : .6); if (p.name === 'bell') sfx.bell(); if (p.light) p.light.intensity = 5; this.broken++; this.onBreak(p, big);
+    this.rest(p, false); this.dirty = 5; p.state = 1; p.t = 0; if (p.h > 1) this.field.touch(p); p.g.visible = false; p.sh.visible = true; Object.assign(p.s, { frame: 0, sink: 0, jolt: 0 }); let a = p.x - x, b = p.z - z; const l = Math.hypot(a, b) || 1, k = push * (p.core ? .5 : 1.3) / l; a *= k; b *= k; p.s.dx = a * p.c - b * p.n; p.s.dz = a * p.n + b * p.c;
+    const big = p.h > 3, q = { x: p.x, y: .2, z: p.z }; this.fx.dust(q, Math.max(p.hx, p.hz) * .8, big ? 26 : 5); if (big) for (let i = 1; i < 5; i++) this.fx.after(i * .28, () => this.fx.dust(q, p.hx, 9)); this.fx.sparks({ x: p.x, y: p.h * .4, z: p.z }, big ? 40 : 10, 5); from(p.x, p.z).crash(big ? 1.3 : .6); if (p.name === 'bell') sfx.bell(); if (p.light) p.light.intensity = 5; this.broken++; this.onBreak(p, big);
   }
-  restore(p) { p.state = 0; p.hp = p.max; p.sh.visible = false; p.g.visible = true; p.g.scale.setScalar(.01); this.fx.tween(.5, (k) => { const e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; p.g.scale.setScalar(Math.max(.01, e)); }); this.fx.sparks({ x: p.x, y: .3, z: p.z }, 14, 3, { up: 3, g: 1 }); if (p.light) p.light.intensity = 11; }
-  reset() { this.props.forEach((p) => p.state && this.restore(p)); }
+  ruin(p) { this.rest(p, false); this.dirty = 5; p.state = 1; p.t = 9; p.g.visible = false; p.sh.visible = true; Object.assign(p.s, { frame: this.maxFrame, sink: .7, jolt: 0, dx: 0, dz: 0 }); this.field?.touch(p); }
+  restore(p) { this.dirty = Math.max(this.dirty, 1); p.state = 0; if (p.h > 1) this.field.touch(p); p.hp = p.max; p.sh.visible = false; p.g.visible = true; p.g.scale.setScalar(.01); this.fx.tween(.5, (k) => { const e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; p.g.scale.setScalar(Math.max(.01, e)); }); this.fx.sparks({ x: p.x, y: .3, z: p.z }, 14, 3, { up: 3, g: 1 }); if (p.light) p.light.intensity = 11; }
+  // height of the top surface of every kind of prop, on a fine grid, so a cat can walk on it
+  heights() {
+    if (this.hg) return this.hg; const C = .11, out = this.hg = {}; for (const n of new Set(this.blocks.filter((p) => p.name).map((p) => p.name))) { const L = this.proto[n], x0 = Math.min(...L.map((o) => { o.geometry.computeBoundingBox(); return o.geometry.boundingBox.min.x; })) - C, z0 = Math.min(...L.map((o) => o.geometry.boundingBox.min.z)) - C, x1 = Math.max(...L.map((o) => o.geometry.boundingBox.max.x)) + C, z1 = Math.max(...L.map((o) => o.geometry.boundingBox.max.z)) + C, W = Math.ceil((x1 - x0) / C) + 1, D = Math.ceil((z1 - z0) / C) + 1, h = new Float32Array(W * D);
+      for (const o of L) { const g = o.geometry, P = g.attributes.position, I = g.index, N = I ? I.count : P.count, at = (i) => (I ? I.getX(i) : i); for (let i = 0; i < N; i += 3) { const a = at(i), b = at(i + 1), c = at(i + 2), ax = (P.getX(a) - x0) / C, az = (P.getZ(a) - z0) / C, ay = P.getY(a), bx = (P.getX(b) - x0) / C, bz = (P.getZ(b) - z0) / C, by = P.getY(b), cx = (P.getX(c) - x0) / C, cz = (P.getZ(c) - z0) / C, cy = P.getY(c), d = (bx - ax) * (cz - az) - (bz - az) * (cx - ax); if (Math.abs(d) < 1e-6) continue;
+        for (let z = Math.max(0, Math.floor(Math.min(az, bz, cz))); z <= Math.min(D - 1, Math.ceil(Math.max(az, bz, cz))); z++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(W - 1, Math.ceil(Math.max(ax, bx, cx))); x++) { const u = ((x - ax) * (cz - az) - (z - az) * (cx - ax)) / d, v = ((bx - ax) * (z - az) - (bz - az) * (x - ax)) / d; if (u < -.05 || v < -.05 || u + v > 1.05) continue; const y = ay + (by - ay) * u + (cy - ay) * v; if (y > h[z * W + x]) h[z * W + x] = y; } } }
+      out[n] = { h, W, D, x0, z0, C, r: Math.hypot(Math.max(-x0, x1), Math.max(-z0, z1)) }; } return out;
+  }
+  // tops over a point: [height, prop, is the point inside its walls (or only under its eaves)]
+  over(x, z, each) {
+    for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < .36) each(4.6, t, true); else if (d < 1.42) each(.48, t, true); } const H = this.heights();
+    this.park?.over(x, z, each);
+    for (const p of this.blocks) { if (p.state) continue; const a = x - p.x, b = z - p.z; if (p.box) { if (Math.abs(a) < p.hx && Math.abs(b) < p.hz) each(p.h, p, true); continue; } const g = H[p.name], k = p.sc || 1; if (Math.abs(a) > g.r * k || Math.abs(b) > g.r * k) continue; const u = a * p.c - b * p.n, v = a * p.n + b * p.c, i = Math.round((u / k - g.x0) / g.C), j = Math.round((v / k - g.z0) / g.C); if (i < 0 || j < 0 || i >= g.W || j >= g.D) continue; const h = g.h[j * g.W + i] * k; if (h > .02) each(h, p, Math.abs(u) < p.hx && Math.abs(v) < p.hz); }
+  }
+  reset(all) { this.props.forEach((p) => p.state && (all || !this.hold || !p.house) && this.restore(p)); }
   update(dt, pl) {
-    for (const p of this.props) { if (p.s.jolt > 0) p.s.jolt = Math.max(0, p.s.jolt - dt * .09); if (!p.state) { if (p.light) p.light.intensity = 11 + Math.sin(this.fx.time * 11 + p.x) * 1.5 + Math.sin(this.fx.time * 23 + p.z); continue; } p.t += dt; p.s.frame = Math.min(this.maxFrame, p.t * 15); p.s.sink = (p.house ? THREE.MathUtils.smoothstep(p.t, 2, 4) * .7 : 0) + Math.max(0, p.t - 22) * .45; if (p.t > 26 && Math.hypot(pl.x - p.x, pl.z - p.z) > Math.max(p.hx, p.hz) + 2) this.restore(p); }
+    this.dirty = Math.max(0, this.dirty - dt); for (const p of this.props) { this.rest(p, !p.state && !(p.s.jolt > 0) && p.s.fade <= .01 && p.g.scale.x === 1); if (p.s.jolt > 0) p.s.jolt = Math.max(0, p.s.jolt - dt * .09); if (!p.state) { if (p.light) p.light.intensity = env.day.value ? 0 : 11 + Math.sin(this.fx.time * 11 + p.x) * 1.5 + Math.sin(this.fx.time * 23 + p.z); continue; } p.t += dt; p.s.frame = Math.min(this.maxFrame, p.t * 15); p.s.sink = (p.house ? THREE.MathUtils.smoothstep(p.t, 2, 4) * .7 : 0) + (this.hold && p.house ? 0 : Math.max(0, p.t - 22) * .45); if (p.t > 26 && !(this.hold && p.house) && Math.hypot(pl.x - p.x, pl.z - p.z) > Math.max(p.hx, p.hz) + 2) this.restore(p); }
   }
 }

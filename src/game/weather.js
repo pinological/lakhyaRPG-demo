@@ -27,9 +27,9 @@ export class Weather {
   cycle() { this.go(ORDER[(ORDER.indexOf(this.kind) + 1) % ORDER.length]); }
   update(dt, hero) {
     const K = KIND[this.kind], e = (u, v, r) => { u.value += (v - u.value) * (1 - Math.exp(-dt * r)); }; if ((this.next -= dt) < 0) this.go(ORDER[(ORDER.indexOf(this.kind) + (Math.random() < .3 ? 3 : 1)) % ORDER.length]);
-    env.clock.value += dt; e(env.gust, K.gust, .5); e(env.rain, K.rain, .6); e(env.wet, K.wet, K.wet > env.wet.value ? .22 : .07); e(env.storm, K.storm, .4); e(env.fogD, K.fog, .35); env.blow.value += dt * (.5 + env.gust.value * 1.9); this.dir += dt * .03; env.wind.value.set(Math.cos(this.dir), Math.sin(this.dir)).multiplyScalar(env.gust.value * .8); env.hero.value.copy(hero);
+    env.clock.value += dt; e(env.gust, K.gust, .5); e(env.rain, K.rain, .6); const sun = env.day.value; e(env.wet, sun && K.wet < .2 ? 0 : K.wet, K.wet > env.wet.value ? .22 : .07); e(env.storm, K.storm, .4); e(env.fogD, K.fog * (sun ? .4 : 1), .35); env.blow.value += dt * (.5 + env.gust.value * 1.9); this.dir += dt * .03; env.wind.value.set(Math.cos(this.dir), Math.sin(this.dir)).multiplyScalar(env.gust.value * .8); env.hero.value.copy(hero);
     const r = env.rain.value; this.rain.visible = this.splash.visible = r > .02; this.rain.geometry.instanceCount = Math.max(1, Math.floor(this.N * r)); this.splash.geometry.instanceCount = Math.max(1, Math.floor(this.S * r)); rainVol(r);
     let b = env.bolt.value * Math.exp(-dt * 7); if (this.kind === 'Storm' && (this.strike -= dt) < 0) { this.strike = 6 + Math.random() * 9; this.hits = calm ? 1 : 3; this.gap = 0; sfx.thunder(.5 + Math.random() * 1.4); } if (this.hits > 0 && (this.gap -= dt) < 0) { this.hits--; this.gap = .06 + Math.random() * .1; b = calm ? .25 : .6 + Math.random() * .5; } env.bolt.value = b;
-    this.moon.intensity = 3.1 * (1 - env.storm.value * .55) + b * 7; this.scene.environmentIntensity = 2.5 * (1 - env.storm.value * .3) + b * 2.5;
+    const day = env.day.value; this.moon.intensity = (day ? 4.6 : 3.1) * (1 - env.storm.value * (day ? .8 : .55)) + b * 7; this.scene.environmentIntensity = (day ? 1.15 : 2.5) * (1 - env.storm.value * .3) + b * 2.5;
   }
 }

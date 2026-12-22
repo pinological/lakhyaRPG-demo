@@ -3,7 +3,7 @@ import { attribute, uniform, texture, vec2, vec3, vec4, float, mix, smoothstep, 
 
 import { env, mobile } from './env.js';
 
-const MAX = mobile ? 2048 : 6144, SPK = mobile ? 3072 : 16384, DEC = 28;
+const MAX = mobile ? 2048 : 6144, SPK = mobile ? 3072 : 16384, DEC = mobile ? 14 : 28, LESS = mobile ? .6 : 1;
 // Particles live on the GPU: a spawn writes one slot of a ring buffer, and the vertex shader works out where that
 // particle is now from its birth time, velocity, drag and the wind. The CPU never touches it again.
 export const T = { BURST: 0, FLAME: 1, SMOKE: 2, GLOW: 3, DUST: 4 };
@@ -41,7 +41,7 @@ export class Fx {
     const heat = clamp(t.r.mul(1.25), 0, 1), dens = t.g;
     const rgbFire = ramp(heat).mul(pow(heat, 1.25)).mul(k.rgb).mul(fade);
     const smokeA = dens.mul(k.a).mul(ty.equal(1).select(float(.12), smoothstep(1, .35, d.x)));
-    const soft = clamp(this._soft(vz).mul(1.6), 0, 1).mul(smoothstep(.7, 3, vz.negate())); // also clear smoke right at the lens
+    const soft = (mobile ? float(1) : clamp(this._soft(vz).mul(1.6), 0, 1)).mul(smoothstep(.7, 3, vz.negate())); // also clear smoke right at the lens
     const gl = pow(clamp(r.oneMinus(), 0, 1), 2.2);
     const dustA = dens.mul(k.a).mul(smoothstep(1, .2, d.x)).mul(smoothstep(0, .08, d.x));
     const rgb = fire.select(rgbFire.add(vec3(.035, .026, .022).mul(smokeA)), glow.select(k.rgb.mul(gl).mul(fade), k.rgb.mul(dustA)));
@@ -92,7 +92,7 @@ export class Fx {
     this.columns = [1, .62].map((w) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * w, .95 * w, 1, 56, 24, true).translate(0, .5, 0), tm); o.visible = false; o.frustumCulled = false; o.renderOrder = 8; o.userData.k = 0; this.scene.add(o); return o; });
   }
   ring(p, r, dur = .6, h = 1.1) { const o = this.rings.find((x) => !x.visible) || this.rings[0]; o.visible = true; o.position.copy(p); o.userData.a = 0; this.jobs.push({ t: 0, dur, f: (k) => { const e = 1 - (1 - k) ** 3; o.userData.a = k; o.scale.set(.3 + r * e, h * (1 - k * .6), .3 + r * e); }, end: () => { o.visible = false; } }); }
-  _lights() { this.lights = []; for (let i = 0; i < 6; i++) { const l = new THREE.PointLight(0xff7a26, 0, 17, 1.9); l.position.y = -20; this.scene.add(l); this.lights.push({ l, hold: null }); } }
+  _lights() { this.lights = []; for (let i = 0; i < (mobile ? 3 : 6); i++) { const l = new THREE.PointLight(0xff7a26, 0, 17, 1.9); l.position.y = -20; this.scene.add(l); this.lights.push({ l, hold: null }); } }
   flash(p, i = 90, dur = .5, c = 0xff7a26) { const s = this.lights.slice(0, 3).sort((a, b) => a.l.intensity - b.l.intensity)[0]; const l = s.l; s.id = (s.id || 0) + 1; const id = s.id; l.color.setHex(c); l.position.copy(p); this.jobs.push({ t: 0, dur, f: (k) => { if (s.id === id) l.intensity = i * (1 - k) ** 2; }, end: () => { if (s.id === id) l.intensity = 0; } }); }
   take() { const s = this.lights.slice(3).find((x) => !x.hold); if (s) s.hold = 1; return s && s.l; }
   give(l) { const s = this.lights.find((x) => x.l === l); if (s) { s.hold = null; l.intensity = 0; } }
@@ -102,13 +102,13 @@ export class Fx {
   }
   spark(x, y, z, vx, vy, vz, o = {}) { const r = this.S, i = this._slot(r), a = r.a; a.iPos.setXYZW(i, x, y, z, this.time); a.iVel.setXYZW(i, vx, vy, vz, o.life || R(.5, 1.3)); a.iDat.setXYZW(i, o.size || R(.02, .055), o.k || 9, o.g ?? 9, o.drag ?? .8); }
   clear() { for (const r of [this.P, this.S]) { r.l[0].array.fill(-999); r.head = r.from = 0; r.count = r.n; } this.jobs.length = 0; }
-  sparks(p, n, sp, o = {}) { for (let i = 0; i < n; i++) { const a = R(0, 6.283), e = R(-.2, 1), c = Math.sqrt(1 - Math.min(1, e * e)), v = sp * R(.35, 1); this.spark(p.x, p.y, p.z, Math.cos(a) * c * v, e * v + (o.up || 0), Math.sin(a) * c * v, o); } }
+  sparks(p, n, sp, o = {}) { if (mobile) n *= .45; for (let i = 0; i < n; i++) { const a = R(0, 6.283), e = R(-.2, 1), c = Math.sqrt(1 - Math.min(1, e * e)), v = sp * R(.35, 1); this.spark(p.x, p.y, p.z, Math.cos(a) * c * v, e * v + (o.up || 0), Math.sin(a) * c * v, o); } }
   explode(p, k = 1) {
-    for (let i = 0; i < 7 * k + 3; i++) { const a = R(0, 6.28), v = R(.4, 2.6) * k; this.sprite(T.BURST, p.x + Math.cos(a) * .2 * k, p.y + R(-.1, .5) * k, p.z + Math.sin(a) * .2 * k, { vx: Math.cos(a) * v, vy: R(.4, 2.4) * k, vz: Math.sin(a) * v, s0: 2 * k, s1: R(4, 6.2) * k, life: R(.7, 1.35) * (.8 + k * .25), a: .9, c: [1.5, 1.4, 1.3], vr: R(-.5, .5) }); }
-    for (let i = 0; i < 5 * k; i++) this.sprite(T.SMOKE, p.x + R(-.5, .5) * k, p.y + R(.2, .8) * k, p.z + R(-.5, .5) * k, { vx: R(-.5, .5), vy: R(.7, 1.6), vz: R(-.5, .5), s0: 2 * k, s1: R(5, 8) * k, life: R(1.6, 3), a: .3, c: [.05, .04, .04], drag: .5 });
+    for (let i = 0; i < (7 * k + 3) * LESS; i++) { const a = R(0, 6.28), v = R(.4, 2.6) * k; this.sprite(T.BURST, p.x + Math.cos(a) * .2 * k, p.y + R(-.1, .5) * k, p.z + Math.sin(a) * .2 * k, { vx: Math.cos(a) * v, vy: R(.4, 2.4) * k, vz: Math.sin(a) * v, s0: 2 * k, s1: R(4, 6.2) * k, life: R(.7, 1.35) * (.8 + k * .25), a: .9, c: [1.5, 1.4, 1.3], vr: R(-.5, .5) }); }
+    for (let i = 0; i < 5 * k * LESS; i++) this.sprite(T.SMOKE, p.x + R(-.5, .5) * k, p.y + R(.2, .8) * k, p.z + R(-.5, .5) * k, { vx: R(-.5, .5), vy: R(.7, 1.6), vz: R(-.5, .5), s0: 2 * k, s1: R(5, 8) * k, life: R(1.6, 3), a: .3, c: [.05, .04, .04], drag: .5 });
     this.sprite(T.GLOW, p.x, p.y + .2, p.z, { s0: 7 * k, s1: 3 * k, life: .22, c: [1.3, .5, .12] }); this.sparks(p, 90 * k + 30, 8 * Math.sqrt(k), { up: 2 }); this.flash({ x: p.x, y: p.y + 1.2, z: p.z }, 42 * Math.sqrt(k), .6);
   }
-  dust(p, r, n = 8) { for (let i = 0; i < n; i++) { const a = R(0, 6.28), d = R(.2, 1) * r; this.sprite(T.DUST, p.x + Math.cos(a) * d, p.y + R(.2, .9), p.z + Math.sin(a) * d, { vx: Math.cos(a) * R(.4, 1.6), vy: R(.2, .9), vz: Math.sin(a) * R(.4, 1.6), s0: r * .9 + 1, s1: r * 1.8 + R(2, 4), life: R(1.5, 3.2), a: .34, c: [.27, .19, .15], drag: .9 }); } }
+  dust(p, r, n = 8) { n *= LESS; for (let i = 0; i < n; i++) { const a = R(0, 6.28), d = R(.2, 1) * r; this.sprite(T.DUST, p.x + Math.cos(a) * d, p.y + R(.2, .9), p.z + Math.sin(a) * d, { vx: Math.cos(a) * R(.4, 1.6), vy: R(.2, .9), vz: Math.sin(a) * R(.4, 1.6), s0: r * .9 + 1, s1: r * 1.8 + R(2, 4), life: R(1.5, 3.2), a: .34, c: [.27, .19, .15], drag: .9 }); } }
   after(t, fn) { this.jobs.push({ t: 0, dur: t, f: () => {}, end: fn }); }
   tween(dur, f, end) { this.jobs.push({ t: 0, dur, f, end: end || (() => {}) }); }
   update(dt) {
