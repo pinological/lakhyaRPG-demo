@@ -1,0 +1,6 @@
+node_modules
+dist
+*.blend1
+__pycache__
+# 86 MB TextureCraft project, kept local: GitHub is a poor home for it
+source/lakhya.tcraft

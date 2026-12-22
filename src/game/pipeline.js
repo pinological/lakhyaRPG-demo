@@ -1,0 +1,60 @@
+// Pre-pass -> SSGI + stochastic SSR -> lit beauty -> TRAA -> bloom -> grade
+import * as THREE from 'three/webgpu';
+import { pass, mrt, normalView, metalness, roughness, velocity, velocityViewZ, screenUV, sample, packNormalToOctahedral, unpackOctahedralToNormal, vec2, vec3, vec4, float, uniform, mix, smoothstep, rtt, luminance, renderOutput, builtinIndirectDiffuseContext, builtinIndirectSpecularContext, interleavedGradientNoise, screenCoordinate } from 'three/tsl';
+import { ssgi } from 'three/addons/tsl/display/SSGINode.js';
+import { ssr } from 'three/addons/tsl/display/SSRNode.js';
+import { reprojectedBeauty } from 'three/addons/tsl/display/ReprojectedBeautyNode.js';
+import { temporalReproject } from 'three/addons/tsl/display/TemporalReprojectNode.js';
+import { recurrentDenoise } from 'three/addons/tsl/display/RecurrentDenoiseNode.js';
+import { temporalDenoise } from 'three/addons/tsl/display/DenoiseNode.js';
+import { traa } from 'three/addons/tsl/display/TRAANode.js';
+import { bloom } from 'three/addons/tsl/display/BloomNode.js';
+
+export const grade = { heat: uniform(0), flash: uniform(0) };
+
+export function buildPipeline(renderer, scene, camera, quality) {
+  const pipe = new THREE.RenderPipeline(renderer);
+  pipe.outputColorTransform = false;
+  const pre = pass(scene, camera);
+  pre.transparent = false;
+  pre.setMRT(mrt({ output: packNormalToOctahedral(normalView), metalrough: vec2(metalness, roughness), velocity: vec3(velocity, velocityViewZ) }));
+  const nTex = pre.getTexture('output'); nTex.format = THREE.RGFormat; nTex.minFilter = nTex.magFilter = THREE.NearestFilter;
+  const depth = pre.getTextureNode('depth'), rawNormal = pre.getTextureNode(), vel = pre.getTextureNode('velocity'), mr = pre.getTextureNode('metalrough');
+  const mrTex = pre.getTexture('metalrough'); mrTex.type = THREE.UnsignedByteType; mrTex.format = THREE.RGFormat;
+  pre.getTexture('velocity').format = THREE.RGBAFormat;
+  const decode = (v) => unpackOctahedralToNormal(v.rg), normal = sample((uv) => decode(rawNormal.sample(uv)));
+
+  const beauty = pass(scene, camera), color = beauty.getTextureNode('output');
+  const gi = quality !== 'fast', refl = quality === 'ultra';
+  let ctx = null; const nodes = {};
+  if (gi) {
+    const history = rtt(reprojectedBeauty(beauty, pre));
+    if (refl) {
+      const s = ssr(history, depth, normal, { camera, stochastic: true, roughnessNode: mr.g });
+      s.maxDistance.value = 14; s.thickness.value = .35; s.quality.value = .3; s.resolutionScale = .5; s.maxLuminance.value = 6;
+      const hit = s.getHitDistanceNode();
+      const tr = temporalReproject(s, depth, rawNormal, vel, camera, { mode: 'specular', accumulate: false, normalDecode: decode, hitDistance: hit });
+      const dn = recurrentDenoise(tr, camera, { depth, normal, raw: s, hitDistance: hit, metalRoughness: mr, mode: 'specular', accumulate: true });
+      tr.setHistoryTexture(dn); nodes.ssr = s;
+      ctx = builtinIndirectSpecularContext(dn.getTextureNode().sample(screenUV));
+    }
+    const g = ssgi(history, depth, normal, camera);
+    g.sliceCount.value = 1; g.stepCount.value = 10; g.radius.value = 9; g.giIntensity.value = 5; g.aoIntensity.value = 1.15; g.thickness.value = .8; g.resolutionScale = .5; nodes.gi = g;
+    const d = temporalDenoise(vec4(g.getGINode().rgb, g.getAONode().r), { depth, normal, camera, velocity: vel, alpha: true });
+    const c = d.getTextureNode ? d.getTextureNode().sample(screenUV) : d;
+    ctx = builtinIndirectDiffuseContext(vec4(c.rgb.mul(Math.PI), c.a.oneMinus()), ctx);
+    beauty.contextNode = ctx;
+  }
+  const aa = traa(color, depth, vel, camera);
+  const glow = bloom(aa, .38, .6, 1);
+  let c = aa.rgb.add(glow.rgb);
+  const q = screenUV.sub(.5), v = smoothstep(.95, .25, q.length());
+  c = c.mul(mix(float(.5), float(1), v));
+  c = c.add(vec3(1, .28, .05).mul(grade.heat).mul(v.oneMinus()).mul(.5)).add(vec3(1, .6, .3).mul(grade.flash));
+  const l = luminance(c); c = mix(vec3(l), c, 1.1);
+  c = c.mul(mix(vec3(.92, .97, 1.12), vec3(1.05, 1, .93), smoothstep(0, .5, l)));
+  const out = renderOutput(vec4(c, 1));
+  pipe.outputNode = vec4(out.rgb.add(interleavedGradientNoise(screenCoordinate.xy).sub(.5).div(200)), 1);
+  pipe.nodes = nodes; pipe.depthNode = depth;
+  return pipe;
+}
