@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { Fn, attribute, sin, cos, mix, textureLoad, instanceIndex, int, ivec2, vec3, vec4, dot, normalize, positionGeometry, normalGeometry, normalLocal, varying } from 'three/tsl';
 
+const DOLL = /^(Hips|Spine2?|Neck|Head|(Left|Right)(Shoulder|Arm|ForeArm|Hand|UpLeg|Leg|Foot))$/; // what the ragdoll moves by itself
 const LOOSE = /^(Hair|Pallu|Skirt[A-Z]|Flap[FB])(\d|End)$/, v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m0 = new THREE.Matrix4();
 const FALL = 46; // pictures in one recorded death, at 30 a second
 export const clean = (n) => n.replace('mixamorig', '');
@@ -21,16 +22,23 @@ export class Puppet {
     const nb = this.nb = bones.length; this.cap = cap;
     this.id = {}; bones.forEach((b, i) => { this.id[tips[i] ? tips[i][0] : clean(b.name)] = i; }); this.rest = inv.map((m, i) => (tips[i] ? tips[i][1] : new THREE.Vector3().setFromMatrixPosition(m0.copy(m).invert()).toArray()));
     this.core = bones.map((b, i) => i).filter((i) => !LOOSE.test(clean(bones[i].name)));
+    this.hang = this.core.filter((i) => !tips[i] && !/End$/.test(clean(bones[i].name)) && !DOLL.test(clean(bones[i].name))).map((i) => { let b = bones[i].parent; while (b && !DOLL.test(clean(b.name || ''))) b = b.parent; return [i, this.id[clean(b.name)]]; }); // Lakhey's hair, sash and skirt: they go where the body goes
+    { const up = (b) => { for (; b; b = b.parent) if (clean(b.name || '') === 'Spine') return true; return false; }; this.upper = this.core.filter((i) => up(bones[i])); this.lower = this.core.filter((i) => !up(bones[i])); }
     const ch = {}; for (const n in this.id) { const k = n.match(LOOSE); if (k) (ch[k[1]] ||= []).push([k[2] === 'End' ? 9 : +k[2], this.id[n]]); }
     this.chains = Object.keys(ch).sort().map((n) => { const ids = ch[n].sort((a, b) => a[0] - b[0]).map((x) => x[1]), R = ids.map((i) => this.rest[i]), seg = R.slice(1).map((r, i) => { const d = r.map((x, j) => x - R[i][j]), l = Math.hypot(...d); return { d: d.map((x) => x / l), l }; }); return { n, ids, R, seg, anchor: this.id[clean(bones[ids[0]].parent.name)], skirt: n.startsWith('Skirt') }; });
     this.skirts = this.chains.map((c, i) => (c.skirt ? i : -1)).filter((i) => i >= 0);
     const mx = new THREE.AnimationMixer(root); this.clips = {};
     for (const c of gltf.animations) { const n = Math.max(2, Math.round(c.duration * 30) + 1), d = new Float32Array(n * nb * 12), a = mx.clipAction(c); a.play(); for (let f = 0; f < n; f++) { a.time = Math.min(c.duration - 1e-4, f / 30); mx.update(0); root.updateMatrixWorld(true); for (const i of this.core) put(m0.multiplyMatrices(bones[i].matrixWorld, inv[i]).elements, d, (f * nb + i) * 12); } a.stop(); this.clips[c.name] = { n, dur: (n - 1) / 30, d }; }
+    // how fast the ground goes by under a planted foot in each gait, so the legs can be played at the speed the body really moves
+    const pace = (k) => { const c = this.clips[k]; if (!c) return 0; const v = []; for (const f of ['LeftFootEnd', 'RightFootEnd']) { const P = []; for (let i = 0; i < c.n; i++) { this.joint(c.d.subarray(i * nb * 12, (i + 1) * nb * 12), this.id[f], v0); P.push([v0.y, v0.z]); } const lo = Math.min(...P.map((q) => q[0])) + .035; for (let i = 1; i < c.n; i++) if (P[i][0] < lo && P[i - 1][0] < lo) v.push((P[i - 1][1] - P[i][1]) * 30); } return v.sort((a, b) => a - b)[v.length >> 1] || 0; };
+    { const w = Math.max(.6, pace('Walk') || 1.3), j = Math.max(w * 2.4, pace('Jog') || 5); this.pace = [w, j * .85, Math.max(j * 1.2, pace('Sprint'))]; }
     const W = this.w = nb * 3 + 1; this.data = new Float32Array(W * cap * 4); this.tex = new THREE.DataTexture(this.data, W, cap, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
     const g = this.geo = new THREE.InstancedBufferGeometry(), s = sk.geometry, f4 = (a) => { const o = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) { o[i * 4] = a.getX(i); o[i * 4 + 1] = a.getY(i); o[i * 4 + 2] = a.getZ(i); o[i * 4 + 3] = a.getW(i); } return new THREE.BufferAttribute(o, 4); };
     g.index = s.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, s.attributes[k]); g.setAttribute('aSki', f4(s.attributes.skinIndex)); g.setAttribute('aSkw', f4(s.attributes.skinWeight)); g.instanceCount = 0;
     this.scratch = new Float32Array(nb * 12); sk.geometry = null; this.kits = []; this.rags = [];
   }
+  // which gait suits a speed (in body sizes a second), and how fast to play it
+  stride(v) { const [w, j, s] = this.pace; return v < w * 2.1 ? ['Walk', Math.max(.6, v / w)] : v < j * 1.45 ? ['Jog', Math.max(.66, v / j)] : ['Sprint', Math.max(.8, v / s)]; }
   // a body's own matrices and cloth are big, so they are lent out and handed back, never made anew in the middle of a fight
   lend() { const k = this.kits.pop() || { mats: new Float32Array(this.nb * 12), cloth: new Cloth(this) }; k.cloth.fresh = true; k.cloth.limp = false; return k; }
   give(k) { this.kits.push(k); }
@@ -64,9 +72,14 @@ export class Puppet {
     })(); return { pos, st: varying(at(int(this.w - 1))) };
   }
   // out = clip at time t, mixed over what is already there by w
-  sample(out, name, t, w = 1, loop = true) {
+  // a blow over a walk: arms and chest take the clip in full, the legs only as far as `wl`, and the chest stays seated on the hips it ends up with
+  layer(out, name, t, w, wl) {
+    if (w <= 0 || !this.clips[name]) return; const i = this.id.Spine, b = this.joint(out, i, v0), x = b.x, y = b.y, z = b.z; this.sample(out, name, t, w, false, this.upper); this.sample(out, name, t, wl, false, this.lower);
+    this.joint(out, i, b); const k = wl / w - 1, dx = (b.x - x) * k, dy = (b.y - y) * k, dz = (b.z - z) * k; for (const j of this.upper) { const o = j * 12; out[o + 3] += dx; out[o + 7] += dy; out[o + 11] += dz; }
+  }
+  sample(out, name, t, w = 1, loop = true, ids = this.core) {
     const c = this.clips[name]; if (!c || w <= 0) return; let f = loop ? ((t / c.dur) % 1 + 1) % 1 * (c.n - 1) : Math.min(Math.max(0, t * 30), c.n - 1.001); const i = Math.floor(f), k = f - i, a = i * this.nb * 12, b = Math.min(i + 1, c.n - 1) * this.nb * 12, d = c.d;
-    for (const j of this.core) { const o = j * 12; for (let e = o; e < o + 12; e++) { const x = d[a + e] * (1 - k) + d[b + e] * k; out[e] = w >= 1 ? x : out[e] + (x - out[e]) * w; } }
+    for (const j of ids) { const o = j * 12; for (let e = o; e < o + 12; e++) { const x = d[a + e] * (1 - k) + d[b + e] * k; out[e] = w >= 1 ? x : out[e] + (x - out[e]) * w; } }
   }
   place(src, dst, x, y, z, yaw, lean, s) { // model pose to world
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cl = Math.cos(lean), sl = Math.sin(lean), m = [cy * s, sy * sl * s, sy * cl * s, x, 0, cl * s, -sl * s, y, -sy * s, cy * sl * s, cy * cl * s, z];
@@ -139,7 +152,7 @@ export class Ragdoll {
     const off = (n, base) => Z[n].fromArray(this.rest[n]).sub(v0.fromArray(this.rest[base])).multiplyScalar(this.s).applyQuaternion(Q[base]).add(Z[base]); off('Spine', 'Hips'); lim('Neck', 'Head', Q.Spine2); lim('Head', 'HeadEnd', Q.Neck);
     for (const s of SIDE) { Q[s + 'Shoulder'].copy(Q.Spine2); off(s + 'Shoulder', 'Spine2'); lim(s + 'Arm', s + 'ForeArm', Q.Spine2); lim(s + 'ForeArm', s + 'Hand', Q[s + 'Arm']); lim(s + 'Hand', s + 'HandEnd', Q[s + 'ForeArm']); lim(s + 'UpLeg', s + 'Leg', Q.Hips); lim(s + 'Leg', s + 'Foot', Q[s + 'UpLeg']); lim(s + 'Foot', s + 'FootEnd', Q[s + 'Leg']); }
   }
-  toMats(pup, a) { for (const n in this.q) { const p = this.pos[n], i = pup.id[n]; seat(a, i * 12, this.q[n], p.x, p.y, p.z, this.s, pup.rest[i]); } for (const e of ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) { const i = pup.id[e] * 12; a.copyWithin(pup.id[e + 'End'] * 12, i, i + 12); } }
+  toMats(pup, a) { for (const n in this.q) { const p = this.pos[n], i = pup.id[n]; seat(a, i * 12, this.q[n], p.x, p.y, p.z, this.s, pup.rest[i]); } for (const e of ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) { const i = pup.id[e] * 12; a.copyWithin(pup.id[e + 'End'] * 12, i, i + 12); } for (const [i, p] of pup.hang) a.copyWithin(i * 12, p * 12, p * 12 + 12); }
 }
 export function dropPuppet(pup, a, s, vel, spin, world) {
   const now = (n) => pup.joint(a, pup.id[n]); let g = pup.rags.pop(); if (g) g.start(now, s, vel, spin, world); else { const rest = {}; for (const n in pup.id) rest[n] = pup.rest[pup.id[n]]; g = new Ragdoll(rest, now, s, vel, spin, world); }

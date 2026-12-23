@@ -21,7 +21,7 @@ export class Player {
     // Subsurface: red scatter, strongest where TextureCraft's thickness bake says the body is thin
     m.thicknessColorNode = vec3(1, .2, .09).mul(s.r.mul(s.r)).mul(s.g.oneMinus().mul(.85).add(.15)); m.thicknessDistortionNode = float(.25); m.thicknessAmbientNode = float(.06); m.thicknessAttenuationNode = float(.5); m.thicknessPowerNode = float(3); m.thicknessScaleNode = float(.4);
     this.bones = {}; o.traverse((b) => { if (b.isMesh) { b.material = m; b.castShadow = !mobile; b.receiveShadow = true; b.frustumCulled = false; } if (b.isBone) this.bones[b.name.replace('mixamorig', '')] = b; });
-    this.mx = new THREE.AnimationMixer(o); this.act = {}; for (const c of A.lakhya.animations) { this.act[c.name] = this.mx.clipAction(c); if (/Cast$|Punch|Swing/.test(c.name)) { const u = c.clone(); u.name += 'Up'; u.tracks = u.tracks.filter((k) => UP.test(k.name)); this.act[u.name] = this.mx.clipAction(u); } }
+    this.mx = new THREE.AnimationMixer(o); this.act = {}; for (const c of A.lakhya.animations) { this.act[c.name] = this.mx.clipAction(c); if (/Cast$|Punch|Swing|Hook|Uppercut|Hit$/.test(c.name)) { const u = c.clone(); u.name += 'Up'; u.tracks = u.tracks.filter((k) => UP.test(k.name)); this.act[u.name] = this.mx.clipAction(u); } }
     this.w = {}; for (const n of ['Idle', 'Walk', 'Jog', 'Sprint', 'JumpLoop']) { this.act[n].play(); this.w[n] = n === 'Idle' ? 1 : 0; this.act[n].setEffectiveWeight(this.w[n]); }
     this.mx.update(0); this.face = this.yaw; this.mv = new Moves(this);
     this.spr = ['HairA', 'HairB', 'HairC', 'SkirtF', 'SkirtB', 'Sash'].map((n, i) => ({ b: this.bones[n], rest: this.bones[n].quaternion.clone(), x: 0, z: 0, vx: 0, vz: 0, k: [90, 60, 42, 70, 60, 34][i], c: [9, 7, 5.5, 9, 8, 5][i], g: [.035, .05, .07, .05, .075, .12][i], ph: i, full: [1.1, 1.07, 1.07][i] })); this.lv = new THREE.Vector3(); this.emit = 0; this.step = 0;
@@ -46,7 +46,7 @@ export class Player {
     if (this.rag) return this.limp(dt);
     const sp = Math.hypot(this.vel.x, this.vel.z), W = this.w, t = { Idle: 0, Walk: 0, Jog: 0, Sprint: 0, JumpLoop: 0 };
     if (!this.ground && this.pos.y > .15) t.JumpLoop = 1; else if (sp < .4) t.Idle = 1; else if (sp < 7) { const k = THREE.MathUtils.smoothstep(sp, 1, 4); t.Jog = k; t.Walk = 1 - k; } else { const k = THREE.MathUtils.smoothstep(sp, 6.5, 9); t.Sprint = k; t.Jog = 1 - k; }
-    for (const n in W) { W[n] += (t[n] - W[n]) * (1 - Math.exp(-11 * dt)); this.act[n].setEffectiveWeight(W[n]); } this.act.Jog.setEffectiveTimeScale(Math.max(.6, sp / 5)); this.act.Sprint.setEffectiveTimeScale(Math.max(.7, sp / 9)); this.act.Walk.setEffectiveTimeScale(Math.max(.6, sp / 1.8));
+    for (const n in W) { W[n] += (t[n] - W[n]) * (1 - Math.exp(-11 * dt)); this.act[n].setEffectiveWeight(W[n]); } const way = this.vel.x * Math.sin(this.root.rotation.y) + this.vel.z * Math.cos(this.root.rotation.y) < -.35 * sp ? -1 : 1; this.act.Jog.setEffectiveTimeScale(way * Math.max(.7, sp / 6.8)); this.act.Sprint.setEffectiveTimeScale(Math.max(.7, sp / 10.5)); this.act.Walk.setEffectiveTimeScale(way * Math.max(.6, sp / 1.6));
     if (this.one) { this.oneT -= dt; if (this.oneT <= 0) { this.one.fadeOut(this.oneOut); this.one = null; } }
     const d = Math.atan2(Math.sin(this.yaw - this.root.rotation.y), Math.cos(this.yaw - this.root.rotation.y)); this.root.rotation.y += d * (1 - Math.exp(-14 * dt)); this.turn = d;
     this.mv.undo(); this.mx.update(dt); this.mv.note(); this.mv.update(dt); this.springs(dt); this.root.updateMatrixWorld(true);

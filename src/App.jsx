@@ -7,6 +7,7 @@ import { useSave, saved } from './game/save.js';
 import { POWERS } from './game/powers.js';
 import { Icon, CatIcon, Mini } from './icons.jsx';
 import { Title, Pause } from './Menu.jsx';
+import { Film } from './Story.jsx';
 
 
 function Skill({ id, k, name, eng, icon }) {
@@ -40,11 +41,11 @@ export default function App() {
       <div ref={host} className="view" />
       {s.started && <div style={{ '--hud': hud }} className={`hud ${r?.as ? 'forest' : ''} ${cat ? 'day' : ''} ${cat?.rest ? 'calm' : ''}`}>
         {(r || cat) && <MiniMap eng={eng} />}
-        {r && <><div className="hp" role="meter" aria-label="Health" aria-valuenow={Math.round(s.hp)}><i style={{ transform: `scaleX(${s.hp / s.maxHp})` }} /><span>{Math.ceil(s.hp)}</span></div><Mini c="me" id={r.as ? 'face' : 'gmask'} />
+        {r && <><div className="hp" role="meter" aria-label="Health" aria-valuenow={Math.round(s.hp)}><i style={{ '--k': s.hp / s.maxHp }} /><span>{Math.ceil(s.hp)}</span></div>
           {!r.as && <div className={`stand ${r.houses - r.min < 4 ? 'low' : ''}`}><Mini id="houses" /><strong>{r.houses}</strong> of {r.total} houses standing<small>Lose below {r.min}</small></div>}
           <div className="lvl" aria-label={`Level ${r.lv}`}><i style={{ transform: `scaleX(${Math.min(1, r.xp)})` }} /><b>Level {r.lv}</b></div>
           <div className="pow">{Object.entries(r.pow).map(([k, l]) => <span key={k} title={POWERS[k][0]}><Icon id={'p' + k} /><b>{l}</b></span>)}</div>
-          {r.boss && <div className="boss"><span>{r.boss.pic && <Mini id={r.boss.sh > 0 ? 'guard' : r.boss.pic} />}{r.boss.name}</span><i><b style={{ transform: `scaleX(${Math.max(0, r.boss.k)})` }} />{r.boss.sh > 0 && <u style={{ transform: `scaleX(${r.boss.sh})` }} />}</i></div>}
+          {r.boss && <div className={`boss ${{ Lakhey: 'fire', Jakari: 'leaf' }[r.boss.name] || ''}`}><span>{r.boss.pic && <Mini id={r.boss.sh > 0 ? 'guard' : r.boss.pic} />}{r.boss.name}</span><i><b style={{ '--k': r.boss.k }} />{r.boss.sh > 0 && <u style={{ '--k': r.boss.sh }} />}</i></div>}
           {s.bind !== null && <button className="bind" style={{ '--p': s.bind }} aria-label="Tap fast to burn the vines" onPointerDown={(e) => { e.stopPropagation(); eng.current.mash(); }}><i><Icon id="burn" /></i><b>Tap, tap, tap</b><span>Burn the vines</span></button>}
           {s.hurt > 0 && <div className="ouch" key={s.hurt} />}</>}
         {cat ? <div className="top"><span className="mini"><Icon id="garland" /></span><strong>{cat.got}</strong><em>of {cat.all} marigold garlands</em></div> : <div className="top">{r && <Mini id={r.sky} />}<strong>{r ? r.left : s.broken}</strong><em>{r ? `${r.as ? 'dancers' : 'spirits'} left, wave ${r.wave} of ${r.waves}` : 'broken'}</em></div>}
@@ -59,6 +60,7 @@ export default function App() {
         <Stick eng={eng} />
         {cat ? <div className="skills"><Paw id="rest" eng={eng} name={cat.rest ? 'Rest more' : 'Rest'} /><Paw id="meow" eng={eng} /><Paw id="swat" eng={eng} /><Paw id="jump" eng={eng} /></div> : <div className="skills"><button className="sk hop ready" aria-label="Jump" onPointerDown={(e) => { e.stopPropagation(); initAudio(); eng.current.jumpHeld = 1; eng.current.jump(); }} onPointerUp={() => { eng.current.jumpHeld = 0; }} onPointerCancel={() => { eng.current.jumpHeld = 0; }} onPointerLeave={() => { if (eng.current) eng.current.jumpHeld = 0; }}><Icon id="hop" /><kbd>Space</kbd><span>Jump, again for bubble</span></button><Skill id="dodge" k="C" name="Dodge" eng={eng} /><Skill id="slam" k="Q" icon={r?.as && 'thorn'} name={r?.as ? 'Thorn Road' : 'Earth Splitter'} eng={eng} /><Skill id="dash" k="E" icon={r?.as && 'binds'} name={r?.as ? 'Binding Vines' : 'Comet Fist'} eng={eng} /><Skill id="ult" k="R" icon={r?.as && 'wardrum'} name={r?.as ? 'War Drum' : 'Agni Tandava'} eng={eng} /><Skill id="fire" k="F" icon={r?.as && 'leaves'} name={r?.as ? 'Leaf Blades' : 'Fire Fists'} eng={eng} /></div>}
       </div>}
+      {s.film && <section className="loading won"><Film sound won={s.film} onEnd={() => eng.current.run.shown()}><button className="go alt" autoFocus onClick={() => eng.current.run.shown()}>Skip</button></Film></section>}
       {s.picks && <section className="sheet"><h2>{s.pickOf}</h2><p>{/^Level/.test(s.pickOf) ? 'Choose a power.' : 'Take one gift. You also heal 25.'}</p><div className="picks">{s.picks.map((b, i) => <button key={b.id} className={b.pow !== undefined ? 'magic' : ''} autoFocus={i === 0} onClick={() => eng.current.run.choose(i)}><kbd>{i + 1}</kbd><Icon id={b.id} /><strong>{b.name}</strong><span>{b.text}</span>{b.pow !== undefined && <em>{b.pow ? `Level ${b.pow + 1}` : 'New power'}</em>}</button>)}</div>{s.swaps > 0 && <button className="go alt" onClick={() => eng.current.run.swap()}>Show other gifts ({s.swaps} left)</button>}</section>}
       {s.end && <section className="sheet"><Mini c="big" id={s.end.won ? (s.end.as ? 'face' : 'dawn') : 'lost'} /><h2>{s.end.won ? (s.end.as ? 'The forest stands' : 'Dawn') : s.end.as ? 'The forest burns' : 'The night is lost'}</h2><p>{s.end.why}. {s.end.as ? `You reached wave ${s.end.wave} and felled ${s.end.kills} fire dancers.` : `You reached wave ${s.end.wave}, burned ${s.end.kills} spirits and kept ${s.end.houses} of ${s.end.total} houses. Your best is ${s.end.best} spirits.`}</p><p className="purse"><Icon id="ember" /><b>+{s.end.earn}</b> embers for the shrine</p><div className="row"><button className="go" autoFocus onClick={() => start(s.end.as ? 'jakari' : 'night')}>{s.end.as ? 'Play as Jakari again' : 'Defend another night'}</button><button className="go alt" onClick={() => eng.current.toMenu()}>Main menu</button></div></section>}
       {!s.started && <Title eng={eng} start={start} />}

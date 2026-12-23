@@ -135,3 +135,15 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 .lvl { top: 276px; } .pow { top: 304px; } .pause { opacity: max(.8, var(--hud)); }
 @media(max-width:760px),(max-height:480px){ .lvl { top: 188px; } .pow { top: 12px; } }
 @media(orientation:portrait) and (max-width:760px){ .boss { top: 226px; } .opt input { width: 104px; } .opt span { white-space: nowrap; } .opt small { white-space: normal; } }
+/* while the film runs behind the page itself, nothing in front of it is painted solid */
+.filming .view{opacity:0}.filming main,.filming .loading{background:none}.loading.won{z-index:5}
+/* painted bars: a dark run, the colour in it cut off at the right point, and the frame on top. The insets are where each picture has its opening */
+.hp{width:min(430px,48vw);height:auto;aspect-ratio:1882/228;bottom:14px;background:none;box-shadow:none;border-radius:0;overflow:visible;filter:drop-shadow(0 3px 6px #0009)}
+.hp::before,.hp i,.boss>i::before,.boss i b,.boss i u{content:"";position:absolute;inset:22% 4.6% 22% 10%;height:auto;border-radius:0}
+.hp::before,.boss>i::before{background:linear-gradient(#0b0504,#2a1410)}
+.hp i,.boss i b,.boss i u{background:url(/ui/fill_fire.webp) 0/100% 100%;transform:none;clip-path:inset(0 calc((1 - clamp(0,var(--k),1))*100%) 0 0);transition:clip-path .15s;opacity:1}
+.hp::after,.boss>i::after{content:"";position:absolute;inset:0;background:url(/ui/life.webp) 0/100% 100%}.forest .hp::after{background-image:url(/ui/lifej.webp)}.forest .hp i,.boss.leaf i b{background-image:url(/ui/fill_leaf.webp)}
+.hp span{inset:22% 4.6% 22% 10%;display:grid;place-items:center;z-index:1;line-height:1;font-size:15px;text-shadow:0 1px 2px #000,0 0 5px #000}
+.boss{width:min(500px,60vw)}.boss>i{height:auto;aspect-ratio:1882/248;margin-top:-4px;background:none;box-shadow:none;border-radius:0;overflow:visible;filter:drop-shadow(0 3px 6px #0009)}
+.boss>i::before,.boss i b,.boss i u{inset:38% 9.6% 16% 9.6%}.boss>i::after{background-image:url(/ui/boss.webp)}.boss i b{filter:hue-rotate(255deg) saturate(.85)}.boss.fire i b,.boss.leaf i b{filter:none}.boss i u{background-image:url(/ui/fill_water.webp)}
+@media(max-width:760px),(max-height:480px){.hp{width:46vw;bottom:5px}.hp span{font-size:12px}}@media(max-height:480px){.hp{width:min(330px,40vw)}.boss{width:min(360px,40vw)}}@media(orientation:portrait) and (max-width:760px){.hp{width:62vw}.boss{width:70vw}}
