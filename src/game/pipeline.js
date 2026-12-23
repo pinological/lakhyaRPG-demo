@@ -20,7 +20,7 @@ export function buildPipeline(renderer, scene, camera, quality) {
   const free = pipe.dispose.bind(pipe); pipe.dispose = () => { for (const n of made) { n.dispose?.(); n.renderTarget?.dispose(); } made.length = 0; free(); };
   pipe.outputColorTransform = false;
   if (quality === 'lite') { // one pass over the scene, a quarter-size glow, then the grade
-    const flat = keep(pass(scene, camera, { samples: 4 })), col = flat.getTextureNode('output'), gl = keep(bloom(col, .5, .75, .92)); gl.setResolutionScale(.25); finish(pipe, col.rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
+    const flat = keep(pass(scene, camera, { samples: 4 })), col = flat.getTextureNode('output'), gl = keep(bloom(col, .24, .6, .96)); gl.setResolutionScale(.25); finish(pipe, col.rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
   }
   const pre = keep(pass(scene, camera));
   pre.transparent = false;
@@ -53,7 +53,7 @@ export function buildPipeline(renderer, scene, camera, quality) {
     beauty.contextNode = ctx;
   }
   const aa = keep(traa(color, depth, vel, camera));
-  const glow = keep(bloom(aa, .42, .75, .92));
+  const glow = keep(bloom(aa, .24, .6, .96));
   finish(pipe, aa.rgb.add(glow.rgb)); pipe.nodes = nodes; pipe.depthNode = depth;
   return pipe;
 }

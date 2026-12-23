@@ -164,36 +164,30 @@ main{position:fixed;inset:0;height:auto}
 .goal{position:absolute;top:66px;left:0;right:0;width:max-content;max-width:min(52%,520px);margin:0 auto;padding:4px 12px;border-radius:6px;background:#140a08a8;color:var(--gold);font-size:14px;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
 .hud:has(.boss) .goal{top:136px}
 /* the painted kit (tools/icons/ui3.py): carved plank buttons, round copper buttons and frames, each with its own glow */
-.go,.go.alt,.small button{border:solid transparent;border-width:0;border-radius:0;box-shadow:none;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-image:url(/ui/btn-fire.webp) 28 92 fill / 11px 36px stretch;padding:15px 38px;color:#fff3dd;text-shadow:0 1px 3px #000a;filter:drop-shadow(0 0 7px #ff7a2e99);transition:filter .15s,transform .15s}
-.go.alt,.small button{border-image-source:url(/ui/btn-plum.webp);filter:drop-shadow(0 0 5px #c58cff55)}
-.go.cat{border-image-source:url(/ui/btn-gold.webp);color:#2a1204;text-shadow:0 1px 0 #ffffff66;filter:drop-shadow(0 0 7px #ffd04e99)}
-.go.jak{border-image-source:url(/ui/btn-leaf.webp);background:none;filter:drop-shadow(0 0 7px #4dffa077)}
+.go,.go.alt,.small button{border:solid transparent;border-width:0;border-radius:0;box-shadow:none;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-image:url(/ui/btn-fire.webp) 28 92 fill / 11px 36px stretch;padding:15px 38px;color:#fff3dd;text-shadow:0 1px 3px #000a;filter:drop-shadow(0 2px 4px #0009);transition:filter .15s,transform .15s}
+.go.alt,.small button{border-image-source:url(/ui/btn-plum.webp);filter:drop-shadow(0 2px 4px #0009)}
+.go.cat{border-image-source:url(/ui/btn-gold.webp);color:#2a1204;text-shadow:0 1px 0 #ffffff66;filter:drop-shadow(0 2px 4px #0009)}
+.go.jak{border-image-source:url(/ui/btn-leaf.webp);background:none;filter:drop-shadow(0 2px 4px #0009)}
 .small button{border-image-width:8px 27px;padding:11px 14px}
-.go:hover,.go.alt:hover,.go.cat:hover,.small button:hover,.go:focus-visible{background:none;filter:brightness(1.14) drop-shadow(0 0 14px #ffb347cc)}
+.go:hover,.go.alt:hover,.go.cat:hover,.small button:hover,.go:focus-visible{background:none;filter:brightness(1.14) drop-shadow(0 2px 4px #0009)}
 .go:active{border-image-source:url(/ui/btn-fire-on.webp);transform:scale(.97)}.go.alt:active,.small button:active{border-image-source:url(/ui/btn-plum-on.webp);transform:scale(.97)}.go.cat:active{border-image-source:url(/ui/btn-gold-on.webp)}.go.jak:active{border-image-source:url(/ui/btn-leaf-on.webp)}
-.title nav.main>.go:first-child{animation:ember 2.4s ease-in-out infinite}@keyframes ember{50%{filter:brightness(1.1) drop-shadow(0 0 18px #ff8a2edd)}}
 .title h1,.loading h1{position:relative;width:-moz-fit-content;width:fit-content;line-height:0}.title h1 img{display:block;width:auto;height:min(35vh,28vw);max-width:none}
 .loading h1 img{display:block;width:auto;height:min(27vh,17vw)}.loading .film .music{top:calc(max(3.5vh,14px) + min(27vh,17vw) + 10px)}
 .title>div{position:relative;z-index:0}
-.back{width:56px;height:56px;padding:0;border-radius:50%;box-shadow:none;background:url(/ui/ui-back.webp) center/contain no-repeat;font-size:0;filter:drop-shadow(0 0 8px #ffb34788)}.back>*{display:none}.back:hover{background:url(/ui/ui-back.webp) center/contain no-repeat;filter:brightness(1.15) drop-shadow(0 0 12px #ffb347cc)}
-.pause{width:54px;height:54px;box-shadow:none;background:url(/ui/ui-pause.webp) center/contain no-repeat;filter:drop-shadow(0 0 7px #ffb34777)}.pause>*{display:none}.pause:hover{background:url(/ui/ui-pause.webp) center/contain no-repeat;filter:brightness(1.15) drop-shadow(0 0 12px #ffb347cc)}
-.map{left:32px;top:46px;width:144px;height:144px}.mapring{position:absolute;left:18px;top:7px;width:173px;height:198px;background:url(/ui/ui-ring.webp) center/contain no-repeat;filter:drop-shadow(0 0 6px #ffb34766);pointer-events:none}.hud .mapring{zoom:var(--s,1)}
-.hud .top{background:none;box-shadow:none;border:solid transparent;border-width:0;border-radius:0;border-image:url(/ui/ui-plate.webp) 34 70 fill / 13px 27px stretch;padding:7px 30px 6px;filter:drop-shadow(0 0 6px #ffb34766)}
-.place{background:none;border:solid transparent;border-width:0;border-radius:0;box-shadow:none;border-image:url(/ui/ui-panel.webp) 54 fill / 20px stretch;padding:20px 22px;filter:drop-shadow(0 0 8px #ffb34766)}
+.back{width:56px;height:56px;padding:0;border-radius:50%;box-shadow:none;background:url(/ui/ui-back.webp) center/contain no-repeat;font-size:0;filter:drop-shadow(0 2px 4px #0009)}.back>*{display:none}.back:hover{background:url(/ui/ui-back.webp) center/contain no-repeat;filter:brightness(1.15) drop-shadow(0 2px 4px #0009)}
+.pause{width:54px;height:54px;box-shadow:none;background:url(/ui/ui-pause.webp) center/contain no-repeat;filter:drop-shadow(0 2px 4px #0009)}.pause>*{display:none}.pause:hover{background:url(/ui/ui-pause.webp) center/contain no-repeat;filter:brightness(1.15) drop-shadow(0 2px 4px #0009)}
+.map{left:32px;top:46px;width:144px;height:144px}.mapring{position:absolute;left:18px;top:7px;width:173px;height:198px;background:url(/ui/ui-ring.webp) center/contain no-repeat;filter:drop-shadow(0 2px 4px #0009);pointer-events:none}.hud .mapring{zoom:var(--s,1)}
+.hud .top{background:none;box-shadow:none;border:solid transparent;border-width:0;border-radius:0;border-image:url(/ui/ui-plate.webp) 34 70 fill / 13px 27px stretch;padding:7px 30px 6px;filter:drop-shadow(0 2px 4px #0009)}
+.place{background:none;border:solid transparent;border-width:0;border-radius:0;box-shadow:none;border-image:url(/ui/ui-panel.webp) 54 fill / 20px stretch;padding:20px 22px;filter:drop-shadow(0 2px 4px #0009)}
 .picks button,.picks .magic,.picks button:hover,.picks button:focus-visible,.picks .magic:hover,.picks .magic:focus-visible{background:none;box-shadow:none;border:solid transparent;border-width:0;border-radius:0;border-image:url(/ui/ui-card.webp) 132 54 44 54 fill / 66px 28px 23px stretch;padding:54px 32px 30px;text-align:center;-webkit-backdrop-filter:none;backdrop-filter:none}
-.picks button{filter:drop-shadow(0 0 9px #ffb34777);transition:filter .15s,transform .15s}.picks .magic{filter:drop-shadow(0 0 11px #6fb8ffcc)}.picks button:hover,.picks button:focus-visible{filter:brightness(1.16) drop-shadow(0 0 18px #ffc266dd);transform:translateY(-4px)}
-body .go-full{background:none;border:solid transparent;border-width:0;border-radius:0;box-shadow:none;border-image:url(/ui/btn-fire.webp) 28 92 fill / 11px 36px stretch;color:#fff3dd;text-shadow:0 1px 3px #000a;padding:16px 40px;filter:drop-shadow(0 0 10px #ff8a2ebb)}
-body .cover>svg{display:none}body .cover::before{content:'';width:112px;height:112px;background:url(/ui/ui-turn.webp) center/contain no-repeat;filter:drop-shadow(0 0 14px #ffb347aa)}
+.picks button{filter:drop-shadow(0 2px 4px #0009);transition:filter .15s,transform .15s}.picks .magic{filter:drop-shadow(0 2px 4px #0009)}.picks button:hover,.picks button:focus-visible{filter:brightness(1.16) drop-shadow(0 2px 4px #0009);transform:translateY(-4px)}
+body .go-full{background:none;border:solid transparent;border-width:0;border-radius:0;box-shadow:none;border-image:url(/ui/btn-fire.webp) 28 92 fill / 11px 36px stretch;color:#fff3dd;text-shadow:0 1px 3px #000a;padding:16px 40px;filter:drop-shadow(0 2px 4px #0009)}
+body .cover>svg{display:none}body .cover::before{content:'';width:112px;height:112px;background:url(/ui/ui-turn.webp) center/contain no-repeat;filter:drop-shadow(0 2px 4px #0009)}
 @media(max-width:760px),(max-height:480px){.map{left:20px;top:34px;width:88px;height:88px}.mapring{left:11px;top:10px;width:106px;height:121px}.hud .top{top:6px;border-image-width:10px 21px;padding:3px 24px 2px}.picks button,.picks .magic,.picks button:hover,.picks .magic:hover,.picks button:focus-visible,.picks .magic:focus-visible{border-image-width:40px 17px 14px;padding:32px 20px 16px}.place{border-image-width:14px;padding:13px 15px}.back{width:46px;height:46px}.pause{width:48px;height:48px}}
 @media(max-height:480px){.title h1 img{height:min(36vh,26vw)}.main .go{border-image-width:9px 30px;padding:11px 30px}.main .small button{border-image-width:7px 20px;padding:9px 8px}}
-@media(prefers-reduced-motion:reduce){.title nav.main>.go:first-child,.title h1::before,.title h1::after,.title h1 .rays,.loading h1::before,.loading h1::after,.loading h1 .rays{animation:none}}
 .go.cat,.go.cat:hover,.go.jak,.go.jak:hover{background:none}body .go-full.corner{box-shadow:none;height:auto;padding:13px 34px}
 /* while the game loads the logo is its own progress bar: grey underneath, and lit from the left as far as the loading has got */
 .loading h1.fill img:first-child{filter:grayscale(.92) brightness(.72)}.loading h1.fill img.lit{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(-10% calc((1 - var(--p,0)) * 100%) -10% -10%);transition:clip-path .5s linear}
-/* one faint set of light shafts behind the title logo and a soft glow, both baked (tools/icons/ui3.py): only turned and faded here */
-.title h1::before{content:'';position:absolute;z-index:-2;left:50%;top:44%;width:120%;aspect-ratio:1;translate:-50% -50%;background:url(/ui/title-rays.webp) center/100% 100% no-repeat;pointer-events:none;will-change:rotate,opacity;animation:shafts 60s linear infinite,flicker 6s ease-in-out infinite}
-.title h1::after,.loading h1::after{content:'';position:absolute;z-index:-1;inset:-21.2% -11.8%;background:url(/ui/title-glow.webp) center/100% 100% no-repeat;pointer-events:none;animation:glow 4s ease-in-out infinite}
-@keyframes shafts{to{rotate:360deg}}@keyframes flicker{0%,100%{opacity:.18}50%{opacity:.34}}@keyframes glow{0%,100%{opacity:.3}50%{opacity:.55}}
 .title nav.main,.title .soon{position:relative;z-index:1}
 /* loading words are sized from the screen itself, so they take the same share of a small phone as of a big one.
    --u is one hundredth of the shorter side, which stays right when an iPhone page is turned */
@@ -206,7 +200,7 @@ body .cover>svg{display:none}body .cover::before{content:'';width:112px;height:1
 .title nav.main,.title nav.main:has(.go small){width:var(--col);margin-top:14px;grid-template-columns:1fr;gap:8px}
 .title .go,.title .go.alt,.title .go.cat,.title .go.jak{filter:drop-shadow(0 3px 6px #000a);font-size:16px;padding:10px 34px;border-image-width:9px 30px}
 .title nav.main>.go:first-child{font-size:18px;padding:13px 34px;border-image-width:11px 36px}
-.title .go:hover{filter:brightness(1.12) drop-shadow(0 0 10px #ffb347aa)}
+.title .go:hover{filter:brightness(1.12) drop-shadow(0 2px 4px #0009)}
 .title .main .small{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
 .title .small button,.title .small button:hover,.title .small button:active{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:8px 1px 6px;border:1px solid #c98f5466;border-radius:12px;border-image:none;background:#1b0d12c4;font-size:10.5px;font-weight:600;line-height:1.15;text-shadow:none;filter:none;position:relative}
 .title .small button:hover{border-color:#ffc266;background:#2c1420e6}.title .small .mini{width:26px;height:26px;margin:0}.title .small b{position:absolute;top:3px;right:6px;margin:0;font-size:10px;color:#ffcf6b}
@@ -225,8 +219,12 @@ body .cover{gap:14px;font-size:19px}body .cover::before{width:72px;height:72px}b
 .stand{left:14px;top:160px;width:130px;box-sizing:border-box;text-align:center}.lvl{left:14px;top:226px;width:130px}.pow{left:14px;top:250px}
 .hud .top{filter:drop-shadow(0 3px 6px #000a);padding:5px 24px 4px}.top strong{font-size:30px}.goal{top:58px;font-size:12px;padding:3px 10px}.day .help{left:172px}
 @media(max-width:760px),(max-height:480px){.map{left:18px;top:27px;width:76px;height:76px}.mapring{left:10px;top:6px;width:92px;height:105px}.stand{left:10px;top:114px;width:92px;max-width:none;font-size:10px;padding:3px 4px}.stand strong{font-size:16px}.stand small{font-size:9px}.stand .mini{display:none}.lvl{left:10px;top:165px;width:92px}.pow{left:112px;top:12px}.hud .top{border-image-width:9px 19px;padding:2px 20px 1px}.top strong{font-size:24px}.goal{top:46px;font-size:11px}.pause,.pause:hover,body .go-full.corner,body .go-full.corner:hover{width:40px;height:40px;top:10px}body .go-full.corner,body .go-full.corner:hover{right:calc(62px + env(safe-area-inset-right))}}
-@media(prefers-reduced-motion:reduce){.title h1::before,.title h1::after,.loading h1::after{animation:none}}
 .loading h1.fill{position:absolute}.title .go.cat,.title .go.jak{white-space:nowrap}
 .stand{font-size:12px;line-height:1.3;white-space:nowrap}.stand strong{font-size:21px}.stand small{font-size:10.5px}.stand .mini{width:20px;height:20px;margin:0 3px 0 0}.lvl{top:238px}.pow{top:262px}
 @media(max-width:760px),(max-height:480px){.stand{font-size:10px}.stand strong{font-size:15px}.stand small{font-size:9px}.lvl{top:170px}.pow{top:12px}}
 @media(max-height:480px){.title .go.cat .mini,.title .go.jak .mini{display:none}}
+/* touch screens: no frosted glass over the moving picture, it costs the most on a tablet */
+@media(pointer:coarse){.sheet,.title .go.alt,.title .small button,.hp,.lvl,.pause,.stand,.top,.pow span,.tale,.film .music{-webkit-backdrop-filter:none;backdrop-filter:none}}
+/* calm colours: the painted art a shade quieter */
+.go,.go.alt,.go.cat,.go.jak,.title .go,.title .go.alt,.title .go.cat,.title .go.jak,body .cover .go-full{filter:saturate(.7) brightness(.9) drop-shadow(0 2px 4px #0009)}.title .go:hover,.go:hover{filter:saturate(.85) brightness(1) drop-shadow(0 2px 4px #0009)}
+.title h1 img,.loading h1 img.lit{filter:saturate(.78) brightness(.92)}.mapring,.hud .top,.place,.picks button,.picks .magic,.pause,body .go-full.corner{filter:saturate(.75) brightness(.92) drop-shadow(0 2px 4px #0009)}

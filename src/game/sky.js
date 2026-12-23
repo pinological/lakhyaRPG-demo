@@ -30,5 +30,5 @@ export function heaven(E, k) {
   const sun = k > .5, up = Math.abs(k * 2 - 1), rise = THREE.MathUtils.smoothstep(up, 0, .75), S = E.sky.userData, m = E.moon; E.sunAt = k; env.day.value = k; env.dusk.value = Math.max(0, 1 - Math.abs(k - .6) / .34);
   const e = sun ? S.day : S.night; if (S.now !== e) { S.now = e; E.renderer.copyTextureToTexture(e, S.live); } // new light in the same map: another map would mean building every material again, a freeze in the middle of a fight
   dir.copy(sun ? SUN : MOON); dir.y *= L(.34, 1, rise); m.position.copy(dir.normalize()).multiplyScalar(48).add(m.target.position); m.color.copy(sun ? cL : cN).lerp(sun ? cD : cN, rise); E.sunI = (sun ? 4.6 : 3.1) * Math.min(1, up * 4) * L(sun ? .62 : .8, 1, rise); E.envI = sun ? L(.75, 1.15, rise) : L(1.7, 2.5, rise);
-  E.hemi.color.copy(hN).lerp(hD, k); E.hemi.groundColor.copy(gN).lerp(gD, k); E.hemi.intensity = mobile ? L(2.35, 3, k) : L(.95, .85, k); E.renderer.toneMappingExposure = L(1.25, .92, k); E.world.dirty = Math.max(E.world.dirty, 1);
+  E.hemi.color.copy(hN).lerp(hD, k); E.hemi.groundColor.copy(gN).lerp(gD, k); E.hemi.intensity = mobile ? L(2.35, 2.45, k) : L(.95, .85, k); E.renderer.toneMappingExposure = L(1.25, .92, k); E.world.dirty = Math.max(E.world.dirty, 1);
 }
