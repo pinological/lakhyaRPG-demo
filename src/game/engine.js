@@ -177,7 +177,7 @@ export class Engine {
   }
   frame(now) {
     this.fit();
-    const gap = now - this.last; let raw = Math.min(.05, gap / 1000); this.last = now; if (gap > 250) this.low = this.ft = this.fn = 0; // the browser paused us, that is not a slow machine
+    const gap = now - this.last; let raw = Math.min(.05, Math.max(0, gap / 1000) || 0); this.last = now; if (gap > 250) this.low = this.ft = this.fn = 0; // the browser paused us, that is not a slow machine
     if (!this.paused) this.tick(raw); const sh = this.moon.shadow; sh.autoUpdate = get().quality === 'ultra'; if (mobile) sh.needsUpdate = this.world.dirty > 0 && (this.sn = (this.sn || 0) + 1) % 8 === 1; else if (!sh.autoUpdate) sh.needsUpdate = !(this.odd = !this.odd); this.world.cull.update(this.camera, mobile, this.moon); this.pipe.render();
     this.ft = (this.ft || 0) + raw; this.fn = (this.fn || 0) + 1; if (this.ft > .5) { const fps = this.fn / this.ft; set({ fps: Math.round(fps) }); this.ft = this.fn = 0; if (mobile) this.adapt(fps); else if (get().started && !document.hidden) { this.low = fps < 28 ? (this.low || 0) + 1 : 0; if (this.low > 8 && !saved().set.q && get().quality !== 'fast') { this.low = 0; this.cycle(); } } }
   }

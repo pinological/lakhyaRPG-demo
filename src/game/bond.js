@@ -1,5 +1,5 @@
 // Kali and Lakhey. He dances; when she comes near he stops and watches her. She climbs him, he shoos her off. She washes herself as if
-// nothing happened, tries again, and this time he lets her stay on his head. From then on they go about together.
+// nothing happened, tries again, and this time he lets her stay on his shoulder. From then on they go about together.
 import * as THREE from 'three/webgpu';
 import { sfx, purr } from './audio.js';
 import { saved, save } from './save.js';
@@ -11,7 +11,8 @@ export class Bond {
   // she is acting out a scene, or riding: the player does not steer her body
   get scene() { return this.st === 'try' || this.st === 'wash'; }
   get riding() { return this.st === 'ride'; }
-  head(out = V()) { const h = this.c.e.player; h.bone('Head', out, .385); return out; }
+  // the seat: the top of his left shoulder, just outside the mane. It is measured from the joint, so she rises and dips with him
+  perch(out = V()) { const h = this.c.e.player, a = h.root.rotation.y, s = Math.sin(a), k = Math.cos(a), o = .2, f = .05; h.bone('LeftArm', out); out.x += k * o + s * f; out.z += -s * o + k * f; out.y += .14; return out; }
   walk(dt, x, z, stop, top = 1.9) { const E = this.c.e, h = E.player, a = x - h.pos.x, b = z - h.pos.z, l = Math.hypot(a, b); if (l < stop) { h.vel.multiplyScalar(Math.exp(-12 * dt)); return true; } h.face = h.yaw = Math.atan2(a, b); const s = Math.min(top, .6 + l * 2); h.vel.set(a / l * s, 0, b / l * s); h.pos.addScaledVector(h.vel, dt); E.world.collide(h.pos, .45); return false; }
   look(dt, k = 5) { const c = this.c, h = c.e.player, a = wrap(Math.atan2(c.pos.x - h.pos.x, c.pos.z - h.pos.z) - h.yaw); if (Math.abs(a) > .5 || this.turning) { this.turning = Math.abs(a) > .08; h.face = h.yaw = h.yaw + a * (1 - Math.exp(-k * dt)); } }
   // Lakhey's side, every frame
@@ -45,15 +46,15 @@ export class Bond {
     else if (this.ph === 2) { c.yaw = to; const top = yes ? 1.35 : 1.02, e = chest(Math.min(top, .72 + this.pt * (yes ? .8 : .5))); p.copy(e); o.climb = 1; o.pitch = -Math.PI / 2; o.v = 1.7; o.off = 1; if (Math.random() < dt * 9) sfx.scratch(); if (!yes && this.pt > .3 && !mv.ges) { mv.gesture('shoo'); sfx.growl(1.1); } if (e.y >= top - .001) { if (yes || this.pt > .82) { next(); this.f0 = p.clone(); if (!yes) { sfx.swing(.9); sfx.meow(1.1); const s = h.yaw + .85; this.f1 = V(h.pos.x + Math.sin(s) * 2.7, 0, h.pos.z + Math.cos(s) * 2.7); E.world.collide(this.f1, .4); this.f1.y = 0; } } } }
     else if (this.ph === 3 && !yes) { // thrown, turns over in the air, and lands on her feet of course
       const u = Math.min(1, this.pt / .62), a = this.f0, b = this.f1; p.set(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * .75, a.z + (b.z - a.z) * u); c.yaw += dt * 7.5 * (1 - u * .6); o.pose = u < .6 ? 'roll' : 'down'; o.pitch = -Math.PI / 2 * (1 - ss(u * 1.6)); o.roll = Math.sin(u * Math.PI) * 1.9; o.off = 1; if (u >= 1) { p.y = 0; E.kali.rig.land(1.9); sfx.land(1); E.fx.dust({ x: p.x, y: -.05, z: p.z }, .3, 3); c.yaw = wrap(c.yaw); c.vel.set(0, 0, 0); this.go('wash'); c.say('He shooed her away. She does not give up that easily', 4); } }
-    else if (this.ph === 3) { const u = Math.min(1, this.pt / .5), b = this.head(), a = this.f0; p.lerpVectors(a, b, ss(u)); p.y = a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * .3; o.pose = u < .6 ? 'up' : 'down'; o.pitch = -Math.PI / 2 * (1 - ss(u * 1.5)); o.off = 1; if (u >= 1) { next(); E.kali.rig.land(1.3); sfx.land(.6); mv.flinch(0, .5, 3); } }
-    else { this.seat(dt, o); if (this.pt > 1.5) { const first = !this.friend; this.friend = true; save({ friend: true }); this.go('ride'); this.idle = 0; if (first) { sfx.chime(3); sfx.chime(5); const q = this.head(); for (let i = 0; i < 34; i++) E.fx.spark(q.x, q.y + .3, q.z, (Math.random() - .5) * 2.4, 1 + Math.random() * 2, (Math.random() - .5) * 2.4, { g: 1.6, life: 1 + Math.random(), size: .028 }); c.say('He lets her stay. Move to walk together, jump to hop down', 5); } } }
+    else if (this.ph === 3) { const u = Math.min(1, this.pt / .5), b = this.perch(), a = this.f0; p.lerpVectors(a, b, ss(u)); p.y = a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * .3; o.pose = u < .6 ? 'up' : 'down'; o.pitch = -Math.PI / 2 * (1 - ss(u * 1.5)); o.off = 1; if (u >= 1) { next(); E.kali.rig.land(1.3); sfx.land(.6); mv.flinch(0, .5, 3); } }
+    else { this.seat(dt, o); if (this.pt > 1.5) { const first = !this.friend; this.friend = true; save({ friend: true }); this.go('ride'); this.idle = 0; if (first) { sfx.chime(3); sfx.chime(5); const q = this.perch(); for (let i = 0; i < 34; i++) E.fx.spark(q.x, q.y + .3, q.z, (Math.random() - .5) * 2.4, 1 + Math.random() * 2, (Math.random() - .5) * 2.4, { g: 1.6, life: 1 + Math.random(), size: .028 }); c.say('He lets her stay. Move to walk together, jump to hop down', 5); } } }
     return true;
   }
-  seat(dt, o) { // on top of his head, going wherever it goes
-    const c = this.c, h = c.e.player, q = this.head(), k = 1 - Math.exp(-30 * dt), sp = Math.hypot(h.vel.x, h.vel.z); c.pos.lerp(q, k); if (c.pos.distanceTo(q) > .3) c.pos.copy(q); const spin = h.mv.w > .3 ? h.root.rotation.y : h.yaw; c.yaw += wrap(spin - c.yaw) * (1 - Math.exp(-9 * dt)); o.off = 1; o.seat = 1; o.pose = sp > 3 || h.mv.w > .3 ? 'lie' : this.t % 26 < 13 ? 'sit' : 'lie'; o.wash = o.pose === 'sit' && this.t % 13 > 8 && this.t % 13 < 11 ? 1 : 0; o.pitch = -Math.min(.14, sp * .02);
+  seat(dt, o) { // on his shoulder, going wherever it goes
+    const c = this.c, h = c.e.player, q = this.perch(), k = 1 - Math.exp(-30 * dt), sp = Math.hypot(h.vel.x, h.vel.z); c.pos.lerp(q, k); if (c.pos.distanceTo(q) > .3) c.pos.copy(q); const spin = h.mv.w > .3 ? h.root.rotation.y : h.yaw; c.yaw += wrap(spin - c.yaw) * (1 - Math.exp(-9 * dt)); o.off = 1; o.seat = 1; o.pose = sp > 3 || h.mv.w > .3 ? 'lie' : this.t % 34 < 26 ? 'sit' : 'lie'; o.wash = o.pose === 'sit' && this.t % 13 > 8 && this.t % 13 < 11 ? 1 : 0; o.pitch = -Math.min(.14, sp * .02);
   }
   ride(dt) { // the stick walks him, with her on board
-    const c = this.c, E = c.e, h = E.player, mv = h.mv, w = E.wish(), m = w.length(), run = E.keys.ShiftLeft || E.keys.ShiftRight || Math.hypot(E.stick.x, E.stick.y) > .97; if (m > .12) { this.idle = 0; mv.on = false; const s = run ? 5.6 : 2 + m * 1.6, a = Math.atan2(w.x, w.z); h.yaw = a; h.face = a; const k = 1 - Math.exp(-6 * dt); h.vel.x += (w.x / m * s - h.vel.x) * k; h.vel.z += (w.z / m * s - h.vel.z) * k; } else { h.vel.multiplyScalar(Math.exp(-9 * dt)); if ((this.idle += dt) > 9) { if (!mv.on) { mv.on = true; mv.b = 0; h.face = h.yaw; } } else if (this.idle < 3 && this.t < 5) mv.gaze = this.head(this.g ||= V()).add(V(Math.sin(h.yaw) * .5, .9, Math.cos(h.yaw) * .5)); }
+    const c = this.c, E = c.e, h = E.player, mv = h.mv, w = E.wish(), m = w.length(), run = E.keys.ShiftLeft || E.keys.ShiftRight || Math.hypot(E.stick.x, E.stick.y) > .97; if (m > .12) { this.idle = 0; mv.on = false; const s = run ? 5.6 : 2 + m * 1.6, a = Math.atan2(w.x, w.z); h.yaw = a; h.face = a; const k = 1 - Math.exp(-6 * dt); h.vel.x += (w.x / m * s - h.vel.x) * k; h.vel.z += (w.z / m * s - h.vel.z) * k; } else { h.vel.multiplyScalar(Math.exp(-9 * dt)); if ((this.idle += dt) > 9) { if (!mv.on) { mv.on = true; mv.b = 0; h.face = h.yaw; } } else if (this.idle < 3 && this.t < 5) mv.gaze = (this.g ||= V()).set(h.pos.x + Math.sin(h.yaw + .65) * 1.6, h.pos.y + 1.95, h.pos.z + Math.cos(h.yaw + .65) * 1.6); }
     h.pos.addScaledVector(h.vel, dt); E.world.collide(h.pos, .5); c.vel.copy(h.vel);
   }
   hop() { // down she goes
