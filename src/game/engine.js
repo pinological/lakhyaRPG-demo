@@ -196,7 +196,8 @@ export class Engine {
         if (Math.hypot(h.x - p.x, h.z - p.z) < 1.15 && p.y < 1.6) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * .35); L.splice(i, 1); this.herbWait = 8; sfx.heal(); this.fx.ring({ x: h.x, y: .05, z: h.z }, 2.2, .5, .8); for (let k = 0; k < 18; k++) this.fx.sprite(T.GLOW, p.x + R(-.5, .5), R(.2, 1.8), p.z + R(-.5, .5), { vy: R(.8, 2), s0: .25, s1: .04, life: R(.5, 1), c: [.5, 2.6, 1] }); } else if (h.t > 25) L.splice(i, 1); }
     }
     // only the house under attack nearest to him, and only if it is close enough to do something about
-    this.raids.begin(); if (this.run.on) { let best = null, m = 24; for (const h of this.run.houses) { if (h.state || !(h.alarm > 0)) continue; const d = Math.hypot(h.x - p.x, h.z - p.z); if (d < m) { m = d; best = h; } } if (best) this.raids.put(best); }
+    // every house under attack, however far off: nearest first, three at most, and never two on top of each other
+    this.raids.begin(); if (this.run.on) { const lit = [], dist = (h) => Math.hypot(h.x - p.x, h.z - p.z); for (const h of this.run.houses.filter((h) => !h.state && h.alarm > 0).sort((a, b) => dist(a) - dist(b))) { if (lit.length === 3) break; if (lit.some((o) => Math.hypot(o.x - h.x, o.z - h.z) < 7)) continue; lit.push(h); this.raids.put(h, dist(h)); } }
     this.raids.end();
     S.end();
   }
