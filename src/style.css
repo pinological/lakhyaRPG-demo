@@ -228,3 +228,6 @@ body .cover{gap:14px;font-size:19px}body .cover::before{width:72px;height:72px}b
 /* calm colours: the painted art a shade quieter */
 .go,.go.alt,.go.cat,.go.jak,.title .go,.title .go.alt,.title .go.cat,.title .go.jak,body .cover .go-full{filter:saturate(.7) brightness(.9) drop-shadow(0 2px 4px #0009)}.title .go:hover,.go:hover{filter:saturate(.85) brightness(1) drop-shadow(0 2px 4px #0009)}
 .title h1 img,.loading h1 img.lit{filter:saturate(.78) brightness(.92)}.mapring,.hud .top,.place,.picks button,.picks .magic,.pause,body .go-full.corner{filter:saturate(.75) brightness(.92) drop-shadow(0 2px 4px #0009)}
+/* tablets: the title grows less than the buttons in play, so it still fits without scrolling; the full screen button follows */
+.title>*{zoom:min(var(--s,1),1.16)}body .go-full.corner{zoom:var(--s,1)}
+.sheet>*{zoom:min(var(--s,1),1.1)}@media(max-height:620px){.sheet.menu .col{grid-template-columns:1fr 1fr;width:min(560px,84vw)}.sheet.menu h2{font-size:52px}}
