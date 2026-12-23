@@ -14,12 +14,15 @@ import { env } from './env.js';
 export const grade = { heat: uniform(0), flash: uniform(0) };
 
 export function buildPipeline(renderer, scene, camera, quality) {
-  const pipe = new THREE.RenderPipeline(renderer);
+  const pipe = new THREE.RenderPipeline(renderer), made = [], keep = (n) => { made.push(n); return n; };
+  // three frees only the pipeline's own quad. Every pass and effect holds screen-sized pictures of its own, so each is let go by name,
+  // or a change of level leaves the old one's few hundred megabytes on the graphics card until the browser gives up
+  const free = pipe.dispose.bind(pipe); pipe.dispose = () => { for (const n of made) { n.dispose?.(); n.renderTarget?.dispose(); } made.length = 0; free(); };
   pipe.outputColorTransform = false;
   if (quality === 'lite') { // one pass over the scene, a quarter-size glow, then the grade
-    const flat = pass(scene, camera), col = flat.getTextureNode('output'), gl = bloom(col, .5, .75, .92); gl.setResolutionScale(.25); finish(pipe, col.rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
+    const flat = keep(pass(scene, camera)), col = flat.getTextureNode('output'), gl = keep(bloom(col, .5, .75, .92)); gl.setResolutionScale(.25); finish(pipe, col.rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
   }
-  const pre = pass(scene, camera);
+  const pre = keep(pass(scene, camera));
   pre.transparent = false;
   pre.setMRT(mrt({ output: packNormalToOctahedral(normalView), metalrough: vec2(metalness, roughness), velocity: vec3(velocity, velocityViewZ) }));
   const nTex = pre.getTexture('output'); nTex.format = THREE.RGFormat; nTex.minFilter = nTex.magFilter = THREE.NearestFilter;
@@ -28,29 +31,29 @@ export function buildPipeline(renderer, scene, camera, quality) {
   pre.getTexture('velocity').format = THREE.RGBAFormat;
   const decode = (v) => unpackOctahedralToNormal(v.rg), normal = sample((uv) => decode(rawNormal.sample(uv)));
 
-  const beauty = pass(scene, camera), color = beauty.getTextureNode('output');
+  const beauty = keep(pass(scene, camera)), color = beauty.getTextureNode('output');
   const gi = quality !== 'fast', refl = quality === 'ultra';
   let ctx = null; const nodes = {};
   if (gi) {
-    const history = rtt(reprojectedBeauty(beauty, pre));
+    const history = keep(rtt(keep(reprojectedBeauty(beauty, pre))));
     if (refl) {
-      const s = ssr(history, depth, normal, { camera, stochastic: true, roughnessNode: mr.g });
+      const s = keep(ssr(history, depth, normal, { camera, stochastic: true, roughnessNode: mr.g }));
       s.maxDistance.value = 14; s.thickness.value = .35; s.quality.value = .3; s.resolutionScale = .5; s.maxLuminance.value = 6;
       const hit = s.getHitDistanceNode();
-      const tr = temporalReproject(s, depth, rawNormal, vel, camera, { mode: 'specular', accumulate: false, normalDecode: decode, hitDistance: hit });
-      const dn = recurrentDenoise(tr, camera, { depth, normal, raw: s, hitDistance: hit, metalRoughness: mr, mode: 'specular', accumulate: true });
+      const tr = keep(temporalReproject(s, depth, rawNormal, vel, camera, { mode: 'specular', accumulate: false, normalDecode: decode, hitDistance: hit }));
+      const dn = keep(recurrentDenoise(tr, camera, { depth, normal, raw: s, hitDistance: hit, metalRoughness: mr, mode: 'specular', accumulate: true }));
       tr.setHistoryTexture(dn); nodes.ssr = s;
       ctx = builtinIndirectSpecularContext(dn.getTextureNode().sample(screenUV));
     }
-    const g = ssgi(history, depth, normal, camera);
+    const g = keep(ssgi(history, depth, normal, camera));
     g.sliceCount.value = 1; g.stepCount.value = 10; g.radius.value = 9; g.giIntensity.value = 5; g.aoIntensity.value = 1.15; g.thickness.value = .8; g.resolutionScale = .5; nodes.gi = g;
-    const d = temporalDenoise(vec4(g.getGINode().rgb, g.getAONode().r), { depth, normal, camera, velocity: vel, alpha: true });
+    const d = keep(temporalDenoise(vec4(g.getGINode().rgb, g.getAONode().r), { depth, normal, camera, velocity: vel, alpha: true }));
     const c = d.getTextureNode ? d.getTextureNode().sample(screenUV) : d;
     ctx = builtinIndirectDiffuseContext(vec4(c.rgb.mul(Math.PI), c.a.oneMinus()), ctx);
     beauty.contextNode = ctx;
   }
-  const aa = traa(color, depth, vel, camera);
-  const glow = bloom(aa, .42, .75, .92);
+  const aa = keep(traa(color, depth, vel, camera));
+  const glow = keep(bloom(aa, .42, .75, .92));
   finish(pipe, aa.rgb.add(glow.rgb)); pipe.nodes = nodes; pipe.depthNode = depth;
   return pipe;
 }

@@ -32,6 +32,12 @@ export class AsJakari {
       if (big) { const cx = p.x + Math.sin(a) * 1.5, cz = p.z + Math.cos(a) * 1.5; this.hit(cx, .9, cz, 2 * E.mods.area, 2.6); from(cx, cz).drum(.8); E.fx.sprite(T.MAGIC, cx, 1, cz, { s0: 1.2, s1: 4, life: .4, vr: 4, c: GREEN }); E.spirits.jak.motes(cx, .8, cz, 12, 4); E.shake(.35); E.stop(.05); }
       const k = big ? 7 : 3; for (let j = 0; j < k; j++) this.leaf(x, 1.15, z, a + (j - (k - 1) / 2) * (big ? .2 : near ? .16 : .07), foe); sfx.leaf(); });
   }
+  // held, then let go: the drum brought down with everything, a ring of sound and a fan of leaves
+  heavy(k) {
+    const E = this.e, p = E.player.pos, a0 = this.aim(9), foe = E.foe, id = E.pid = (E.pid || 0) + 1; E.faceT = .5; E.lock = .45; this.anim('Swing', .26, 1.5); sfx.swing(.6);
+    E.fx.after(.26, () => { if (E.hp <= 0 || !this.on || id !== E.pid) return; const a = this.now(a0, foe), x = p.x + Math.sin(a) * 1.4, z = p.z + Math.cos(a) * 1.4, j = E.spirits.jak;
+      this.hit(x, .9, z, (2.2 + k * 1.6) * E.mods.area, 3 + k * 4); j.beat({ x: p.x, z: p.z }, 1); const n = 5 + Math.round(k * 6); for (let i = 0; i < n; i++) this.leaf(p.x, 1.15, p.z, a + (i - (n - 1) / 2) * .17, foe); for (let i = 0; i < 6; i++) { const q = i / 6 * 6.283; j.burst(x + Math.cos(q) * 1.8, z + Math.sin(q) * 1.8, 2, .9 + k * .3); } from(x, z).drum(1); E.stop(.08); E.shake(.4 + k * .35); });
+  }
   leaf(x, y, z, a, foe) { if (this.leaves.length < 30) this.leaves.push({ foe, x, y, z, vx: Math.sin(a) * 19, vz: Math.cos(a) * 19, t: 0, leaf: Math.random() + .01 }); }
   slam() { // the thorn road
     const E = this.e, p = E.player.pos, a0 = this.aim(), foe = E.foe; E.lock = .55; this.anim('Swing', .28, 1.6); from(p.x, p.z).vine(1); E.shake(.4); const x0 = p.x, z0 = p.z;

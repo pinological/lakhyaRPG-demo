@@ -11,10 +11,11 @@ import { Film } from './Story.jsx';
 
 
 function Skill({ id, k, name, eng, icon }) {
-  const cd = useGame((s) => s.cd[id]), energy = useGame((s) => s.energy), ult = id === 'ult', off = cd > 0.01 && id !== 'fire', ready = !off && (!ult || energy >= 100);
+  const cd = useGame((s) => s.cd[id]), chg = useGame((s) => (id === 'fire' ? s.chg : 0)), energy = useGame((s) => s.energy), ult = id === 'ult', off = cd > 0.01 && id !== 'fire', ready = !off && (!ult || energy >= 100);
   return (
     <button className={`sk ${id} ${ready ? 'ready' : ''}`} aria-label={`${name}, key ${k}`} onPointerDown={(e) => { e.stopPropagation(); initAudio(); if (id === 'fire') { eng.current.fireHeld = 1; eng.current.buf = .3; } else eng.current.skill(id); }} onPointerUp={() => { eng.current.fireHeld = 0; }} onPointerLeave={() => { if (eng.current) eng.current.fireHeld = 0; }}>
       {ult && <i className="charge" style={{ '--p': energy / 100 }} />}
+      {chg > 0 && <i className={`charge hold ${chg >= 1 ? 'full' : ''}`} style={{ '--p': chg }} />}
       <Icon id={icon || id} />
       {off && <><i className="cool" style={{ '--p': cd / CD[id] }} /><b>{cd.toFixed(cd < 1 ? 1 : 0)}</b></>}
       <kbd>{k}</kbd><span>{name}</span>
@@ -56,7 +57,7 @@ export default function App() {
         {showFps && <small className="fps">{s.fps} fps</small>}
         {s.banner && (s.banner === 'ultimate' ? <div className="ultname"><h2>Agni Tandava</h2><p>Dance of the burning sky</p></div> : <div className="note">{s.banner}</div>)}
         {s.help && cat && <dl className="help"><dt>W A S D</dt><dd>Walk and trot</dd><dt>Shift</dt><dd>Run</dd><dt>Space</dt><dd>Jump. Hold it at a wall to climb</dd><dt>Click</dt><dd>Swat</dd><dt>Q</dt><dd>Sit, then lie down</dd><dt>E</dt><dd>Meow</dd><dt>H</dt><dd>Hide this</dd></dl>}
-        {s.help && !r && !cat && <dl className="help"><dt>W A S D</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>Space</dt><dd>Jump. Again in the air for the bubble, hold to float</dd><dt>Click</dt><dd>Punch, hold for the combo. In the air: dive</dd><dt>C</dt><dd>Dodge, or right click</dd><dt>H</dt><dd>Hide this</dd></dl>}
+        {s.help && !r && !cat && <dl className="help"><dt>W A S D</dt><dd>Move</dd><dt>Shift</dt><dd>Sprint</dd><dt>Space</dt><dd>Jump. Again in the air for the bubble, hold to float</dd><dt>Click</dt><dd>Punch, again for the combo. Hold and let go for a great blow. In the air: dive</dd><dt>C</dt><dd>Dodge, or right click</dd><dt>H</dt><dd>Hide this</dd></dl>}
         <Stick eng={eng} />
         {cat ? <div className="skills"><Paw id="rest" eng={eng} name={cat.rest ? 'Rest more' : 'Rest'} /><Paw id="meow" eng={eng} /><Paw id="swat" eng={eng} /><Paw id="jump" eng={eng} /></div> : <div className="skills"><button className="sk hop ready" aria-label="Jump" onPointerDown={(e) => { e.stopPropagation(); initAudio(); eng.current.jumpHeld = 1; eng.current.jump(); }} onPointerUp={() => { eng.current.jumpHeld = 0; }} onPointerCancel={() => { eng.current.jumpHeld = 0; }} onPointerLeave={() => { if (eng.current) eng.current.jumpHeld = 0; }}><Icon id="hop" /><kbd>Space</kbd><span>Jump, again for bubble</span></button><Skill id="dodge" k="C" name="Dodge" eng={eng} /><Skill id="slam" k="Q" icon={r?.as && 'thorn'} name={r?.as ? 'Thorn Road' : 'Earth Splitter'} eng={eng} /><Skill id="dash" k="E" icon={r?.as && 'binds'} name={r?.as ? 'Binding Vines' : 'Comet Fist'} eng={eng} /><Skill id="ult" k="R" icon={r?.as && 'wardrum'} name={r?.as ? 'War Drum' : 'Agni Tandava'} eng={eng} /><Skill id="fire" k="F" icon={r?.as && 'leaves'} name={r?.as ? 'Leaf Blades' : 'Fire Fists'} eng={eng} /></div>}
       </div>}
