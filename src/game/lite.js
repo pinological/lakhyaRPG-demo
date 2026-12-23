@@ -35,9 +35,9 @@ export class Blobs {
   end() { this.g.instanceCount = this.n; this.a.needsUpdate = true; }
 }
 // A phone cannot see the difference between a 2048 and a 1024 texture on its screen, but it pays four times the memory for it.
-const SMALL = [[/_sky$/, 2048], [/^(lakhya_(albedo|normal)|(khyah|kichkandi|jakari|kali)_albedo|\w+_diff)$/, 1024], [/^(khyah|kichkandi|jakari|kali)_(emissive|orm)$/, 256], [/./, 512]];
+const SMALL = [[/_sky$/, 2048], [/^(lakhya_(albedo|normal)|(khyah|kichkandi|masan|banjhankrini|jakari|kali)_albedo|\w+_diff)$/, 1024], [/^(khyah|kichkandi|masan|banjhankrini|jakari|kali)_(emissive|orm)$/, 256], [/./, 512]];
 export async function loadTex(tl, n) {
   const url = `/tex/${n}.jpg`; if (!(mobile || handheld) || typeof createImageBitmap === 'undefined') return tl.loadAsync(url);
-  try { const b = await (await fetch(url)).blob(), full = await createImageBitmap(b, { imageOrientation: /^(lakhya|khyah|kichkandi|jakari|kali)_/.test(n) ? 'from-image' : 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), most = SMALL.find(([r]) => r.test(n))[1], k = Math.min(1, most / full.width); let im = full; if (k < 1) { im = await createImageBitmap(full, { resizeWidth: Math.round(full.width * k), resizeHeight: Math.round(full.height * k), resizeQuality: 'high' }); full.close(); }
+  try { const b = await (await fetch(url)).blob(), full = await createImageBitmap(b, { imageOrientation: /^(lakhya|khyah|kichkandi|masan|banjhankrini|jakari|kali)_/.test(n) ? 'from-image' : 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), most = SMALL.find(([r]) => r.test(n))[1], k = Math.min(1, most / full.width); let im = full; if (k < 1) { im = await createImageBitmap(full, { resizeWidth: Math.round(full.width * k), resizeHeight: Math.round(full.height * k), resizeQuality: 'high' }); full.close(); }
     const t = new THREE.Texture(im); t.flipY = false; t.needsUpdate = true; return t; } catch { return tl.loadAsync(url); }
 }
