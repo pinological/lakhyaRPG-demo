@@ -5,6 +5,7 @@ import { T } from './fx.js';
 import { env, h2, mobile, lampAt } from './env.js';
 import { noiseTex } from './lite.js';
 import { TREES, DURBAR } from './env.js';
+import { areaAt, LAMPS } from './areas.js';
 import { Field, skyAt, bounceAt, squareMirror, goldMirror, probeK, paintAt } from './light.js';
 import { Cull } from './cull.js';
 import { landmarks } from './landmarks.js';
@@ -96,7 +97,7 @@ export class World {
     for (let i = 0, k = 0; i < 400 && k < 30; i++) { const a = this.props[Math.floor(r() * 24)], t = r() * 6.28, d = Math.max(a.hx, a.hz) + .8 + r() * 1.2, x = a.x + Math.cos(t) * d, z = a.z + Math.sin(t) * d; if (Math.abs(x) < 21 && Math.abs(z) < 21 && ok(x, z)) { this.add(r() < .68 ? 'pot' : 'urn', x, z, r() * 6); k++; } }
     const row = (sx, sz, ry) => { let u = -27; for (let i = 0; u < 27; i++) { const n = 'house' + Math.floor(r() * 4), w = this.A.man[n].w + .06, t = u + w / 2; if (sz === -1 && Math.abs(t - LANE) < 1) { u += w; continue; } this.add(n, sx * 26.6 + (sz ? t : 0), sz * 26.6 + (sx ? t : 0), ry); u += w; } };
     row(0, -1, 0); row(0, 1, P); row(-1, 0, P / 2); row(1, 0, -P / 2); this._street(r);
-    this.lanterns.forEach((l, i) => { if (mobile) { const v = env.lamps.array[i].set(l.x, l.z, 11, 0); l.light = { set intensity(k) { v.z = k; } }; return; } l.light = new THREE.PointLight(0xff9442, 11, 12, 1.7); l.light.position.set(l.x, 1.85, l.z); this.scene.add(l.light); });
+    this.lanterns.forEach((l, i) => { if (mobile) { const v = env.lamps.array[i].set(l.x, l.z, 11, 0); l.light = { set intensity(k) { v.z = k; }, at: (x, z) => { v.x = x; v.y = z; } }; return; } l.light = new THREE.PointLight(0xff9442, 11, 12, 1.7); l.light.position.set(l.x, 1.85, l.z); l.light.at = ((q) => (x, z) => q.position.set(x, 1.85, z))(l.light); this.scene.add(l.light); });
   }
   _street(r) { // the next street, seen once a house comes down; instanced, so it costs a few dozen draws
     const P = Math.PI, at = {}, o = new THREE.Object3D();
@@ -143,7 +144,13 @@ export class World {
     for (const p of this.blocks) { if (p.state) continue; const a = x - p.x, b = z - p.z; if (p.box) { if (Math.abs(a) < p.hx && Math.abs(b) < p.hz) each(p.h, p, true); continue; } const g = H[p.name], k = p.sc || 1; if (Math.abs(a) > g.r * k || Math.abs(b) > g.r * k) continue; const u = a * p.c - b * p.n, v = a * p.n + b * p.c, i = Math.round((u / k - g.x0) / g.C), j = Math.round((v / k - g.z0) / g.C); if (i < 0 || j < 0 || i >= g.W || j >= g.D) continue; const h = g.h[j * g.W + i] * k; if (h > .02) each(h, p, Math.abs(u) < p.hx && Math.abs(v) < p.hz); }
   }
   reset(all) { this.props.forEach((p) => p.state && (all || !this.hold || !p.house) && this.restore(p)); }
+  // the lantern lights go with him into the other courts, so they are lit as warmly as the square and cost nothing extra
+  relight(pl) {
+    const a = areaAt(pl.x, pl.z); if (a !== (this.litAt || 0)) { this.litAt = a; this.lanterns.forEach((l, i) => { const [x, z] = a ? LAMPS[a][i] : [l.x, l.z]; l.light.at(x, z); }); }
+    if (a) for (const l of this.lanterns) l.light.intensity = env.day.value ? 0 : 13 + Math.sin(this.fx.time * 11 + l.x);
+  }
   update(dt, pl) {
-    this.dirty = Math.max(0, this.dirty - dt); for (const p of this.props) { this.rest(p, !p.state && !(p.s.jolt > 0) && p.s.fade <= .01 && p.g.scale.x === 1); if (p.s.jolt > 0) p.s.jolt = Math.max(0, p.s.jolt - dt * .09); if (!p.state) { if (p.light) p.light.intensity = env.day.value ? 0 : 11 + Math.sin(this.fx.time * 11 + p.x) * 1.5 + Math.sin(this.fx.time * 23 + p.z); continue; } p.t += dt; p.s.frame = Math.min(this.maxFrame, p.t * 15); p.s.sink = (p.house ? THREE.MathUtils.smoothstep(p.t, 2, 4) * .7 : 0) + (this.hold && p.house ? 0 : Math.max(0, p.t - 22) * .45); if (p.t > 26 && !(this.hold && p.house) && Math.hypot(pl.x - p.x, pl.z - p.z) > Math.max(p.hx, p.hz) + 2) this.restore(p); }
+    this.relight(pl);
+    this.dirty = Math.max(0, this.dirty - dt); for (const p of this.props) { this.rest(p, !p.state && !(p.s.jolt > 0) && p.s.fade <= .01 && p.g.scale.x === 1); if (p.s.jolt > 0) p.s.jolt = Math.max(0, p.s.jolt - dt * .09); if (!p.state) { if (p.light && !this.litAt) p.light.intensity = env.day.value ? 0 : 11 + Math.sin(this.fx.time * 11 + p.x) * 1.5 + Math.sin(this.fx.time * 23 + p.z); continue; } p.t += dt; p.s.frame = Math.min(this.maxFrame, p.t * 15); p.s.sink = (p.house ? THREE.MathUtils.smoothstep(p.t, 2, 4) * .7 : 0) + (this.hold && p.house ? 0 : Math.max(0, p.t - 22) * .45); if (p.t > 26 && !(this.hold && p.house) && Math.hypot(pl.x - p.x, pl.z - p.z) > Math.max(p.hx, p.hz) + 2) this.restore(p); }
   }
 }
