@@ -28,5 +28,5 @@ export function MiniMap({ eng }) {
       { const a = (cat ? g.cat : g.player).yaw - yaw + Math.PI; c.save(); const v = c.createRadialGradient(0, 0, 4, 0, 0, 80); v.addColorStop(0, '#ffe9b855'); v.addColorStop(1, '#ffe9b800'); c.fillStyle = v; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 80, -Math.PI / 2 - .5, -Math.PI / 2 + .5); c.fill(); c.rotate(-a); c.fillStyle = cat ? '#b98cff' : '#ff7a2c'; c.strokeStyle = '#fff6e4'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -15); c.lineTo(11, 11); c.lineTo(0, 5); c.lineTo(-11, 11); c.closePath(); c.fill(); c.stroke(); c.restore(); }
       c.restore(); c.save(); c.translate(M, M); c.strokeStyle = '#1c1214'; c.lineWidth = 9; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.strokeStyle = '#d9a441'; c.lineWidth = 4; c.beginPath(); c.arc(0, 0, R, 0, 7); c.stroke(); c.rotate(yaw); c.fillStyle = '#d9a441'; c.beginPath(); c.moveTo(0, -R - 8); c.lineTo(9, -R + 8); c.lineTo(-9, -R + 8); c.fill(); c.restore();
     }, 50); return () => clearInterval(t); }, []);
-  return <canvas ref={ref} className="map" width={S} height={S} aria-label="Map" />;
+  return <><canvas ref={ref} className="map" width={S} height={S} aria-label="Map" /><i className="mapring" /></>;
 }
