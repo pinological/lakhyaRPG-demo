@@ -5,6 +5,7 @@ import { makeSky, MOON } from './sky.js';
 import { buildPipeline, grade } from './pipeline.js';
 import { Orb } from './orb.js';
 import { Signs } from './signs.js';
+import { download } from './download.js';
 import { Fx, T, fireballMaterial } from './fx.js';
 import { World } from './world.js';
 import { Player } from './player.js';
@@ -38,8 +39,9 @@ export class Engine {
     const r = this.renderer = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: !wantGPU }); await r.init(); if (this.dead) return; const lost = r.onDeviceLost; r.onDeviceLost = (i) => { if (this.dead) return; lost?.call(r, i); this.lost(); }; this.webgpu = !!r.backend.isWebGPUBackend; if (!mobile) { const q = saved().set.q; set({ quality: !this.webgpu ? 'fast' : q || 'fast' }); } // Auto takes Medium: High and Ultra drop frames in a fight on an ordinary card set({ gpu: this.webgpu || (mobile && !!navigator.gpu) });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.25; this.host.appendChild(r.domElement);
     const scene = this.scene = new THREE.Scene(), cam = this.camera = new THREE.PerspectiveCamera(52, 1, .1, 320); this.resize();
+    await download((k, stage) => set({ progress: Math.max(get().progress, k * .6), stage })); if (this.dead) return; set({ stage: 'Unpacking' });
     const tl = new THREE.TextureLoader(), names = []; for (const n of ['ground', 'brick', 'roof', 'wood', 'stone', 'plaster']) for (const k of ['diff', 'nor', 'arm']) names.push(`${n}_${k}`); for (const k of ['albedo', 'orm', 'normal', 'emissive', 'sss']) names.push('lakhya_' + k); for (const n of ['khyah', 'kichkandi', 'masan', 'banjhankrini', 'jakari', 'kali']) for (const k of ['albedo', 'orm', 'normal', 'emissive']) names.push(`${n}_${k}`); for (const k of ['diff', 'nor', 'arm']) names.push('bark_' + k); names.push('night_sky', 'day_sky');
-    let done = 0; const total = names.length + 15, tick = (p) => p.then((x) => { set({ progress: ++done / total * .8 }); return x; }), tex = {};
+    let done = 0; const total = names.length + 15, tick = (p) => p.then((x) => { set({ progress: Math.max(get().progress, .6 + ++done / total * .2) }); return x; }), tex = {};
     const gl = new GLTFLoader(), [lakhya, khyah, kichkandi, masan, banjhankrini, jakari, kali, props, man, bin, atlas, tree, leaves, marks, ground] = await Promise.all([tick(gl.loadAsync('/models/lakhya.glb')), tick(gl.loadAsync('/models/khyah.glb')), tick(gl.loadAsync('/models/kichkandi.glb')), tick(gl.loadAsync('/models/masan.glb')), tick(gl.loadAsync('/models/banjhankrini.glb')), tick(gl.loadAsync('/models/jakari.glb')), tick(gl.loadAsync('/models/kali.glb')), tick(gl.loadAsync('/models/props.glb')), tick(fetch('/models/shatter.json').then((x) => x.json())), tick(fetch('/models/shatter.bin').then((x) => x.arrayBuffer())), tick(tl.loadAsync('/tex/fire_atlas.png')), tick(gl.loadAsync('/models/tree.glb')), tick(tl.loadAsync('/tex/leaves.webp')), tick(loadLandmarks(gl)), tick(tl.loadAsync('/tex/ground.webp').then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = handheld ? 4 : 8; return t; })),
       ...names.map((n) => tick(loadTex(tl, n)).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = handheld ? 4 : 8; if (/diff|albedo|emissive/.test(n)) t.colorSpace = THREE.SRGBColorSpace; if (/^(lakhya|khyah|kichkandi|masan|banjhankrini|jakari|kali)_/.test(n) || t.image instanceof ImageBitmap) t.flipY = false; tex[n] = t; }))]);
     if (this.dead) return; set({ stage: 'Lighting the lanterns', progress: .84 }); performance.mark('lakhey:loaded'); const probes = loadProbes().catch((e) => console.warn('reflections missing', e));

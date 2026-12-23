@@ -1,0 +1,24 @@
+// Every model, picture and sound is fetched and checked before the game starts, so a weak line never leaves a night with no enemies in it.
+// A file that fails or stalls is tried again, for as long as it takes. The files are kept on the device (public/sw.js hands them out),
+// so the next visit only fetches what has changed. The list is written at build time (vite.config.js).
+const BOX = 'lakhey-assets', STALL = 25000, wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function get(url, size, heard) {
+  const c = new AbortController(); let t = setTimeout(() => c.abort(), STALL);
+  try {
+    const r = await fetch(url, { cache: 'no-cache', signal: c.signal }); if (!r.ok || /text\/html/.test(r.headers.get('content-type') || '')) throw new Error(`${r.status} ${url}`);
+    const parts = [], rd = r.body.getReader(); let n = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; clearTimeout(t); t = setTimeout(() => c.abort(), STALL); parts.push(value); n += value.length; heard(Math.min(n, size)); }
+    if (n < size && !r.headers.get('content-encoding')) throw new Error(`cut short ${url}`); return new Blob(parts, { type: r.headers.get('content-type') || '' });
+  } finally { clearTimeout(t); }
+}
+export async function download(show) {
+  if (import.meta.env.DEV) return;
+  let list; for (let n = 0; !list; n++) { try { list = await (await fetch('/assets.json', { cache: 'no-cache' })).json(); } catch { show(0, 'Waiting for the connection'); await wait(Math.min(8000, 1000 + n * 1000)); } }
+  let box = null; try { if (navigator.serviceWorker && window.caches) { await navigator.serviceWorker.register('/sw.js'); box = await caches.open(BOX); if (!navigator.serviceWorker.controller) await Promise.race([new Promise((ok) => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })), wait(4000)]); navigator.storage?.persist?.(); } } catch (e) { console.warn('files will not be kept', e); }
+  const total = list.reduce((a, f) => a + f[1], 0), have = new Map(), left = []; let trouble = 0;
+  const tell = () => { let n = 0; for (const v of have.values()) n += v; show(n / total, trouble ? 'Weak connection, trying again' : `Downloading ${(n / 1048576).toFixed(0)} of ${(total / 1048576).toFixed(0)} MB`); };
+  for (const f of list) { const [url, size, mark] = f, old = await box?.match(url); if (old && old.headers.get('x-mark') === mark) have.set(url, size); else left.push(f); }
+  tell();
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let f; (f = left.shift());) { const [url, size, mark] = f; for (let n = 0; ; n++) { try { const b = await get(url, size, (k) => { have.set(url, k); tell(); }); try { await box?.put(url, new Response(b, { headers: { 'content-type': b.type, 'content-length': String(b.size), 'x-mark': mark } })); } catch {} have.set(url, size); if (n) trouble--; tell(); break; } catch (e) { console.warn(e); if (!n) trouble++; have.set(url, 0); tell(); await wait(Math.min(10000, 800 * (n + 1))); } } }
+  }));
+}
