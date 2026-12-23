@@ -190,14 +190,43 @@ body .cover>svg{display:none}body .cover::before{content:'';width:112px;height:1
 .go.cat,.go.cat:hover,.go.jak,.go.jak:hover{background:none}body .go-full.corner{box-shadow:none;height:auto;padding:13px 34px}
 /* while the game loads the logo is its own progress bar: grey underneath, and lit from the left as far as the loading has got */
 .loading h1.fill img:first-child{filter:grayscale(.92) brightness(.72)}.loading h1.fill img.lit{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(-10% calc((1 - var(--p,0)) * 100%) -10% -10%);transition:clip-path .5s linear}
-/* light shafts turning both ways behind the logo, and its glow, both baked (tools/icons/ui3.py): only turned and faded here */
-.title h1::before,.loading h1::before,h1 .rays{content:'';position:absolute;z-index:-2;left:50%;top:44%;width:128%;aspect-ratio:1;translate:-50% -50%;background:url(/ui/title-rays.webp) center/100% 100% no-repeat;pointer-events:none;will-change:rotate,opacity;animation:shafts 48s linear infinite,flicker 5s ease-in-out infinite}
-h1 .rays{width:112%;animation:shafts 34s linear infinite reverse,flicker 3.7s ease-in-out -1.5s infinite}
-.title h1::after,.loading h1::after{content:'';position:absolute;z-index:-1;inset:-21.2% -11.8%;background:url(/ui/title-glow.webp) center/100% 100% no-repeat;pointer-events:none;will-change:opacity;animation:glow 2.8s ease-in-out infinite}
-@keyframes shafts{to{rotate:360deg}}@keyframes flicker{0%,100%{opacity:.34}50%{opacity:.7}}@keyframes glow{0%,100%{opacity:.62}50%{opacity:1}}
+/* one faint set of light shafts behind the title logo and a soft glow, both baked (tools/icons/ui3.py): only turned and faded here */
+.title h1::before{content:'';position:absolute;z-index:-2;left:50%;top:44%;width:120%;aspect-ratio:1;translate:-50% -50%;background:url(/ui/title-rays.webp) center/100% 100% no-repeat;pointer-events:none;will-change:rotate,opacity;animation:shafts 60s linear infinite,flicker 6s ease-in-out infinite}
+.title h1::after,.loading h1::after{content:'';position:absolute;z-index:-1;inset:-21.2% -11.8%;background:url(/ui/title-glow.webp) center/100% 100% no-repeat;pointer-events:none;animation:glow 4s ease-in-out infinite}
+@keyframes shafts{to{rotate:360deg}}@keyframes flicker{0%,100%{opacity:.18}50%{opacity:.34}}@keyframes glow{0%,100%{opacity:.3}50%{opacity:.55}}
 .title nav.main,.title .soon{position:relative;z-index:1}
 /* loading words are sized from the screen itself, so they take the same share of a small phone as of a big one.
    --u is one hundredth of the shorter side, which stays right when an iPhone page is turned */
 .tale{--u:clamp(2.9px,1vmin,7.6px);width:min(calc(var(--u)*96),calc(100vw - 24px));bottom:max(calc(var(--u)*3),10px);padding:calc(var(--u)*1.9) calc(var(--u)*2.6) calc(var(--u)*1.7);border-radius:calc(var(--u)*2.4)}
 .tale p{font-size:max(12px,calc(var(--u)*3.4))!important;line-height:1.3;margin:0}.tale .load{height:calc(var(--u)*1.2);margin-top:calc(var(--u)*1.5)}.tale .stage{font-size:max(9px,calc(var(--u)*2));margin-top:calc(var(--u)*.9)}.tale .stage .mini{width:calc(var(--u)*3.2);height:calc(var(--u)*3.2)}
 .film .music{--u:clamp(2.9px,1vmin,7.6px);font-size:max(10px,calc(var(--u)*2.1));min-height:calc(var(--u)*6.4);padding:calc(var(--u)*.8) calc(var(--u)*2.2) calc(var(--u)*.8) calc(var(--u)*1.7);gap:calc(var(--u)*1.1)}.film .music svg{width:calc(var(--u)*2.8);height:calc(var(--u)*2.8)}
+/* balance: a smaller title over a column its own width, one button that glows, quiet tiles for the rest */
+.title{--col:min(312px,74vw);align-items:safe center;padding:12px 0 12px 7vw}
+.title h1{margin:0 auto;width:fit-content}.title>div{width:var(--col)}.title h1 img{height:auto;width:min(var(--col),44vh)}
+.title nav.main,.title nav.main:has(.go small){width:var(--col);margin-top:14px;grid-template-columns:1fr;gap:8px}
+.title .go,.title .go.alt,.title .go.cat,.title .go.jak{filter:drop-shadow(0 3px 6px #000a);font-size:16px;padding:10px 34px;border-image-width:9px 30px}
+.title nav.main>.go:first-child{font-size:18px;padding:13px 34px;border-image-width:11px 36px}
+.title .go:hover{filter:brightness(1.12) drop-shadow(0 0 10px #ffb347aa)}
+.title .main .small{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
+.title .small button,.title .small button:hover,.title .small button:active{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:8px 1px 6px;border:1px solid #c98f5466;border-radius:12px;border-image:none;background:#1b0d12c4;font-size:10.5px;font-weight:600;line-height:1.15;text-shadow:none;filter:none;position:relative}
+.title .small button:hover{border-color:#ffc266;background:#2c1420e6}.title .small .mini{width:26px;height:26px;margin:0}.title .small b{position:absolute;top:3px;right:6px;margin:0;font-size:10px;color:#ffcf6b}
+.title .soon{font-size:12px;text-align:center;opacity:.85}
+@media(max-height:480px){.title{--col:min(340px,48vw);padding:6px 0 6px 5vw}.title h1 img{width:auto;height:27vh}.title nav.main,.title nav.main:has(.go small){width:var(--col);margin-top:6px;grid-template-columns:1fr 1fr;gap:6px}.title nav.main>.go:first-child{grid-column:1/-1;font-size:16px;padding:8px 30px;border-image-width:9px 30px}.title .go.cat,.title .go.jak,.title .go.alt{font-size:13px;padding:7px 18px;border-image-width:7px 22px}.title .main .small{margin-top:0}.title .small button{padding:5px 1px 4px;font-size:9.5px;gap:1px}.title .small .mini{width:21px;height:21px}.title .soon{display:none}}
+/* full screen: a small round button, the twin of pause */
+body .go-full.corner,body .go-full.corner:hover{width:46px;height:46px;padding:0;border:0;border-radius:50%;border-image:none;background:url(/ui/ui-full.webp) center/contain no-repeat;box-shadow:none;top:14px;right:calc(70px + env(safe-area-inset-right));filter:drop-shadow(0 3px 6px #000a)}body .go-full.corner>*{display:none}body:not(:has(.hud)) .go-full.corner{right:calc(14px + env(safe-area-inset-right))}
+.pause,.pause:hover{width:46px;height:46px;filter:drop-shadow(0 3px 6px #000a)}
+body .cover{gap:14px;font-size:19px}body .cover::before{width:72px;height:72px}body .cover .go-full{font-size:15px;padding:12px 30px;border-image-width:9px 30px;filter:drop-shadow(0 3px 8px #000a)}
+/* loading: the logo and two quiet lines, all on the centre line, over the film */
+.loading h1.fill{--u:clamp(2.9px,1vmin,7.6px);left:0;right:0;top:auto;bottom:calc(var(--u)*13);margin:0 auto;width:fit-content}.loading h1.fill img{height:auto;width:min(calc(var(--u)*44),46vw)}.loading h1.fill img.lit{width:100%;height:100%}
+.loading:has(h1.fill) .tale{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;bottom:calc(var(--u)*3);text-shadow:0 2px 6px #000,0 0 12px #000}.loading:has(h1.fill) .tale .load{display:none}.loading:has(h1.fill) .tale .stage{justify-content:center;gap:12px;opacity:.85}
+.loading .film .music{left:auto;right:max(14px,env(safe-area-inset-right));top:14px}
+/* in play: the map, the houses and the level in one narrow column */
+.map{left:25px;top:36px;width:108px;height:108px}.mapring{left:14px;top:6px;width:130px;height:149px;filter:drop-shadow(0 3px 6px #000a)}
+.stand{left:14px;top:160px;width:130px;box-sizing:border-box;text-align:center}.lvl{left:14px;top:226px;width:130px}.pow{left:14px;top:250px}
+.hud .top{filter:drop-shadow(0 3px 6px #000a);padding:5px 24px 4px}.top strong{font-size:30px}.goal{top:58px;font-size:12px;padding:3px 10px}.day .help{left:172px}
+@media(max-width:760px),(max-height:480px){.map{left:18px;top:27px;width:76px;height:76px}.mapring{left:10px;top:6px;width:92px;height:105px}.stand{left:10px;top:114px;width:92px;max-width:none;font-size:10px;padding:3px 4px}.stand strong{font-size:16px}.stand small{font-size:9px}.stand .mini{display:none}.lvl{left:10px;top:165px;width:92px}.pow{left:112px;top:12px}.hud .top{border-image-width:9px 19px;padding:2px 20px 1px}.top strong{font-size:24px}.goal{top:46px;font-size:11px}.pause,.pause:hover,body .go-full.corner,body .go-full.corner:hover{width:40px;height:40px;top:10px}body .go-full.corner,body .go-full.corner:hover{right:calc(62px + env(safe-area-inset-right))}}
+@media(prefers-reduced-motion:reduce){.title h1::before,.title h1::after,.loading h1::after{animation:none}}
+.loading h1.fill{position:absolute}.title .go.cat,.title .go.jak{white-space:nowrap}
+.stand{font-size:12px;line-height:1.3;white-space:nowrap}.stand strong{font-size:21px}.stand small{font-size:10.5px}.stand .mini{width:20px;height:20px;margin:0 3px 0 0}.lvl{top:238px}.pow{top:262px}
+@media(max-width:760px),(max-height:480px){.stand{font-size:10px}.stand strong{font-size:15px}.stand small{font-size:9px}.lvl{top:170px}.pow{top:12px}}
+@media(max-height:480px){.title .go.cat .mini,.title .go.jak .mini{display:none}}

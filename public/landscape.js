@@ -43,7 +43,7 @@
     html.requestFullscreen({ navigationUI: 'hide' }).then(sideways, function () { refused = true; if (upright()) turn(); draw(); });
   }
   var icon = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
-  function button(cls, words) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = icon + '<span></span>'; b.lastChild.textContent = words; b.addEventListener('click', function () { b.blur(); fill(); }); return b; }
+  function button(cls, words) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.setAttribute('aria-label', words); b.innerHTML = icon + '<span></span>'; b.lastChild.textContent = words; b.addEventListener('click', function () { b.blur(); fill(); }); return b; }
   cover = document.createElement('div'); cover.className = 'cover'; cover.innerHTML = '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="17" rx="2"/><path d="M3 16a9 9 0 0 0 7 6m0 0-1-3m1 3-3 1"/></svg><div></div>'; title = cover.querySelector('div');
   cover.appendChild(button('go-full', 'Play in full screen')); body.appendChild(cover); big = button('go-full corner', 'Full screen'); body.appendChild(big);
   // iPhone Safari cannot fill the screen from a page. Opened from the home screen it can, so tell them how

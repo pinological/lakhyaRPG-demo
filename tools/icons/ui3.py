@@ -27,7 +27,7 @@ for b, name in zip(grid(pieces(al, 8), 2), ['btn-fire', 'btn-fire-on', 'btn-gold
 c, al = keyed(load('kit'))
 names = ['ui-pause', 'ui-full', 'ui-back', 'ui-close', 'ui-sound', 'ui-mute', 'ui-wheel', 'ui-turn', 'ui-plate', 'ui-panel', 'ui-card', 'ui-ring']
 for b, name in zip(grid(pieces(al, 12), 4), names):
-    if name not in ('ui-close', 'ui-full', 'ui-wheel'): save(c, al, pad(b), name, h={'ui-plate': 128, 'ui-panel': 320, 'ui-card': 420, 'ui-ring': 384}.get(name, 160))
+    if name not in ('ui-close', 'ui-wheel'): save(c, al, pad(b), name, h={'ui-plate': 128, 'ui-panel': 320, 'ui-card': 420, 'ui-ring': 384}.get(name, 160))
 
 c, al = keyed(load('title')); ys, xs = np.where(al > .05); save(c, al, (slice(ys.min() - 4, ys.max() + 5), slice(xs.min() - 4, xs.max() + 5)), 'title', w=1100)
 
