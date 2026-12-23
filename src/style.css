@@ -118,6 +118,20 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 .bind:active > i { scale: .93; } @keyframes mash { to { transform: scale(1.07); } } @media (prefers-reduced-motion: reduce) { .bind > i { animation: none; } }
 
 /* Jakari's side: the same buttons, turned from fire to leaf */
-.hud.forest .skills .ic, .hud.forest .skills .sk > svg { filter: hue-rotate(88deg) saturate(1.15); }
+.hud.forest .sk.dodge .ic, .hud.forest .sk.hop .ic { filter: hue-rotate(88deg) saturate(1.15); }
 .go.jak { background: linear-gradient(135deg, rgb(30 120 66 / .78), rgb(16 62 40 / .78)); border-color: rgb(140 255 178 / .4); color: #f1ffe9; }
 @media(max-height:480px){.title nav.main > .go:first-child:nth-last-child(5){grid-column:1/-1}}
+
+/* the third icon sheet */
+.mini.me { position: absolute; left: calc(50% - min(170px, 23vw) - 26px); bottom: 14px; width: 44px; height: 44px; z-index: 1; filter: drop-shadow(0 2px 5px #000a); }
+.stand .mini { width: 26px; height: 26px; margin: 0 6px 2px 0; } .boss .mini { width: 32px; height: 32px; margin: -4px 8px 0 0; } .top .mini { width: 30px; height: 30px; margin-right: 6px; }
+.pause .ic { inset: 2px; width: auto; height: auto; } .mini.big { width: clamp(64px, 17vh, 130px); height: clamp(64px, 17vh, 130px); }
+.small .mini { width: 26px; height: 26px; margin: -6px 7px -4px -2px; } .back .mini { width: 28px; height: 28px; margin: -6px 0 -6px -4px; } .opt .mini { width: 30px; height: 30px; margin: -4px 10px -4px -4px; }
+.stage .mini { width: 24px; height: 24px; margin: -5px 7px -3px -2px; } .loading h1 .mini { width: .72em; height: .72em; margin: -.1em 0 0 .22em; }
+@media(max-width:760px),(max-height:480px){ .mini.me { bottom: 3px; width: 38px; height: 38px; } .stand .mini { width: 20px; height: 20px; margin-right: 4px; } .top .mini { width: 24px; height: 24px; } .boss .mini { width: 26px; height: 26px; } }
+@media(max-height:480px){ .small .mini { width: 20px; height: 20px; margin-right: 5px; } }
+.boss .mini .ic { height: 100%; margin: 0; border-radius: 50%; background-color: #0000; background-size: 600% 400%; box-shadow: none; overflow: visible; }
+.mini.me { z-index: auto; } .sheet { z-index: 5; }
+.lvl { top: 276px; } .pow { top: 304px; } .pause { opacity: max(.8, var(--hud)); }
+@media(max-width:760px),(max-height:480px){ .lvl { top: 188px; } .pow { top: 12px; } }
+@media(orientation:portrait) and (max-width:760px){ .boss { top: 226px; } .opt input { width: 104px; } .opt span { white-space: nowrap; } .opt small { white-space: normal; } }

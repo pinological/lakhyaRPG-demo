@@ -14,7 +14,13 @@ const CAT = ['rest', 'meow', 'swat', 'jump']; let cats = null; const cwait = new
 export function CatIcon({ id, d }) { const [src, on] = useState(cats), n = CAT.indexOf(id); useEffect(() => { cwait.add(on); return () => cwait.delete(on); }, []); return src ? <i className="ic" style={{ backgroundImage: `url(${src})`, backgroundSize: '200% 200%', backgroundPosition: `${(n % 2) * 100}% ${Math.floor(n / 2) * 100}%` }} /> : <svg viewBox="0 0 24 24"><path d={d} /></svg>; }
 let sheet = null; const wait = new Set(); for (const n of ['webp', 'png']) { const i = new Image(); i.onload = () => { sheet = i.src; wait.forEach((f) => f(sheet)); }; i.src = `/ui/icons.${n}`; }
 let two = false; const twait = new Set(); { const i = new Image(); i.onload = () => { two = true; twait.forEach((f) => f(true)); }; i.src = '/ui/icons2.webp'; }
+// the third sheet, public/ui/icons3.webp, 6 across and 4 down: Jakari's own, then the loading screen, the menus and the sky
+const THIRD = ['face', 'leaves', 'thorn', 'binds', 'wardrum', 'guard', 'duel', 'burn', 'lamp', 'shrine', 'houses', 'lost', 'book', 'scroll', 'wheel', 'bell', 'eye', 'brush', 'sun', 'night', 'rain', 'dawn', 'sticks', 'back'];
 export function Icon({ id }) {
+  const t = THIRD.indexOf(id); return t < 0 ? <Older id={id} /> : <i className="ic" style={{ backgroundImage: 'url(/ui/icons3.webp)', backgroundPosition: `${(t % 6) * 20}% ${Math.floor(t / 6) * 100 / 3}%` }} />;
+}
+export const Mini = ({ id, c = '' }) => <span className={`mini ${c}`}><Icon id={id} /></span>;
+function Older({ id }) {
   const [ok, on] = useState(two), n = NEW.indexOf(NEW.includes(id) ? id : SAME[id]); useEffect(() => { on(two); twait.add(on); return () => twait.delete(on); }, []);
   if (ok && n >= 0) return <i className="ic" style={{ backgroundImage: 'url(/ui/icons2.webp)', backgroundSize: '400% 300%', backgroundPosition: `${(n % 4) * 100 / 3}% ${Math.floor(n / 4) * 50}%` }} />;
   return id === 'pclaws' || id === 'spaws' ? <CatIcon id="swat" d={DRAW.ember} /> : <Painted id={id} />;

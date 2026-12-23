@@ -2,24 +2,24 @@ import { useState } from 'react';
 import { useGame, set } from './store.js';
 import { useSave, tune, save, SHRINE, price, buy } from './game/save.js';
 import { mute, initAudio } from './game/audio.js';
-import { Icon } from './icons.jsx';
+import { Icon, Mini } from './icons.jsx';
 import { PLACES } from './game/places.js';
 import { Film, VILLAIN } from './Story.jsx';
 
 const Places = () => { const f = useSave((s) => s.places); return <ul className="places">{PLACES.map((p) => <li key={p.id} className={f.includes(p.id) ? '' : 'no'}><b>{f.includes(p.id) ? p.name : 'Not found yet'}</b>{f.includes(p.id) && <><i lang="ne">{p.np}</i><p>{p.text}</p></>}</li>)}</ul>; };
 
-const Back = ({ to, go }) => <button className="back" onClick={() => go(to)} aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>Back</button>;
+const Back = ({ to, go }) => <button className="back" onClick={() => go(to)} aria-label="Back"><Mini id="back" />Back</button>;
 export function Settings({ eng }) {
   const c = useSave((s) => s.set), q = useGame((s) => s.quality), w = useGame((s) => s.weather), run = useGame((s) => s.run), gpu = useGame((s) => s.gpu), [sure, ask] = useState(false), [next, go2] = useState(null);
   const Slide = ({ name, k, a, b, show }) => <label className="opt"><span>{name}</span><input type="range" min={a} max={b} step=".05" value={c[k]} onChange={(e) => tune({ [k]: +e.target.value })} /><b>{show(c[k])}</b></label>;
   const Flip = ({ name, k, on, note }) => <button className="opt" role="switch" aria-checked={c[k]} onClick={() => { tune({ [k]: !c[k] }); on?.(!c[k]); }}><span>{name}{note && <small>{note}</small>}</span><i className={c[k] ? 'tog on' : 'tog'} /></button>;
   return <div className="opts2">
-    {Slide({ name: 'Camera speed', k: 'sens', a: .4, b: 2.2, show: (v) => `${Math.round(v * 100)}%` })}
+    {Slide({ name: <><Mini id="eye" />Camera speed</>, k: 'sens', a: .4, b: 2.2, show: (v) => `${Math.round(v * 100)}%` })}
     {Slide({ name: 'Button visibility', k: 'hud', a: .25, b: 1, show: (v) => `${Math.round(v * 100)}%` })}
     {Flip({ name: 'Camera follows by itself', k: 'follow', note: 'You can always drag to look around' })}
-    {Flip({ name: 'Sound off', k: 'muted', on: (v) => mute(v) })}
+    {Flip({ name: <><Mini id="bell" />Sound off</>, k: 'muted', on: (v) => mute(v) })}
     {Flip({ name: 'Show frame rate', k: 'fps' })}
-    <div className="opt wide"><span>Graphics{next && <small>This restarts the page. {run ? 'Your night continues from the start of this wave.' : 'Your progress is kept.'}</small>}</span><div className="seg">{[['lite', 'Light'], ['fast', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']].map(([k, n]) => <button key={k} aria-pressed={q === k} disabled={!gpu && (k === 'high' || k === 'ultra')} className={q === k ? 'on' : next === k ? 'next' : ''} onClick={() => { if (k === q) return go2(null); if ((k === 'lite') !== (q === 'lite') && next !== k) return go2(k); go2(null); eng.current.graphics(k); }}>{next === k ? 'Restart' : n}</button>)}</div></div>
+    <div className="opt wide"><span><Mini id="brush" />Graphics{next && <small>This restarts the page. {run ? 'Your night continues from the start of this wave.' : 'Your progress is kept.'}</small>}</span><div className="seg">{[['lite', 'Light'], ['fast', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']].map(([k, n]) => <button key={k} aria-pressed={q === k} disabled={!gpu && (k === 'high' || k === 'ultra')} className={q === k ? 'on' : next === k ? 'next' : ''} onClick={() => { if (k === q) return go2(null); if ((k === 'lite') !== (q === 'lite') && next !== k) return go2(k); go2(null); eng.current.graphics(k); }}>{next === k ? 'Restart' : n}</button>)}</div></div>
     {'gpu' in navigator && <div className="opt wide"><span>Graphics engine<small>{run ? 'Changing it restarts the page. Your night continues from the start of this wave.' : 'Changing it restarts the page.'}</small></span><div className="seg">{[[true, 'WebGPU'], [false, 'WebGL']].map(([v, n]) => <button key={n} aria-pressed={eng.current.webgpu === v} className={eng.current.webgpu === v ? 'on' : ''} onClick={() => { if (eng.current.webgpu !== v) eng.current.engine(v ? 'webgpu' : 'webgl'); }}>{n}</button>)}</div></div>}
     <div className="opt wide"><span>Sharpness</span><div className="seg">{[[0, 'Auto'], [.7, 'Low'], [1, 'Normal'], [1.5, 'Sharp'], [2, 'Finest']].filter(([v]) => v <= Math.max(1, devicePixelRatio + .3)).map(([v, n]) => <button key={n} aria-pressed={c.sharp === v} className={c.sharp === v ? 'on' : ''} onClick={() => eng.current.sharp(v)}>{n}</button>)}</div></div>
     {!run && <button className="opt" onClick={() => eng.current.weather.cycle()}><span>Weather</span><b>{w}</b></button>}
@@ -38,14 +38,14 @@ export function Title({ eng, start }) {
   const s = useGame(), v = useSave(), [page, go] = useState('home'), n = v.night;
   if (page !== 'home' && page !== 'story' && s.ready) return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ shrine: 'The shrine', set: 'Settings', how: 'How to play' }[page]}</h2>{page === 'shrine' ? <Shrine /> : page === 'set' ? <Settings eng={eng} /> : <How />}</section>;
   if (page === 'story') return <section className="loading"><Film sound onEnd={() => go('home')}><button className="go alt" autoFocus onClick={() => go('home')}>Back to the menu</button></Film></section>;
-  if (!s.ready && !s.error) return <section className="loading"><h1>Lakhey</h1><Film><div className="load" role="progressbar" aria-valuenow={Math.round(s.progress * 100)} aria-label="Loading"><i style={{ transform: `scaleX(${s.progress})` }} /></div><div className="stage"><span>{s.stage}</span><b>{Math.round(s.progress * 100)}%</b></div></Film></section>;
+  if (!s.ready && !s.error) return <section className="loading"><h1>Lakhey<Mini id="duel" /></h1><Film><div className="load" role="progressbar" aria-valuenow={Math.round(s.progress * 100)} aria-label="Loading"><i style={{ transform: `scaleX(${s.progress})` }} /></div><div className="stage"><span><Mini id="lamp" />{s.stage}</span><b>{Math.round(s.progress * 100)}%</b></div></Film></section>;
   return <section className="title"><div><h1>Lakhey</h1>
     {s.error ? <p className="err">The game could not start: {s.error}. Try the latest Chrome or Edge.</p> : <nav className="main">
       {n && <button className="go" onClick={() => start('continue')}>Continue the night<small>Wave {n.wave + 1}, level {n.lv + 1}</small></button>}
       <button className={n ? 'go alt' : 'go'} onClick={() => start('night')}>{n ? 'Start a new night' : 'Defend the night'}</button>
       <button className="go cat" onClick={() => start('cat')}><span className="mini"><Icon id="moon" /></span>Play as Kali the Cat</button>
-      <button className="go jak" onClick={() => start('jakari')}><span className="mini"><Icon id="pdrum" /></span>Play as Jakari</button>
-      <div className="small"><button onClick={() => go('shrine')}>Shrine<b>{v.embers}</b></button><button onClick={() => go('story')}>Story</button><button onClick={() => start('free')}>Roam</button><button onClick={() => go('how')}>How to play</button><button onClick={() => go('set')}>Settings</button></div><p className="soon">Full Android game coming soon 🙏</p></nav>}
+      <button className="go jak" onClick={() => start('jakari')}><Mini id="face" />Play as Jakari</button>
+      <div className="small"><button onClick={() => go('shrine')}><Mini id="shrine" />Shrine<b>{v.embers}</b></button><button onClick={() => go('story')}><Mini id="scroll" />Story</button><button onClick={() => start('free')}><Mini id="sun" />Roam</button><button onClick={() => go('how')}><Mini id="book" />How to play</button><button onClick={() => go('set')}><Mini id="wheel" />Settings</button></div><p className="soon">Full Android game coming soon 🙏</p></nav>}
   </div></section>;
 }
 export function Pause({ eng }) {
