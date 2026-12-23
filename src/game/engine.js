@@ -193,10 +193,8 @@ export class Engine {
         if (h.t < 22 || Math.sin(h.t * 14) > 0) S.put('health', h.x, .85 + Math.sin(t * 3 + h.x) * .12, h.z, .7);
         if (Math.hypot(h.x - p.x, h.z - p.z) < 1.15 && p.y < 1.6) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * .35); L.splice(i, 1); this.herbWait = 8; sfx.heal(); this.fx.ring({ x: h.x, y: .05, z: h.z }, 2.2, .5, .8); for (let k = 0; k < 18; k++) this.fx.sprite(T.GLOW, p.x + R(-.5, .5), R(.2, 1.8), p.z + R(-.5, .5), { vy: R(.8, 2), s0: .25, s1: .04, life: R(.5, 1), c: [.5, 2.6, 1] }); } else if (h.t > 25) L.splice(i, 1); }
     }
-    this.raids.begin(); if (this.run.on) { const placed = [], C = this.camera;
-      const hit = this.run.houses.filter((h) => !h.state && h.alarm > 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
-      for (const h of hit) { if (placed.length >= 3) break; const q = V1.set(h.x, h.h * .62, h.z).project(C), x = q.x * C.aspect, y = q.y; if (q.z < 1 && placed.some((o) => o.seen && Math.hypot(o.x - x, o.y - y) < .45)) continue; // it would cover one already there
-        placed.push({ x, y, seen: q.z < 1 }); this.raids.put(h); S.put('raid', h.x, h.h * .62 + Math.sin(t * 5) * .12, h.z, 1.25); } }
+    // only the house under attack nearest to him, and only if it is close enough to do something about
+    this.raids.begin(); if (this.run.on) { let best = null, m = 24; for (const h of this.run.houses) { if (h.state || !(h.alarm > 0)) continue; const d = Math.hypot(h.x - p.x, h.z - p.z); if (d < m) { m = d; best = h; } } if (best) this.raids.put(best); }
     this.raids.end();
     S.end();
   }

@@ -2,6 +2,7 @@
 // Weather and birds are synthesised, because they never stop and never repeat.
 const TAKES = { punch: 5, heavy: 3, whoosh: 4, boom: 3, blast: 3, rumble: 1, fire: 4, wood: 3, rubble: 4, pot: 3, stone: 2, thud: 3, hurt: 2, gong: 1, bell: 2, jingle: 1, khyah: 4, roar: 3, kich: 2, moan: 3, meow: 4, step: 3, purr: 1, crackle: 1, damaru: 1, twang: 1, woodbell: 1, tbell: 1 };
 let ac, out, wet, nb, amb, quiet = false, day = 0, ear = { x: 0, z: 0, yaw: 0 }, spot = null;
+let voices = 0; const live = {}; // how many recordings are sounding, in all and of each
 const buf = {}, last = {}, when = {}, R = (a, b) => a + Math.random() * (b - a);
 let filming = false; // a film is talking: the square keeps quiet until it is done
 export const hush = (v) => { filming = v; if (ac) (v ? ac.suspend() : ac.resume())?.catch?.(() => {}); };
@@ -28,9 +29,9 @@ export const listen = (x, z, yaw) => { ear.x = x; ear.z = z; ear.yaw = yaw; };
 export const from = (x, z) => { const a = x - ear.x, b = z - ear.z, d = Math.hypot(a, b); spot = { g: 1 / (1 + Math.max(0, d - 3) * .11), pan: d < .5 ? 0 : (a * Math.cos(ear.yaw) - b * Math.sin(ear.yaw)) / d * Math.min(.75, d * .12) }; queueMicrotask(() => { spot = null; }); return sfx; };
 // one recording: random take, a little random pitch, optional delay, echo amount and tone
 function play(n, vol = 1, { rate = 1, vary = .07, at = 0, echo = .22, lp = 0, gap = .03, max = 0 } = {}) {
-  const b = buf[n]; if (!b?.length) return null; const t = ac.currentTime + at; if (t - (when[n] ?? -9) < gap) return null; when[n] = t; let i = Math.floor(Math.random() * b.length); if (b.length > 1 && i === last[n]) i = (i + 1) % b.length; last[n] = i;
+  const b = buf[n]; if (!b?.length || voices >= 14 || (live[n] || 0) >= 3) return null; const t = ac.currentTime + at; if (t - (when[n] ?? -9) < gap) return null; when[n] = t; let i = Math.floor(Math.random() * b.length); if (b.length > 1 && i === last[n]) i = (i + 1) % b.length; last[n] = i;
   const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b[i]; s.playbackRate.value = rate * R(1 - vary, 1 + vary); let e = s; if (lp) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp; e = e.connect(f); } g.gain.value = vol * (spot?.g ?? 1); e.connect(g); let o = g; if (spot?.pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = spot.pan; o = g.connect(p); }
-  o.connect(out); if (echo) { const w = ac.createGain(); w.gain.value = echo; o.connect(w).connect(wet); } s.start(t); if (max) { g.gain.setValueAtTime(g.gain.value, t + max * .6); g.gain.linearRampToValueAtTime(0, t + max); s.stop(t + max + .02); } return { s, g };
+  o.connect(out); if (echo) { const w = ac.createGain(); w.gain.value = echo; o.connect(w).connect(wet); } voices++; live[n] = (live[n] || 0) + 1; s.onended = () => { voices--; live[n]--; }; s.start(t); if (max) { g.gain.setValueAtTime(g.gain.value, t + max * .6); g.gain.linearRampToValueAtTime(0, t + max); s.stop(t + max + .02); } return { s, g };
 }
 function noise(vol, dur, f0, type = 'lowpass', f1 = f0, q = .7, at = 0) {
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), t = ac.currentTime + at; s.buffer = nb; s.loop = true; f.type = type; f.Q.value = q;
