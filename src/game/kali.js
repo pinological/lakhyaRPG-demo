@@ -1,5 +1,6 @@
 // Kali the Cat. She was real. Here she is a spirit who finds the house under attack and leads Lakhey to it.
 // Nothing collides with her: she is not in the world's lists, so shots, spirits and walls all pass through.
+import { keep } from './areas.js';
 import * as THREE from 'three/webgpu';
 import { uniform, texture, vec3, float, mix, smoothstep, sin, positionGeometry, normalLocal, normalView, positionViewDirection, positionLocal, varying, mx_noise_float, time, normalize } from 'three/tsl';
 import { T } from './fx.js';
@@ -50,7 +51,7 @@ export class Kali {
   marks(s, ux, uz) { const f = this.fx, h = Math.min(1.3, s.h * .55); for (let i = 0; i < 3; i++) for (let j = 0; j < 5; j++) { const t = j / 4 - .5, o = (i - 1) * .17 + t * .3; f.sprite(T.GLOW, s.x - ux * s.rad + uz * o, h + .28 - t * -.6 - .2, s.z - uz * s.rad - ux * o, { s0: .2, s1: .03, life: .16 + j * .035, c: [1.7, 1, 3.4] }); } } // three claw lines
   // Where she wants to be is always a spot in the square, chosen by her and kept until she gets there or changes her mind. Never a place beside him.
   think(dt) {
-    const E = this.e, h = E.player.pos, p = this.pos, g = this.goal, f = this.fx, D = Math.hypot(h.x - p.x, h.z - p.z), pv = E.player.vel, M = this.mind ||= { t: 0, x: p.x, z: p.z, sp: 0, wait: false }; M.t -= dt; const go = (x, z, sp, t) => { M.x = THREE.MathUtils.clamp(x, -23, 23); M.z = THREE.MathUtils.clamp(z, -23, 23); M.sp = sp; M.t = t; }, there = Math.hypot(M.x - p.x, M.z - p.z) < .5;
+    const E = this.e, h = E.player.pos, p = this.pos, g = this.goal, f = this.fx, D = Math.hypot(h.x - p.x, h.z - p.z), pv = E.player.vel, M = this.mind ||= { t: 0, x: p.x, z: p.z, sp: 0, wait: false }; M.t -= dt; const go = (x, z, sp, t) => { M.x = x; M.z = z; keep(E.world, M); M.sp = sp; M.t = t; }, there = Math.hypot(M.x - p.x, M.z - p.z) < .5;
     if (D > 30) { this.vis = 0; this.home(); M.x = p.x; M.z = p.z; return M; }
     const far = g ? Math.hypot(g.x - h.x, g.z - h.z) : 0, stop = g?.house ? Math.max(g.house.hx, g.house.hz) + 1.6 : 2.6; this.lead = !!g && far > stop + 5.5;
     if (this.lead) { // run to where the trouble is, but look back: if he falls behind she sits down and calls

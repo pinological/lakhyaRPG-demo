@@ -34,7 +34,7 @@ export class Parkour {
     const W = this.w, X = LANE, C = COURT; this.water = { water: 1 }; const fix = (n, x, z, ry = 0, s = 1) => W.fix(n, x, z, ry, s);
     // the gate: two brick piers and a beam that joins the roofs
     for (const s of [-1, 1]) this.block(X + s * 3.55, -26.6, .95, 1.2, 4.6, 'brick'); this.put('wood', box(9.2, .5, 1.5, X, 4.85, -26.6)); this.decks.push({ x: X, z: -26.6, y: 5.1, hx: 4.6, hz: .75, c: 1, n: 0 }); this.put('stone', box(9.4, .1, 1.7, X, 5.13, -26.6)); for (const s of [-1, 1]) this.put('gold', new THREE.ConeGeometry(.16, .6, 10).translate(X + s * 3.5, 5.45, -26.6));
-    this.door = { x: X, z: -26.9, hx: 2.6, hz: .2, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {} }; W.solids.push(this.door); this.doorG = [box(2.55, 4.4, .16, X - 1.3, 2.2, -26.9), box(2.55, 4.4, .16, X + 1.3, 2.2, -26.9), ...[-1, 1].flatMap((s) => [.7, 1.9, 3.1].map((y) => box(2.2, .14, .1, X + s * 1.3, y, -26.76)))];
+    this.door = { x: X, z: -26.9, hx: 2.6, hz: .2, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {} }; W.solids.push(this.door); this.gate2 = { x: 29.5, z: DURBAR.z, hx: .2, hz: 2.6, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {} }; W.solids.push(this.gate2); this.gates = [Object.assign(this.door, { label: 'north gate', to: 1 }), Object.assign(this.gate2, { label: 'palace gate', to: 2 })]; for (const g of this.gates) g.hp = g.max = 70; this.doorG = [box(2.55, 4.4, .16, X - 1.3, 2.2, -26.9), box(2.55, 4.4, .16, X + 1.3, 2.2, -26.9), ...[-1, 1].flatMap((s) => [.7, 1.9, 3.1].map((y) => box(2.2, .14, .1, X + s * 1.3, y, -26.76)))];
     // lane
     for (const s of [-1, 1]) [-31, -37.1, -43.2].forEach((z, i) => fix(i === 1 ? 'house2' : 'house0', X + s * 3.75, z, -s * P / 2)); this.rope(V(X - 2.5, 5.2, -34), V(X + 2.5, 5.2, -34), .5, false); this.rope(V(X - 2.5, 5, -40), V(X + 2.5, 5, -40), .5, false);
     // houses round the court
@@ -76,8 +76,17 @@ export class Parkour {
     const cord = flat(); cord.colorNode = vec3(.32, .22, .12); const awn = flat({ side: THREE.DoubleSide }); awn.colorNode = mix(vec3(.55, .02, .02), vec3(.8, .62, .3), smoothstep(-.1, .1, sin(uv().x.mul(38)))); const mats = { bamboo, cord, awning: awn, brick: M.brick, wood: M.wood, stone: M.stone, gold: M.gold };
     for (const k in this.geo) { const g = shaded(mergeGeometries(this.geo[k].map((q) => (q.index ? q.toNonIndexed() : q)))), m = new THREE.Mesh(g, mats[k.split('|')[0]]); m.castShadow = m.receiveShadow = true; m.userData.s = {}; this.scene.add(m); (this.meshes ||= []).push(m); } this.geo = null;
     const d = this.doorM = new THREE.Mesh(shaded(mergeGeometries(this.doorG)), M.wood); d.userData.s = {}; d.castShadow = d.receiveShadow = true; this.scene.add(d);
+    { const x = 29.5, z = DURBAR.z, G = [box(.16, 4.4, 2.55, x, 2.2, z - 1.3), box(.16, 4.4, 2.55, x, 2.2, z + 1.3), ...[-1, 1].flatMap((s) => [.7, 1.9, 3.1].map((y) => box(.1, .14, 2.2, x - .14, y, z + s * 1.3)))], d2 = new THREE.Mesh(shaded(mergeGeometries(G)), M.wood); d2.userData.s = {}; d2.castShadow = d2.receiveShadow = true; this.scene.add(d2); this.door.mesh = d; this.gate2.mesh = d2; }
   }
-  open(v) { this.door.state = v ? 1 : 0; this.doorM.visible = !v; } // open by day, barred at night
+  open(v) { for (const g of this.gates) { g.state = v ? 1 : 0; g.mesh.visible = !v; g.mesh.position.set(0, 0, 0); g.hp = g.max; } } // open by day, barred at night
+  // a blow of the hero's near a barred gate wears it down; a big one counts for more, up to a limit
+  strike(x, y, z, r, dmg) {
+    const F = this.w.fx;
+    for (const g of this.gates) { if (g.state || Math.hypot(Math.max(0, Math.abs(x - g.x) - g.hx), Math.max(0, Math.abs(z - g.z) - g.hz), Math.max(0, y - g.h)) > r + .4) continue;
+      const was = g.hp; g.hp -= Math.min(dmg, 8); const at = { x: g.x, y: 1.6, z: g.z }; F.sparks(at, 14, 5); F.dust({ x: g.x, y: .3, z: g.z }, 1.4, 4); F.tween(.22, (k) => { const q = Math.sin(k * 25) * .07 * (1 - k); g.mesh.position.set(g.hx < g.hz ? q : 0, 0, g.hx < g.hz ? 0 : q); });
+      if (g.hp <= 0) { g.state = 1; g.mesh.visible = false; F.explode(new THREE.Vector3(g.x, 1.6, g.z), 1.6); F.dust({ x: g.x, y: .4, z: g.z }, 3.4, 22); F.sparks(at, 60, 7); this.w.onGate(g, true); }
+      else if (Math.ceil(was / g.max * 4) !== Math.ceil(g.hp / g.max * 4)) this.w.onGate(g, false); }
+  }
   _flags() {
     const a = [], step = mobile ? .5 : .34; for (const r of this.ropes) { const n = Math.floor(r.l / step), yaw = Math.atan2(r.dx, r.dz); for (let i = 1; i < n; i++) { const q = r.at(i / n); a.push([q.x, q.y - .04, q.z, yaw, i % 5]); } }
     const b = new THREE.PlaneGeometry(1, 1, mobile ? 4 : 6, mobile ? 3 : 5).translate(0, -.5, 0), geo = (a) => { const g = new THREE.InstancedBufferGeometry(); g.index = b.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, b.attributes[k]); g.setAttribute('iF', new THREE.InstancedBufferAttribute(new Float32Array(a.flatMap((q) => q.slice(0, 4))), 4)); g.setAttribute('iK', new THREE.InstancedBufferAttribute(new Float32Array(a.map((q) => q[4])), 1)); g.instanceCount = a.length; g.boundingSphere = new THREE.Sphere().setFromPoints(a.map((q) => new THREE.Vector3(q[0], q[1], q[2]))); g.boundingSphere.radius += 1; return g; };

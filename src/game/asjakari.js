@@ -49,7 +49,7 @@ export class AsJakari {
   leaf(x, y, z, a, foe) { if (this.leaves.length < 30) this.leaves.push({ foe, x, y, z, vx: Math.sin(a) * 19, vz: Math.cos(a) * 19, t: 0, leaf: Math.random() + .01 }); }
   slam() { // the thorn road
     const E = this.e, p = E.player.pos, a0 = this.aim(), foe = E.foe; E.lock = .72; this.anim('Swing', .42, 1.1); from(p.x, p.z).vine(1); E.shake(.4); const x0 = p.x, z0 = p.z;
-    E.fx.after(.42, () => { const a = this.now(a0, foe); for (let i = 1; i <= 9; i++) E.fx.after(i * .045, () => { if (!this.on) return; const x = x0 + Math.sin(a) * i * 1.35, z = z0 + Math.cos(a) * i * 1.35; if (Math.abs(x) > 24 || Math.abs(z) > 24) return; E.spirits.jak.burst(x, z, 4, 1.15); this.hit(x, .5, z, 1.25 * E.mods.area, 2.4); }); });
+    E.fx.after(.42, () => { const a = this.now(a0, foe); for (let i = 1; i <= 9; i++) E.fx.after(i * .045, () => { if (!this.on) return; const x = x0 + Math.sin(a) * i * 1.35, z = z0 + Math.cos(a) * i * 1.35; if (E.world.hit(x, 2.5, z, 0) === 'house') return; E.spirits.jak.burst(x, z, 4, 1.15); this.hit(x, .5, z, 1.25 * E.mods.area, 2.4); }); });
   }
   dash() { // vines take hold of everyone around him
     const E = this.e, p = E.player.pos, S = E.spirits, j = S.jak; this.anim('Cast', .34, 1.1); E.lock = .42; from(p.x, p.z).vine(1); j.motes(p.x, .4, p.z, 16, 5); const L = S.list.filter((s) => s.st !== 'dead' && s.dis < .5 && Math.hypot(s.x - p.x, s.z - p.z) < 8.5 * E.mods.area).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, mobile ? 8 : 12);

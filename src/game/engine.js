@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { AREAS, areaAt, within, keep } from './areas.js';
 import { fog, rangeFogFactor, color, densityFogFactor, positionWorld, smoothstep, vec3, mix } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { makeSky, MOON } from './sky.js';
@@ -188,7 +189,7 @@ export class Engine {
   signsStep(dt) {
     const S = this.signs, p = this.player.pos, L = this.herbs, t = this.fx.time; S.begin();
     if (this.run.on && this.hp > 0) {
-      if (this.hp < this.maxHp * .5 && L.length < (this.hp < this.maxHp * .25 ? 2 : 1) && (this.herbWait -= dt) < 0) for (let i = 0; i < 30; i++) { const a = R(0, 6.283), d = R(5, 10), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (Math.abs(x) < 21 && Math.abs(z) < 21 && !this.world.hit(x, .4, z, .7)) { L.push({ x, z, t: 0, e: 0 }); this.herbWait = 8; sfx.herb(); if (!this.herbTold) { this.herbTold = 1; this.run.say('Health has appeared. Walk over it', 2.4); } break; } }
+      if (this.hp < this.maxHp * .5 && L.length < (this.hp < this.maxHp * .25 ? 2 : 1) && (this.herbWait -= dt) < 0) for (let i = 0; i < 30; i++) { const a = R(0, 6.283), d = R(5, 10), x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d; if (within(AREAS[areaAt(p.x, p.z)], x, z) && !this.world.hit(x, .4, z, .7)) { L.push({ x, z, t: 0, e: 0 }); this.herbWait = 8; sfx.herb(); if (!this.herbTold) { this.herbTold = 1; this.run.say('Health has appeared. Walk over it', 2.4); } break; } }
       for (let i = L.length - 1; i >= 0; i--) { const h = L[i]; h.t += dt; if ((h.e -= dt) < 0) { h.e = .09; this.fx.sprite(T.GLOW, h.x + R(-.35, .35), R(.05, .4), h.z + R(-.35, .35), { vy: R(1.2, 2.4), s0: .2, s1: .03, life: .8, c: [.5, 2.4, .9] }); this.fx.sprite(T.GLOW, h.x, .12, h.z, { s0: 1.5, s1: 1.2, life: .2, a: .4, c: [.05, .8, .25] }); }
         if (h.t < 22 || Math.sin(h.t * 14) > 0) S.put('health', h.x, .85 + Math.sin(t * 3 + h.x) * .12, h.z, .7);
         if (Math.hypot(h.x - p.x, h.z - p.z) < 1.15 && p.y < 1.6) { this.hp = Math.min(this.maxHp, this.hp + this.maxHp * .35); L.splice(i, 1); this.herbWait = 8; sfx.heal(); this.fx.ring({ x: h.x, y: .05, z: h.z }, 2.2, .5, .8); for (let k = 0; k < 18; k++) this.fx.sprite(T.GLOW, p.x + R(-.5, .5), R(.2, 1.8), p.z + R(-.5, .5), { vy: R(.8, 2), s0: .25, s1: .04, life: R(.5, 1), c: [.5, 2.6, 1] }); } else if (h.t > 25) L.splice(i, 1); }
