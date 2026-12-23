@@ -5,3 +5,10 @@ Packs: 100 CC0 SFX, 80 CC0 creature SFX, 80 CC0 RPG SFX, 25 CC0 bang / firework 
 100 CC0 SFX #2, breaking and falling SFX, Hits and Punches (Independent.nu Ljudbank),
 Swishes, Ghost Moans (qubodup), Muffled Distant Explosion (NenadSimic),
 Different Steps, cat meows and purrs, fire loop.
+
+From freesound.org (the site's high-quality previews, cut and levelled):
+damaru1.mp3     "One-Beat Damaru" by pbimal, CC0, freesound.org/people/pbimal/sounds/813255/
+twang1.mp3      "murchungaa-04" by pbimal, CC0, freesound.org/people/pbimal/sounds/666305/
+woodbell1.mp3   "Wooden Bell Striking, Chilancho Bihar" by soundandmelodies, CC0, freesound.org/people/soundandmelodies/sounds/731235/
+tbell1.mp3      "bell_rings" by pashupati_007, CC0, freesound.org/people/pashupati_007/sounds/199901/
+../audio/music.mp3   "teej-old-melody" by pbimal, CC BY 4.0, freesound.org/people/pbimal/sounds/647705/ (levelled and faded). Keep the credit on the How to play page while it is used.
