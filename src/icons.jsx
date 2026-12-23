@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 // All painted icons live on one sheet, public/ui/icons.webp or .png: 6 across, 4 down, in this order. Until it is there, the drawn ones show.
 const SHEET = ['fire', 'slam', 'dash', 'dodge', 'ult', 'hop', 'plamps', 'pbolt', 'pcymbals', 'pdrum', 'pwake', 'pshield', 'gheart', 'gtwin', 'ganklets', 'gleech', 'gbeat', 'gmask', 'gmason', 'gblaze', 'gfervour', 'slife', 'ember', 'sagain'];
-const SAME = { sfist: 'gheart', smask: 'gmask', sfeet: 'ganklets', shands: 'gbeat', sleap: 'hop', spop: 'pshield', sdoors: 'gmason', sgift: 'plamps' };
+// the second sheet, public/ui/icons2.webp, 4 across and 3 down, comes first where both have a picture
+const NEW = ['dodge', 'hop', 'gfervour', 'ult', 'gmask', 'pclaws', 'spaws', 'moon', 'pbolt', 'gmason', 'map', 'garland'];
+const SAME = { sfist: 'gheart', smask: 'gmask', sfeet: 'ganklets', shands: 'gbeat', sleap: 'hop', spop: 'hop', sdoors: 'gmason', sgift: 'plamps' };
 export const DRAW = {
   fire: 'M5 11V8.6a1.6 1.6 0 0 1 3.2 0V7.4a1.6 1.6 0 0 1 3.2 0v-.6a1.6 1.6 0 0 1 3.2 0v1a1.6 1.6 0 0 1 3.2 0v5.4c0 2-1 3.3-2 4.300V21H8.500v-3.300C6.500 16.500 5 14.800 5 12.500h5.500a1.500 1.500 0 0 0 0-3H8', slam: 'M12 2v9m0 0-3.4-3.4M12 11l3.4-3.4M3 15l4 1 2-2 3 4 3-4 2 2 4-1M6 21h12', dash: 'M3 8h9M2 12h7M4 16h8m1-10 7 6-7 6 2-6-2-6Z', dodge: 'M5 16a7.500 7.500 0 1 1 13.500-4M19 6v6h-6',
   ult: 'M12 2l2.2 5.2L19 4.6l-1.2 5 4.2 2.4-4.2 2.4 1.2 5-4.800-2.600L12 22l-2.200-5.200L5 19.400l1.200-5L2 12l4.200-2.400L5 4.600l4.800 2.600L12 2Z', hop: 'M12 14V4m0 0L8 8m4-4 4 4M5 17a7 4 0 0 0 14 0 7 4 0 0 0-14 0Z',
@@ -11,7 +13,12 @@ export const DRAW = {
 const CAT = ['rest', 'meow', 'swat', 'jump']; let cats = null; const cwait = new Set(); for (const n of ['webp', 'png']) { const i = new Image(); i.onload = () => { cats = i.src; cwait.forEach((f) => f(cats)); }; i.src = `/ui/cat.${n}`; }
 export function CatIcon({ id, d }) { const [src, on] = useState(cats), n = CAT.indexOf(id); useEffect(() => { cwait.add(on); return () => cwait.delete(on); }, []); return src ? <i className="ic" style={{ backgroundImage: `url(${src})`, backgroundSize: '200% 200%', backgroundPosition: `${(n % 2) * 100}% ${Math.floor(n / 2) * 100}%` }} /> : <svg viewBox="0 0 24 24"><path d={d} /></svg>; }
 let sheet = null; const wait = new Set(); for (const n of ['webp', 'png']) { const i = new Image(); i.onload = () => { sheet = i.src; wait.forEach((f) => f(sheet)); }; i.src = `/ui/icons.${n}`; }
-export function Icon(p) { return p.id === 'pclaws' || p.id === 'spaws' ? <CatIcon id="swat" d={DRAW.ember} /> : <Painted {...p} />; }
+let two = false; const twait = new Set(); { const i = new Image(); i.onload = () => { two = true; twait.forEach((f) => f(true)); }; i.src = '/ui/icons2.webp'; }
+export function Icon({ id }) {
+  const [ok, on] = useState(two), n = NEW.indexOf(NEW.includes(id) ? id : SAME[id]); useEffect(() => { on(two); twait.add(on); return () => twait.delete(on); }, []);
+  if (ok && n >= 0) return <i className="ic" style={{ backgroundImage: 'url(/ui/icons2.webp)', backgroundSize: '400% 300%', backgroundPosition: `${(n % 4) * 100 / 3}% ${Math.floor(n / 4) * 50}%` }} />;
+  return id === 'pclaws' || id === 'spaws' ? <CatIcon id="swat" d={DRAW.ember} /> : <Painted id={id} />;
+}
 function Painted({ id }) {
   const [src, on] = useState(sheet), k = SHEET.includes(id) ? id : SAME[id] || id, n = SHEET.indexOf(k); useEffect(() => { wait.add(on); return () => wait.delete(on); }, []);
   return src && n >= 0 ? <i className="ic" style={{ backgroundImage: `url(${src})`, backgroundPosition: `${(n % 6) * 20}% ${Math.floor(n / 6) * 100 / 3}%` }} /> : <svg viewBox="0 0 24 24"><path d={DRAW[k] || DRAW.ember} /></svg>;

@@ -1,7 +1,7 @@
 // Crowd characters. Every clip is baked to skin matrices once; each frame the CPU blends a pose per spirit and writes it to
 // one row of a texture, and the whole crowd draws in a single call. Because the CPU owns the pose, cloth and ragdolls are free to take it over.
 import * as THREE from 'three/webgpu';
-import { Fn, attribute, textureLoad, instanceIndex, int, ivec2, vec3, vec4, dot, normalize, positionGeometry, normalGeometry, normalLocal, varying } from 'three/tsl';
+import { Fn, attribute, sin, cos, mix, textureLoad, instanceIndex, int, ivec2, vec3, vec4, dot, normalize, positionGeometry, normalGeometry, normalLocal, varying } from 'three/tsl';
 
 const LOOSE = /^(Hair|Pallu|Skirt[A-Z]|Flap[FB])(\d|End)$/, v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m0 = new THREE.Matrix4();
 export const clean = (n) => n.replace('mixamorig', '');
@@ -27,8 +27,31 @@ export class Puppet {
     const W = this.w = nb * 3 + 1; this.data = new Float32Array(W * cap * 4); this.tex = new THREE.DataTexture(this.data, W, cap, THREE.RGBAFormat, THREE.FloatType); this.tex.needsUpdate = true;
     const g = this.geo = new THREE.InstancedBufferGeometry(), s = sk.geometry, f4 = (a) => { const o = new Float32Array(a.count * 4); for (let i = 0; i < a.count; i++) { o[i * 4] = a.getX(i); o[i * 4 + 1] = a.getY(i); o[i * 4 + 2] = a.getZ(i); o[i * 4 + 3] = a.getW(i); } return new THREE.BufferAttribute(o, 4); };
     g.index = s.index; for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, s.attributes[k]); g.setAttribute('aSki', f4(s.attributes.skinIndex)); g.setAttribute('aSkw', f4(s.attributes.skinWeight)); g.instanceCount = 0;
-    this.scratch = new Float32Array(nb * 12); sk.geometry = null;
+    this.scratch = new Float32Array(nb * 12); sk.geometry = null; this.kits = []; this.rags = [];
   }
+  // a body's own matrices and cloth are big, so they are lent out and handed back, never made anew in the middle of a fight
+  lend() { const k = this.kits.pop() || { mats: new Float32Array(this.nb * 12), cloth: new Cloth(this) }; k.cloth.fresh = true; k.cloth.limp = false; return k; }
+  give(k) { this.kits.push(k); }
+  // The swarm: whole clips, cloth included, are written to one texture, and the graphics card poses every body by itself.
+  // Per body the CPU sends twelve numbers. index: a lighter mesh over the same points
+  crowd(names, cap, index) {
+    const W = this.nb * 3, rows = names.reduce((n, k) => n + this.clips[k].n, 0), d = new Uint16Array(W * rows * 4), m = new Float32Array(this.nb * 12), kit = this.lend(), calm = { x: 0, y: 0 }, half = THREE.DataUtils.toHalfFloat; this.at = {}; let r = 0;
+    for (const k of names) { const n = this.clips[k].n; this.at[k] = { r, n }; kit.cloth.fresh = true; for (let f = -n; f < n; f++) { const i = (f + n) % n; this.sample(this.scratch, k, i / 30, 1, false); this.place(this.scratch, m, 0, 0, 0, 0, 0, 1); kit.cloth.step(m, 1, 1 / 30, calm, f / 30); if (f >= 0) for (let e = 0, o = (r + i) * W * 4; e < m.length; e++) d[o + e] = half(m[e]); } r += n; } this.give(kit);
+    const t = this.ctex = new THREE.DataTexture(d, W, rows, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true;
+    const g = this.cgeo = new THREE.InstancedBufferGeometry(); g.index = index || this.geo.index; for (const k of ['position', 'normal', 'uv', 'aSki', 'aSkw']) g.setAttribute(k, this.geo.attributes[k]); this.ca = ['cA', 'cB', 'cC'].map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }); g.instanceCount = 0; this.ccap = cap;
+  }
+  // cA: x, y, z, yaw. cB: row now, row before, blend, scale. cC: dissolve, flash, seed, lean
+  crowdNodes() {
+    const A = attribute('cA', 'vec4'), B = attribute('cB', 'vec4'), C = attribute('cC', 'vec4'), pos = Fn(() => {
+      const si = attribute('aSki', 'vec4'), sw = attribute('aSkw', 'vec4'), r1 = int(B.x.add(.5)), r0 = int(B.y.add(.5)), r = [vec4(0).toVar(), vec4(0).toVar(), vec4(0).toVar()];
+      for (const k of ['x', 'y', 'z', 'w']) { const b = int(si[k].add(.5)).mul(3); for (let i = 0; i < 3; i++) r[i].addAssign(mix(textureLoad(this.ctex, ivec2(b.add(i), r0)), textureLoad(this.ctex, ivec2(b.add(i), r1)), B.z).mul(sw[k])); }
+      const cy = cos(A.w), sy = sin(A.w), cl = cos(C.w), sl = sin(C.w), turn = (v) => { const y = v.y.mul(cl).sub(v.z.mul(sl)), z = v.y.mul(sl).add(v.z.mul(cl)); return vec3(v.x.mul(cy).add(z.mul(sy)), y, z.mul(cy).sub(v.x.mul(sy))); };
+      const p = vec4(positionGeometry, 1), n = normalGeometry; normalLocal.assign(normalize(turn(vec3(dot(r[0].xyz, n), dot(r[1].xyz, n), dot(r[2].xyz, n)).toVar()))); return turn(vec3(dot(r[0], p), dot(r[1], p), dot(r[2], p)).toVar()).mul(B.w).add(A.xyz);
+    })(); return { pos, st: varying(C) };
+  }
+  // which row of the baked texture shows a clip at time t
+  row(name, t, loop) { const a = this.at[name] || this.at.Walk, d = (a.n - 1) / 30; return a.r + (loop ? Math.floor(((t / d) % 1 + 1) % 1 * (a.n - 1)) : Math.min(a.n - 1, Math.max(0, Math.floor(t * 30)))); }
+  put(i, x, y, z, yaw, r1, r0, k, s, dis, fl, seed, lean) { const [a, b, c] = this.ca; a.setXYZW(i, x, y, z, yaw); b.setXYZW(i, r1, r0, k, s); c.setXYZW(i, dis, fl, seed, lean); }
   // vertex position in the world; also hands the skinned normal to the material
   nodes() {
     const row = int(instanceIndex), at = (x) => textureLoad(this.tex, ivec2(x, row)), pos = Fn(() => {
@@ -51,15 +74,16 @@ export class Puppet {
 
 // Cheap cloth: each strip is a short rope of points (Verlet), pulled gently towards its tailored shape, pushed by wind and by the legs, and tied to its neighbours.
 export class Cloth {
-  constructor(pup) { this.p = pup; this.c = pup.chains.map((c) => ({ x: new Float32Array(c.R.length * 3), o: new Float32Array(c.R.length * 3), t: new Float32Array(c.R.length * 3) })); this.fresh = true; }
+  constructor(pup) { this.p = pup; this.c = pup.chains.map((c) => ({ x: new Float32Array(c.R.length * 3), o: new Float32Array(c.R.length * 3), t: new Float32Array(c.R.length * 3) })); this.fresh = true; this.vs = []; this.vi = 0; }
+  vec() { return (this.vs[this.vi++] ||= new THREE.Vector3()); }
   step(a, s, dt, wind, time) {
     const P = this.p, h = Math.min(dt, .033), limp = this.limp; let far = this.fresh;
     P.chains.forEach((c, i) => { const q = this.c[i], o = c.anchor * 12; c.R.forEach((r, j) => { q.t[j * 3] = px(a, o, r[0], r[1], r[2]); q.t[j * 3 + 1] = py(a, o, r[0], r[1], r[2]); q.t[j * 3 + 2] = pz(a, o, r[0], r[1], r[2]);
       if (c.skirt && j) { const w = Math.min(1, Math.max(0, .5 + r[0] * 3)), k = (limp ? 1 : .85) * Math.min(1, j * .6), b = r[1] > .53 ? 'UpLeg' : 'Leg'; for (const [S, u] of [['Left', w], ['Right', 1 - w]]) { const e = P.id[S + b] * 12; v0.set(px(a, e, r[0], r[1], r[2]), py(a, e, r[0], r[1], r[2]), pz(a, e, r[0], r[1], r[2])); v1.addVectors(S === 'Left' ? v2.set(0, 0, 0) : v1, v0.multiplyScalar(u)); } q.t[j * 3] += (v1.x - q.t[j * 3]) * k; q.t[j * 3 + 1] += (v1.y - q.t[j * 3 + 1]) * k; q.t[j * 3 + 2] += (v1.z - q.t[j * 3 + 2]) * k; } }); if (Math.hypot(q.x[0] - q.t[0], q.x[2] - q.t[2]) > 1.6 * s) far = true; });
     if (far) { this.c.forEach((q) => { q.x.set(q.t); q.o.set(q.t); }); this.fresh = false; }
     // the skirt wraps both legs like a hull: each strand point must lie further out, along its own outward direction, than either leg at that height
-    const wall = []; if (P.skirts.length) { const o = P.id.Hips * 12, M = P.id, legAt = (S, y) => { const U = P.rest[M[S + 'UpLeg']], L = P.rest[M[S + 'Leg']], F = P.rest[M[S + 'Foot']], b = y > L[1], A = b ? U : L, B = b ? L : F, t = Math.min(1, Math.max(0, (A[1] - y) / (A[1] - B[1] || 1))), e = M[S + (b ? 'UpLeg' : 'Leg')] * 12, r = [0, 1, 2].map((d) => A[d] + (B[d] - A[d]) * t); return new THREE.Vector3(px(a, e, ...r), py(a, e, ...r), pz(a, e, ...r)); };
-      P.skirts.forEach((ci, n) => { const R = P.chains[ci].R; for (let j = 1; j < R.length; j++) { const pt = (wall[j] ||= [legAt('Left', R[j][1]), legAt('Right', R[j][1])]), dx = R[j][0], dz = R[j][2] - .07, l = Math.hypot(dx, dz) || 1, u = new THREE.Vector3((a[o] * dx + a[o + 2] * dz) / l / s, (a[o + 4] * dx + a[o + 6] * dz) / l / s, (a[o + 8] * dx + a[o + 10] * dz) / l / s); (this.push ||= [])[n * 4 + j] = [u, Math.max(u.dot(pt[0]), u.dot(pt[1])) + (.125 - j * .006) * s]; } }); }
+    this.vi = 0; const wall = []; if (P.skirts.length) { const o = P.id.Hips * 12, M = P.id, legAt = (S, y) => { const U = P.rest[M[S + 'UpLeg']], L = P.rest[M[S + 'Leg']], F = P.rest[M[S + 'Foot']], b = y > L[1], A = b ? U : L, B = b ? L : F, t = Math.min(1, Math.max(0, (A[1] - y) / (A[1] - B[1] || 1))), e = M[S + (b ? 'UpLeg' : 'Leg')] * 12, r = [0, 1, 2].map((d) => A[d] + (B[d] - A[d]) * t); const v = this.vec(); return v.set(px(a, e, r[0], r[1], r[2]), py(a, e, r[0], r[1], r[2]), pz(a, e, r[0], r[1], r[2])); };
+      P.skirts.forEach((ci, n) => { const R = P.chains[ci].R; for (let j = 1; j < R.length; j++) { const pt = (wall[j] ||= [legAt('Left', R[j][1]), legAt('Right', R[j][1])]), dx = R[j][0], dz = R[j][2] - .07, l = Math.hypot(dx, dz) || 1, u = this.vec().set((a[o] * dx + a[o + 2] * dz) / l / s, (a[o + 4] * dx + a[o + 6] * dz) / l / s, (a[o + 8] * dx + a[o + 10] * dz) / l / s); (this.push ||= [])[n * 4 + j] = [u, Math.max(u.dot(pt[0]), u.dot(pt[1])) + (.125 - j * .006) * s]; } }); }
     const hull = () => P.skirts.forEach((ci, n) => { const x = this.c[ci].x; for (let j = 1; j < P.chains[ci].R.length; j++) { const [u, m] = this.push[n * 4 + j], e = j * 3, d = m - (x[e] * u.x + x[e + 1] * u.y + x[e + 2] * u.z); if (d > 0) { x[e] += u.x * d; x[e + 1] += u.y * d; x[e + 2] += u.z * d; } } });
     P.chains.forEach((c, i) => { const q = this.c[i], n = c.R.length, damp = Math.exp(-(c.skirt ? 5.5 : 2.6) * h); q.x[0] = q.t[0]; q.x[1] = q.t[1]; q.x[2] = q.t[2];
       for (let j = 1; j < n; j++) { const e = j * 3, k = 1 - Math.exp(-(limp ? (c.skirt ? 22 : .4) : (c.skirt ? 13 : 5) / j) * h), g = Math.sin(time * 2.3 + i * 1.9 + j) * .5 + .8; const f = [wind.x * g * 2.2, -9 * (c.skirt ? .5 : 1), wind.y * g * 2.2]; for (let d = 0; d < 3; d++) { const x = q.x[e + d]; let vx = (x - q.o[e + d]) * damp; q.o[e + d] = x; q.x[e + d] = x + vx + f[d] * h * h; q.x[e + d] += (q.t[e + d] - q.x[e + d]) * k; } } });
@@ -80,10 +104,14 @@ const frame = (out, X, Y) => { const y = Y.clone().normalize(), z = X.clone().cr
 export class Ragdoll {
   // rest: joint name -> model position; now: joint name -> world Vector3
   constructor(rest, now, s, vel, spin = 3, world = null) {
-    this.rest = rest; this.s = s; this.w = world; this.t = 0; this.acc = 0; this.R = PT.map((n) => new THREE.Vector3().fromArray(rest[n])); this.x = PT.map((n) => now(n)); const H = this.x[0].clone();
-    this.o = this.x.map((p, i) => { const up = (p.y - H.y) / s; return p.clone().addScaledVector(v0.set(vel.x * (1 + up * .55) + (Math.random() - .5) * spin, vel.y + (Math.random() - .3) * spin * .5, vel.z * (1 + up * .55) + (Math.random() - .5) * spin), -1 / 60); });
-    const D = (a, b) => this.R[K[a]].distanceTo(this.R[K[b]]) * s; this.sk = STICK.map(([a, b]) => [K[a], K[b], D(a, b)]); this.li = LIMIT.map(([a, b, k]) => [K[a], K[b], D(a, b) * k]); this.rad = PT.map((n) => (/Hips|Spine2/.test(n) ? .13 : /Head|Arm$|UpLeg|Neck/.test(n) ? .1 : .05) * s); this.q = {}; this.pos = {}; for (const n of ['Hips', 'Spine', 'Spine2', 'Neck', 'Head', ...SIDE.flatMap((k) => ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'].map((x) => k + x))]) { this.q[n] = new THREE.Quaternion(); this.pos[n] = new THREE.Vector3(); }
-    const r = (n) => this.R[K[n]]; this.rp = frame(new THREE.Quaternion(), r('LeftUpLeg').clone().sub(r('RightUpLeg')), r('Spine2').clone().sub(r('Hips'))).invert(); this.rc = frame(new THREE.Quaternion(), r('LeftArm').clone().sub(r('RightArm')), r('Neck').clone().sub(r('Spine2'))).invert(); this.solve();
+    this.rest = rest; this.R = PT.map((n) => new THREE.Vector3().fromArray(rest[n])); this.x = PT.map(() => new THREE.Vector3()); this.o = PT.map(() => new THREE.Vector3()); this.q = {}; this.pos = {}; for (const n of ['Hips', 'Spine', 'Spine2', 'Neck', 'Head', ...SIDE.flatMap((k) => ['Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot'].map((x) => k + x))]) { this.q[n] = new THREE.Quaternion(); this.pos[n] = new THREE.Vector3(); }
+    const r = (n) => this.R[K[n]], D = (a, b) => this.R[K[a]].distanceTo(this.R[K[b]]); this.sk0 = STICK.map(([a, b]) => D(a, b)); this.li0 = LIMIT.map(([a, b, k]) => D(a, b) * k); this.sk = STICK.map(([a, b]) => [K[a], K[b], 0]); this.li = LIMIT.map(([a, b]) => [K[a], K[b], 0]); this.rad = PT.map(() => 0); this.rp = frame(new THREE.Quaternion(), r('LeftUpLeg').clone().sub(r('RightUpLeg')), r('Spine2').clone().sub(r('Hips'))).invert(); this.rc = frame(new THREE.Quaternion(), r('LeftArm').clone().sub(r('RightArm')), r('Neck').clone().sub(r('Spine2'))).invert(); this.start(now, s, vel, spin, world);
+  }
+  // the same doll can fall again and again
+  start(now, s, vel, spin = 3, world = null) {
+    this.s = s; this.w = world; this.t = this.acc = this.m = this.still = 0; PT.forEach((n, i) => this.x[i].copy(now(n))); const hy = this.x[0].y;
+    this.x.forEach((p, i) => { const up = (p.y - hy) / s; this.o[i].copy(p).addScaledVector(v0.set(vel.x * (1 + up * .55) + (Math.random() - .5) * spin, vel.y + (Math.random() - .3) * spin * .5, vel.z * (1 + up * .55) + (Math.random() - .5) * spin), -1 / 60); });
+    this.sk.forEach((e, i) => { e[2] = this.sk0[i] * s; }); this.li.forEach((e, i) => { e[2] = this.li0[i] * s; }); PT.forEach((n, i) => { this.rad[i] = (/Hips|Spine2/.test(n) ? .13 : /Head|Arm$|UpLeg|Neck/.test(n) ? .1 : .05) * s; }); this.solve(); return this;
   }
   blast(x, y, z, k) { this.x.forEach((p, i) => { v0.set(p.x - x, p.y - y + .6, p.z - z); const l = v0.length() || 1; this.o[i].addScaledVector(v0, -k * (.6 + Math.random() * .8) / l / Math.max(1, l) / 60); }); this.still = 0; }
   // muscles: how hard every point is pulled back to where the animation wants it. 0 is limp, .3 is standing firm
@@ -109,4 +137,7 @@ export class Ragdoll {
   }
   toMats(pup, a) { for (const n in this.q) { const p = this.pos[n], i = pup.id[n]; seat(a, i * 12, this.q[n], p.x, p.y, p.z, this.s, pup.rest[i]); } for (const e of ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) { const i = pup.id[e] * 12; a.copyWithin(pup.id[e + 'End'] * 12, i, i + 12); } }
 }
-export function dropPuppet(pup, a, s, vel, spin, world) { const rest = {}; for (const n in pup.id) rest[n] = pup.rest[pup.id[n]]; const g = new Ragdoll(rest, (n) => pup.joint(a, pup.id[n], new THREE.Vector3()), s, vel, spin, world); if (pup.skirts.length) g.max = [[K.LeftFoot, K.RightFoot, .3 * s], [K.LeftLeg, K.RightLeg, .27 * s]]; return g; } // a sari keeps the legs together
+export function dropPuppet(pup, a, s, vel, spin, world) {
+  const now = (n) => pup.joint(a, pup.id[n]); let g = pup.rags.pop(); if (g) g.start(now, s, vel, spin, world); else { const rest = {}; for (const n in pup.id) rest[n] = pup.rest[pup.id[n]]; g = new Ragdoll(rest, now, s, vel, spin, world); }
+  if (pup.skirts.length) g.max = [[K.LeftFoot, K.RightFoot, .3 * s], [K.LeftLeg, K.RightLeg, .27 * s]]; return g; // a sari keeps the legs together
+}

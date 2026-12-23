@@ -46,8 +46,8 @@ export default function App() {
           <div className="pow">{Object.entries(r.pow).map(([k, l]) => <span key={k} title={POWERS[k][0]}><Icon id={'p' + k} /><b>{l}</b></span>)}</div>
           {r.boss && <div className="boss"><span>{r.boss.name}</span><i><b style={{ transform: `scaleX(${Math.max(0, r.boss.k)})` }} /></i></div>}
           {s.hurt > 0 && <div className="ouch" key={s.hurt} />}</>}
-        {cat ? <div className="top"><strong>{cat.got}</strong><em>of {cat.all} marigold garlands</em></div> : <div className="top"><strong>{r ? r.left : s.broken}</strong><em>{r ? `spirits left, wave ${r.wave} of ${r.waves}` : 'broken'}</em></div>}
-        {cat?.place && !cat.run && <aside className="place" key={cat.place.id}><b>{cat.place.name}</b><i lang="ne">{cat.place.np}</i><p>{cat.place.text}</p><small>{cat.found} of 12 places found</small></aside>}
+        {cat ? <div className="top"><span className="mini"><Icon id="garland" /></span><strong>{cat.got}</strong><em>of {cat.all} marigold garlands</em></div> : <div className="top"><strong>{r ? r.left : s.broken}</strong><em>{r ? `spirits left, wave ${r.wave} of ${r.waves}` : 'broken'}</em></div>}
+        {cat?.place && !cat.run && <aside className="place" key={cat.place.id}><span className="mini"><Icon id="map" /></span><b>{cat.place.name}</b><i lang="ne">{cat.place.np}</i><p>{cat.place.text}</p><small>{cat.found} of 12 places found</small></aside>}
         {cat?.run && <div className={`run ${cat.run.t > cat.run.par ? 'late' : ''}`}><span>{cat.run.name}</span><b>{cat.run.t.toFixed(1)}</b><em>hoop {cat.run.n} of {cat.run.all}, aim for {cat.run.par} s</em></div>}
         {!cat && s.combo > 2 && <div className={`streak t${s.tier}`}><b key={s.combo}>{s.combo}</b><span>{s.tier ? TIERS[s.tier][1] : 'hits'}</span></div>}
         <button className="pause" aria-label="Pause and menu" onClick={() => eng.current.pause(true)}><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" /></svg></button>

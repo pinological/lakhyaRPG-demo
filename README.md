@@ -53,4 +53,4 @@ Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (
 
 The houses around the square break too. `source/lakhya.tcraft` (86 MB) is not in the repository.
 
-Spirit image prompts: [docs/spirit-prompts.md](docs/spirit-prompts.md)
+Spirit image prompts: [docs/spirit-prompts.md](docs/spirit-prompts.md), and three more: [docs/spirit-prompts-2.md](docs/spirit-prompts-2.md)

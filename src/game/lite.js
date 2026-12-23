@@ -1,6 +1,7 @@
 // What a tablet or phone needs: lighter meshes, painted shadows and a small noise texture instead of per-pixel noise maths.
 import * as THREE from 'three/webgpu';
 import { attribute, positionGeometry, uv, vec4, smoothstep, length, float } from 'three/tsl';
+import { mobile, handheld } from './env.js';
 import { MeshoptSimplifier as S } from 'three/addons/libs/meshopt_simplifier.module.js';
 
 // fewer triangles over the same points, so skinning, UVs and textures stay valid
@@ -25,11 +26,18 @@ export function noiseTex() {
 // soft round shadows under everyone, one draw for all of them
 export class Blobs {
   constructor(scene) {
-    const b = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), g = this.g = new THREE.InstancedBufferGeometry(); g.index = b.index; for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, b.attributes[k]); this.a = new THREE.InstancedBufferAttribute(new Float32Array(48 * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iB', this.a); g.instanceCount = 0;
+    const b = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), g = this.g = new THREE.InstancedBufferGeometry(); g.index = b.index; for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, b.attributes[k]); this.a = new THREE.InstancedBufferAttribute(new Float32Array(128 * 4), 4); this.a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('iB', this.a); g.instanceCount = 0;
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false }), p = attribute('iB', 'vec4'); m.fog = false; m.positionNode = positionGeometry.mul(p.w).add(p.xyz); m.colorNode = vec4(0, 0, 0, smoothstep(float(.5), float(.05), length(uv().sub(.5))).mul(.62)); m.polygonOffset = true; m.polygonOffsetFactor = -3; m.polygonOffsetUnits = -3;
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 1; scene.add(o); this.n = 0;
   }
   begin() { this.n = 0; }
-  add(x, z, r) { if (this.n < 48) this.a.setXYZW(this.n++, x, .035, z, r); }
+  add(x, z, r) { if (this.n < 128) this.a.setXYZW(this.n++, x, .035, z, r); }
   end() { this.g.instanceCount = this.n; this.a.needsUpdate = true; }
+}
+// A phone cannot see the difference between a 2048 and a 1024 texture on its screen, but it pays four times the memory for it.
+const SMALL = [[/_sky$/, 2048], [/^(lakhya_(albedo|normal)|(khyah|kichkandi|kali)_albedo|\w+_diff)$/, 1024], [/^(khyah|kichkandi|kali)_(emissive|orm)$/, 256], [/./, 512]];
+export async function loadTex(tl, n) {
+  const url = `/tex/${n}.jpg`; if (!(mobile || handheld) || typeof createImageBitmap === 'undefined') return tl.loadAsync(url);
+  try { const b = await (await fetch(url)).blob(), full = await createImageBitmap(b, { imageOrientation: /^(lakhya|khyah|kichkandi|kali)_/.test(n) ? 'from-image' : 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), most = SMALL.find(([r]) => r.test(n))[1], k = Math.min(1, most / full.width); let im = full; if (k < 1) { im = await createImageBitmap(full, { resizeWidth: Math.round(full.width * k), resizeHeight: Math.round(full.height * k), resizeQuality: 'high' }); full.close(); }
+    const t = new THREE.Texture(im); t.flipY = false; t.needsUpdate = true; return t; } catch { return tl.loadAsync(url); }
 }

@@ -19,6 +19,7 @@ export function Settings({ eng }) {
     {Flip({ name: 'Sound off', k: 'muted', on: (v) => mute(v) })}
     {Flip({ name: 'Show frame rate', k: 'fps' })}
     <div className="opt wide"><span>Graphics{next && <small>This restarts the page. {run ? 'Your night continues from the start of this wave.' : 'Your progress is kept.'}</small>}</span><div className="seg">{[['lite', 'Light'], ['fast', 'Medium'], ['high', 'High'], ['ultra', 'Ultra']].map(([k, n]) => <button key={k} aria-pressed={q === k} disabled={!gpu && (k === 'high' || k === 'ultra')} className={q === k ? 'on' : next === k ? 'next' : ''} onClick={() => { if (k === q) return go2(null); if ((k === 'lite') !== (q === 'lite') && next !== k) return go2(k); go2(null); eng.current.graphics(k); }}>{next === k ? 'Restart' : n}</button>)}</div></div>
+    {'gpu' in navigator && <div className="opt wide"><span>Graphics engine<small>{run ? 'Changing it restarts the page. Your night continues from the start of this wave.' : 'Changing it restarts the page.'}</small></span><div className="seg">{[[true, 'WebGPU'], [false, 'WebGL']].map(([v, n]) => <button key={n} aria-pressed={eng.current.webgpu === v} className={eng.current.webgpu === v ? 'on' : ''} onClick={() => { if (eng.current.webgpu !== v) eng.current.engine(v ? 'webgpu' : 'webgl'); }}>{n}</button>)}</div></div>}
     <div className="opt wide"><span>Sharpness</span><div className="seg">{[[0, 'Auto'], [.7, 'Low'], [1, 'Normal'], [1.5, 'Sharp'], [2, 'Finest']].filter(([v]) => v <= Math.max(1, devicePixelRatio + .3)).map(([v, n]) => <button key={n} aria-pressed={c.sharp === v} className={c.sharp === v ? 'on' : ''} onClick={() => eng.current.sharp(v)}>{n}</button>)}</div></div>
     {!run && <button className="opt" onClick={() => eng.current.weather.cycle()}><span>Weather</span><b>{w}</b></button>}
     {!run && <button className="opt warn" onClick={() => { if (!sure) return ask(true); save({ embers: 0, perm: {}, best: 0, nights: 0, won: 0, friend: false, night: null, garl: null, places: [] }); ask(false); }}><span>{sure ? 'Tap again to erase everything' : 'Erase saved progress'}</span></button>}
@@ -38,14 +39,14 @@ export function Title({ eng, start }) {
     {s.error ? <p className="err">The game could not start: {s.error}. Try the latest Chrome or Edge.</p> : !s.ready ? <><p>Spirits come for the old square tonight. Burn them before the houses fall.</p><div className="load"><i style={{ transform: `scaleX(${s.progress})` }} /><span>{s.stage}</span></div></> : <nav className="main">
       {n && <button className="go" onClick={() => start('continue')}>Continue the night<small>Wave {n.wave + 1}, level {n.lv + 1}</small></button>}
       <button className={n ? 'go alt' : 'go'} onClick={() => start('night')}>{n ? 'Start a new night' : 'Defend the night'}</button>
-      <button className="go cat" onClick={() => start('cat')}>Play as Kali the Cat</button>
+      <button className="go cat" onClick={() => start('cat')}><span className="mini"><Icon id="moon" /></span>Play as Kali the Cat</button>
       <div className="small"><button onClick={() => go('shrine')}>Shrine<b>{v.embers}</b></button><button onClick={() => start('free')}>Roam</button><button onClick={() => go('how')}>How to play</button><button onClick={() => go('set')}>Settings</button></div><p className="soon">Full Android game coming soon 🙏</p></nav>}
   </div></section>;
 }
 export function Pause({ eng }) {
   const s = useGame(), [page, go] = useState('home'), g = eng.current;
   if (page !== 'home') return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ set: 'Settings', how: 'How to play', places: 'Places' }[page]}</h2>{page === 'set' ? <Settings eng={eng} /> : page === 'places' ? <Places /> : <How />}</section>;
-  return <section className="sheet menu"><h2>Paused</h2><nav className="col"><button className="go" autoFocus onClick={() => g.pause(false)}>Carry on</button><button className="go alt" onClick={() => go('set')}>Settings</button><button className="go alt" onClick={() => go('how')}>How to play</button>{s.cat && <button className="go alt" onClick={() => go('places')}>Places found</button>}
+  return <section className="sheet menu"><h2>Paused</h2><nav className="col"><button className="go" autoFocus onClick={() => g.pause(false)}>Carry on</button><button className="go alt" onClick={() => go('set')}>Settings</button><button className="go alt" onClick={() => go('how')}>How to play</button>{s.cat && <button className="go alt" onClick={() => go('places')}><span className="mini"><Icon id="map" /></span>Places found</button>}
     {!s.run && <button className="go alt" onClick={() => { set({ menu: null }); g.begin(s.cat ? 'free' : 'cat'); }}>{s.cat ? 'Switch to Lakhey' : 'Switch to Kali'}</button>}
     <button className="go alt" onClick={() => g.toMenu()}>Main menu</button></nav>{s.run && <p>Leaving is safe. The night continues from the start of this wave.</p>}</section>;
 }
