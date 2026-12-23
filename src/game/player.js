@@ -51,7 +51,7 @@ export class Player {
     const d = Math.atan2(Math.sin(this.yaw - this.root.rotation.y), Math.cos(this.yaw - this.root.rotation.y)); this.root.rotation.y += d * (1 - Math.exp(-14 * dt)); this.turn = d;
     this.mv.undo(); this.mx.update(dt); this.mv.note(); this.mv.update(dt); this.springs(dt); this.root.updateMatrixWorld(true);
     if (this.ground && sp > 1) { this.step += dt * (sp > 7 ? 5.2 : 3.6); if (this.step > 1) { this.step = 0; sfx.bells(); if (sp > 7) this.fx.dust({ x: this.pos.x, y: -.1, z: this.pos.z }, .25, 1); } }
-    this.flames(dt, st);
+    if (!this.hidden) this.flames(dt, st);
   }
   springs(dt) { // hair, skirt and sash lag behind the body
     v.copy(this.vel).applyAxisAngle(ax.set(0, 1, 0), -this.root.rotation.y); const acX = (v.x - this.lv.x) / Math.max(dt, .008), acZ = (v.z - this.lv.z) / Math.max(dt, .008); this.lv.lerp(v, 1 - Math.exp(-20 * dt)); this.root.updateMatrixWorld(true); const T0 = this.fx.time, h = Math.min(dt, .033);

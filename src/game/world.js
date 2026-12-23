@@ -22,11 +22,10 @@ export class World {
   fence(x, z) { const c = THREE.MathUtils.clamp; let b = null, m = 1e9; for (const [x0, x1, z0, z1] of ZONES) { const u = c(x, x0, x1), v = c(z, z0, z1), d = (u - x) ** 2 + (v - z) ** 2; if (d < m) { m = d; b = [u, v]; if (!d) break; } } return b; }
   _mats() {
     const { tex, shatter, man } = this.A, S = { brick: ['brick', .5], plaster: ['plaster', .45, 0xd8c6ae], lime: ['stone', .5, 0xffffff], roof: ['roof', .6, 0xb87a5e], wood: ['wood', .9, 0xb08058], stone: ['stone', .5, 0xb0a89c] };
-    this.maxFrame = man.pot.frames - 1; const W = 1 + man.pot.frames * 2, H = shatter.length / 4 / W; let row = 0;
-    for (const k in man) if (man[k].shards) { man[k].row = row; row += man[k].shards; }
-    const st = new THREE.DataTexture(shatter, W, H, THREE.RGBAFormat, THREE.FloatType); st.needsUpdate = true;
+    this.maxFrame = man.pot.frames - 1; const W = 1 + man.pot.frames * 2, H = shatter.length / 4 / W; // man[k].row: where its first recording starts (tools/record_collapses.py)
+    const st = new THREE.DataTexture(shatter, W, H, THREE.RGBAFormat, THREE.HalfFloatType); st.needsUpdate = true;
     const u = (k) => uniform(0).onObjectUpdate(({ object }) => object.userData.s?.[k] ?? 0);
-    // Baked collapse: a 15 FPS table of shard poses. The GPU blends neighbouring frames, so there is no CPU physics.
+    // Recorded collapse, four different ones for every prop: a 15 FPS table of shard poses. The GPU blends neighbouring frames, so there is no CPU physics.
     const f = u('frame'), r = int(u('row')).add(int(attribute('_shard', 'float').add(.5))), f0 = floor(f), k = f.sub(f0), at = (x) => textureLoad(st, ivec2(int(x), r));
     const f1 = min(f0.add(1), this.maxFrame), pv = at(float(0)).xyz, p = mix(at(f0.mul(2).add(1)).xyz, at(f1.mul(2).add(1)).xyz, k), q = normalize(mix(at(f0.mul(2).add(2)), at(f1.mul(2).add(2)), k));
     const rot = (v) => v.add(cross(q.xyz, cross(q.xyz, v).add(v.mul(q.w))).mul(2)), push = vec3(u('dx'), 0, u('dz')).mul(clamp(f.div(14), 0, 1).oneMinus().pow(2).oneMinus()), sink = u('sink');
@@ -115,7 +114,7 @@ export class World {
   hit(x, y, z, m = .25) { if (y < .12) return 'ground'; for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < (y < .5 ? 1.44 : y < 3.4 ? .42 : 0) + m) return t; } if (Math.abs(x) > 33.5 || Math.abs(z) > 33.5) return 'house'; for (const p of this.blocks) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
   collide(o, rad, housesOnly, skip) {
     for (const p of this.blocks) { if (p.state || p === skip || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const ex = p.hx * (p.solid ? .98 : .92) + rad, ez = p.hz * (p.solid ? .98 : .92) + rad; if (Math.abs(u) < ex && Math.abs(v) < ez) { if (ex - Math.abs(u) < ez - Math.abs(v)) u = Math.sign(u || 1) * ex; else v = Math.sign(v || 1) * ez; o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; } }
-    const far = env.day.value > .5 && o.z < -26; if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = 1.44 + rad; if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
+    const far = this.open && o.z < -26; if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = 1.44 + rad; if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
     if (far) { [o.x, o.z] = this.fence(o.x, o.z, o.z); return; } o.x = THREE.MathUtils.clamp(o.x, -LIM, LIM); o.z = THREE.MathUtils.clamp(o.z, -LIM, LIM);
   }
   harm(p, dmg, x, z, push = 1) { if (p.state) return false; p.hp -= dmg; if (p.hp <= 0) { this.shatter(p, x, z, push); return true; } p.s.jolt = p.house ? .01 : .035; if (p.name === 'bell') from(p.x, p.z).bell(); this.fx.dust({ x: p.x, y: p.h * .3, z: p.z }, Math.min(p.hx, 2), 4); return false; }
@@ -123,10 +122,12 @@ export class World {
     this.foe = foe; if (!foe) this.onArea(x, y, z, r, dmg); let n = 0; for (const p of this.props) { if (p.state) continue; const a = x - p.x, b = z - p.z, u = Math.max(0, Math.abs(a * p.c - b * p.n) - p.hx), v = Math.max(0, Math.abs(a * p.n + b * p.c) - p.hz), w = Math.max(0, y - p.h); if (Math.hypot(u, v, w) > r || (this.spare && p.house)) continue; if (this.harm(p, !foe && this.hold && p.house ? dmg * .5 : dmg, x, z, push)) n++; } this.foe = false; return n;
   }
   shatter(p, x, z, push = 1) {
-    this.rest(p, false); this.dirty = 5; p.state = 1; p.t = 0; if (p.h > 1) this.field.touch(p); p.g.visible = false; p.sh.visible = true; Object.assign(p.s, { frame: 0, sink: 0, jolt: 0 }); let a = p.x - x, b = p.z - z; const l = Math.hypot(a, b) || 1, k = push * (p.core ? .5 : 1.3) / l; a *= k; b *= k; p.s.dx = a * p.c - b * p.n; p.s.dz = a * p.n + b * p.c;
+    this.rest(p, false); this.dirty = 5; p.state = 1; p.t = 0; if (p.h > 1) this.field.touch(p); p.g.visible = false; p.sh.visible = true; this.take(p, push); Object.assign(p.s, { frame: 0, sink: 0, jolt: 0 }); let a = p.x - x, b = p.z - z; const l = Math.hypot(a, b) || 1, k = push * (p.core ? .5 : 1.3) / l; a *= k; b *= k; p.s.dx = a * p.c - b * p.n; p.s.dz = a * p.n + b * p.c;
     const big = p.h > 3, q = { x: p.x, y: .2, z: p.z }; this.fx.dust(q, Math.max(p.hx, p.hz) * .8, big ? 26 : 5); if (big) for (let i = 1; i < 5; i++) this.fx.after(i * .28, () => this.fx.dust(q, p.hx, 9)); this.fx.sparks({ x: p.x, y: p.h * .4, z: p.z }, big ? 40 : 10, 5); from(p.x, p.z).crash(big ? 1.3 : .6); if (p.name === 'bell') sfx.bell(); if (p.light) p.light.intensity = 5; this.broken++; this.onBreak(p, big);
   }
-  ruin(p) { this.rest(p, false); this.dirty = 5; p.state = 1; p.t = 9; p.g.visible = false; p.sh.visible = true; Object.assign(p.s, { frame: this.maxFrame, sink: .7, jolt: 0, dx: 0, dz: 0 }); this.field?.touch(p); }
+  // which recording to play. 0: falls forward, 1: straight down, 2: leans over sideways, 3: blown out. A hard blow blows it out more often, and never the same one twice running
+  take(p, push = 1) { const d = this.A.man[p.name]; if (!d?.takes) return; let i = push > 1.9 && Math.random() < .5 ? 3 : Math.floor(Math.random() * d.takes); if (i === this.lastTake) i = (i + 1) % d.takes; this.lastTake = i; p.s.row = d.row + i * d.shards; }
+  ruin(p) { this.take(p); this.rest(p, false); this.dirty = 5; p.state = 1; p.t = 9; p.g.visible = false; p.sh.visible = true; Object.assign(p.s, { frame: this.maxFrame, sink: .7, jolt: 0, dx: 0, dz: 0 }); this.field?.touch(p); }
   restore(p) { this.dirty = Math.max(this.dirty, 1); p.state = 0; if (p.h > 1) this.field.touch(p); p.hp = p.max; p.sh.visible = false; p.g.visible = true; p.g.scale.setScalar(.01); this.fx.tween(.5, (k) => { const e = 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; p.g.scale.setScalar(Math.max(.01, e)); }); this.fx.sparks({ x: p.x, y: .3, z: p.z }, 14, 3, { up: 3, g: 1 }); if (p.light) p.light.intensity = 11; }
   // height of the top surface of every kind of prop, on a fine grid, so a cat can walk on it
   heights() {

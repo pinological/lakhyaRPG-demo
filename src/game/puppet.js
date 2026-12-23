@@ -4,6 +4,7 @@ import * as THREE from 'three/webgpu';
 import { Fn, attribute, sin, cos, mix, textureLoad, instanceIndex, int, ivec2, vec3, vec4, dot, normalize, positionGeometry, normalGeometry, normalLocal, varying } from 'three/tsl';
 
 const LOOSE = /^(Hair|Pallu|Skirt[A-Z]|Flap[FB])(\d|End)$/, v0 = new THREE.Vector3(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), m0 = new THREE.Matrix4();
+const FALL = 46; // pictures in one recorded death, at 30 a second
 export const clean = (n) => n.replace('mixamorig', '');
 const put = (e, a, o) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) a[o + r * 4 + c] = e[c * 4 + r]; };
 // 3x4 (rows) times point
@@ -16,8 +17,9 @@ function seat(a, o, q, x, y, z, s, r) {
 
 export class Puppet {
   constructor(gltf, cap) {
-    const root = gltf.scene; root.updateMatrixWorld(true); let sk; root.traverse((o) => { if (o.isSkinnedMesh) sk = o; }); const bones = sk.skeleton.bones, inv = sk.skeleton.boneInverses, nb = this.nb = bones.length; this.cap = cap;
-    this.id = {}; bones.forEach((b, i) => { this.id[clean(b.name)] = i; }); this.rest = inv.map((m) => new THREE.Vector3().setFromMatrixPosition(m0.copy(m).invert()).toArray());
+    const root = gltf.scene; root.updateMatrixWorld(true); let sk; root.traverse((o) => { if (o.isSkinnedMesh) sk = o; }); const bones = [...sk.skeleton.bones], inv = [...sk.skeleton.boneInverses], tips = {}; { const at = (n) => bones.findIndex((b) => clean(b.name) === n), P = (i) => new THREE.Vector3().setFromMatrixPosition(m0.copy(inv[i]).invert()); if (at('HeadEnd') < 0) for (const n of ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot']) { const i = at(n), p = P(i), d = n === 'Head' ? new THREE.Vector3(0, .32, .02) : n.endsWith('Foot') ? new THREE.Vector3(0, -.09, .2) : P(i).sub(P(at(n.replace('Hand', 'ForeArm')))).setLength(.18); tips[bones.length] = [n + 'End', p.add(d).toArray()]; bones.push(bones[i]); inv.push(inv[i]); } } // Lakhey's skeleton has no tips: they move with the bone they belong to
+    const nb = this.nb = bones.length; this.cap = cap;
+    this.id = {}; bones.forEach((b, i) => { this.id[tips[i] ? tips[i][0] : clean(b.name)] = i; }); this.rest = inv.map((m, i) => (tips[i] ? tips[i][1] : new THREE.Vector3().setFromMatrixPosition(m0.copy(m).invert()).toArray()));
     this.core = bones.map((b, i) => i).filter((i) => !LOOSE.test(clean(bones[i].name)));
     const ch = {}; for (const n in this.id) { const k = n.match(LOOSE); if (k) (ch[k[1]] ||= []).push([k[2] === 'End' ? 9 : +k[2], this.id[n]]); }
     this.chains = Object.keys(ch).sort().map((n) => { const ids = ch[n].sort((a, b) => a[0] - b[0]).map((x) => x[1]), R = ids.map((i) => this.rest[i]), seg = R.slice(1).map((r, i) => { const d = r.map((x, j) => x - R[i][j]), l = Math.hypot(...d); return { d: d.map((x) => x / l), l }; }); return { n, ids, R, seg, anchor: this.id[clean(bones[ids[0]].parent.name)], skirt: n.startsWith('Skirt') }; });
@@ -34,9 +36,11 @@ export class Puppet {
   give(k) { this.kits.push(k); }
   // The swarm: whole clips, cloth included, are written to one texture, and the graphics card poses every body by itself.
   // Per body the CPU sends twelve numbers. index: a lighter mesh over the same points
-  crowd(names, cap, index) {
-    const W = this.nb * 3, rows = names.reduce((n, k) => n + this.clips[k].n, 0), d = new Uint16Array(W * rows * 4), m = new Float32Array(this.nb * 12), kit = this.lend(), calm = { x: 0, y: 0 }, half = THREE.DataUtils.toHalfFloat; this.at = {}; let r = 0;
-    for (const k of names) { const n = this.clips[k].n; this.at[k] = { r, n }; kit.cloth.fresh = true; for (let f = -n; f < n; f++) { const i = (f + n) % n; this.sample(this.scratch, k, i / 30, 1, false); this.place(this.scratch, m, 0, 0, 0, 0, 0, 1); kit.cloth.step(m, 1, 1 / 30, calm, f / 30); if (f >= 0) for (let e = 0, o = (r + i) * W * 4; e < m.length; e++) d[o + e] = half(m[e]); } r += n; } this.give(kit);
+  crowd(names, cap, index, falls = 0) {
+    const W = this.nb * 3, rows = names.reduce((n, k) => n + this.clips[k].n, 0) + falls * FALL, d = new Uint16Array(W * rows * 4), m = new Float32Array(this.nb * 12), kit = this.lend(), calm = { x: 0, y: 0 }, half = THREE.DataUtils.toHalfFloat; this.at = {}; let r = 0;
+    for (const k of names) { const n = this.clips[k].n; this.at[k] = { r, n }; kit.cloth.fresh = true; for (let f = -n; f < n; f++) { const i = (f + n) % n; this.sample(this.scratch, k, i / 30, 1, false); this.place(this.scratch, m, 0, 0, 0, 0, 0, 1); kit.cloth.step(m, 1, 1 / 30, calm, f / 30); if (f >= 0) for (let e = 0, o = (r + i) * W * 4; e < m.length; e++) d[o + e] = half(m[e]); } r += n; }
+    // Deaths are acted out once, here, by the real ragdoll with its cloth. In the fight the graphics card only plays the recording: thrown far, spun round, knocked flat, folding on the spot
+    const seed = Math.random; let sd = 7; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647; try { for (let v = 0; v < falls; v++) { this.at['Fall' + v] = { r, n: FALL }; const [F, up, spin] = [[6.5, 3.4, 2.5], [4.6, 2.6, 6.5], [4, 1.5, 1.5], [1.1, .5, 2]][v]; this.sample(this.scratch, v === 3 ? 'Walk' : 'Idle', .2 + v * .3, 1); this.place(this.scratch, m, 0, 0, 0, Math.PI + [0, .7, -.4, .2][v], 0, 1); kit.cloth.fresh = true; kit.cloth.limp = true; kit.cloth.step(m, 1, 1 / 30, calm, 0); const g = dropPuppet(this, m, 1, { x: 0, y: up, z: F }, spin, null); for (let f = 0; f < FALL; f++) { if (f) { g.update(1 / 30 + 1e-6); g.toMats(this, m); kit.cloth.step(m, 1, 1 / 30, calm, f / 30); } for (let e = 0, o = (r + f) * W * 4; e < m.length; e++) d[o + e] = half(m[e]); } this.rags.push(g); r += FALL; } } finally { Math.random = seed; } kit.cloth.limp = false; this.give(kit);
     const t = this.ctex = new THREE.DataTexture(d, W, rows, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true;
     const g = this.cgeo = new THREE.InstancedBufferGeometry(); g.index = index || this.geo.index; for (const k of ['position', 'normal', 'uv', 'aSki', 'aSkw']) g.setAttribute(k, this.geo.attributes[k]); this.ca = ['cA', 'cB', 'cC'].map((k) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }); g.instanceCount = 0; this.ccap = cap;
   }

@@ -4,6 +4,7 @@ import { useSave, tune, save, SHRINE, price, buy } from './game/save.js';
 import { mute, initAudio } from './game/audio.js';
 import { Icon } from './icons.jsx';
 import { PLACES } from './game/places.js';
+import { Film, VILLAIN } from './Story.jsx';
 
 const Places = () => { const f = useSave((s) => s.places); return <ul className="places">{PLACES.map((p) => <li key={p.id} className={f.includes(p.id) ? '' : 'no'}><b>{f.includes(p.id) ? p.name : 'Not found yet'}</b>{f.includes(p.id) && <><i lang="ne">{p.np}</i><p>{p.text}</p></>}</li>)}</ul>; };
 
@@ -30,17 +31,21 @@ export function Shrine() {
 }
 const How = () => { const touch = matchMedia('(pointer:coarse)').matches; return <div className="how">
   <section><h3>Lakhey</h3><p>{touch ? 'Left thumb anywhere on the left side walks. Push all the way to run. Drag on the right to look.' : 'W A S D to walk, Shift to run, mouse to look, Esc for the menu.'}</p><p>Hold the fist to punch. Jump twice for the bubble, and keep jump held to float in it. Punch in the air to come down like a meteor.</p><p>Roll away just before a blow lands and time slows down.</p></section>
-  <section><h3>The night</h3><p>Six waves. Keep at least half of the houses standing. Every few spirits you gain a level and choose a power. The game saves at the start of each wave.</p><p>Kali fights beside you. Choose Kali’s claws, or sharpen them at the shrine, to make her stronger.</p></section>
+  <section><h3>The night</h3><p>{VILLAIN} sends his spirits to tear the square down. Twenty waves come, by night, at dawn, in sunshine and in rain, and then Jakari himself. His vines can hold you: tap fast to burn them. Break his green shield to stun him. Every fifth wave brings a boss. Masons rebuild a few houses each morning. Keep at least half of the houses standing. Every few spirits you gain a level and choose a power. The game saves at the start of each wave.</p><p>Kali fights beside you. Choose Kali’s claws, or sharpen them at the shrine, to make her stronger.</p></section>
+  <section><h3>Jakari</h3><p>The other side of the story. You are the drummer, and Lakhey comes to burn the forest. Throw leaves, raise a road of thorns, bind your enemies with vines, and beat the war drum behind your green shield. Eight waves, and Lakhey himself on the fourth and the last.</p></section>
   <section><h3>Kali the Cat</h3><p>Jump at a wall and hold to climb. Go through a violet hoop to start a run. Walk up to a golden marker to learn about the place. The lane north leads to two more courts. Sit still near Lakhey and see what he does.</p></section></div>; };
 export function Title({ eng, start }) {
   const s = useGame(), v = useSave(), [page, go] = useState('home'), n = v.night;
-  if (page !== 'home' && s.ready) return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ shrine: 'The shrine', set: 'Settings', how: 'How to play' }[page]}</h2>{page === 'shrine' ? <Shrine /> : page === 'set' ? <Settings eng={eng} /> : <How />}</section>;
+  if (page !== 'home' && page !== 'story' && s.ready) return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ shrine: 'The shrine', set: 'Settings', how: 'How to play' }[page]}</h2>{page === 'shrine' ? <Shrine /> : page === 'set' ? <Settings eng={eng} /> : <How />}</section>;
+  if (page === 'story') return <section className="loading"><Film sound onEnd={() => go('home')}><button className="go alt" autoFocus onClick={() => go('home')}>Back to the menu</button></Film></section>;
+  if (!s.ready && !s.error) return <section className="loading"><h1>Lakhey</h1><Film><div className="load" role="progressbar" aria-valuenow={Math.round(s.progress * 100)} aria-label="Loading"><i style={{ transform: `scaleX(${s.progress})` }} /></div><div className="stage"><span>{s.stage}</span><b>{Math.round(s.progress * 100)}%</b></div></Film></section>;
   return <section className="title"><div><h1>Lakhey</h1>
-    {s.error ? <p className="err">The game could not start: {s.error}. Try the latest Chrome or Edge.</p> : !s.ready ? <><p>Spirits come for the old square tonight. Burn them before the houses fall.</p><div className="load"><i style={{ transform: `scaleX(${s.progress})` }} /><span>{s.stage}</span></div></> : <nav className="main">
+    {s.error ? <p className="err">The game could not start: {s.error}. Try the latest Chrome or Edge.</p> : <nav className="main">
       {n && <button className="go" onClick={() => start('continue')}>Continue the night<small>Wave {n.wave + 1}, level {n.lv + 1}</small></button>}
       <button className={n ? 'go alt' : 'go'} onClick={() => start('night')}>{n ? 'Start a new night' : 'Defend the night'}</button>
       <button className="go cat" onClick={() => start('cat')}><span className="mini"><Icon id="moon" /></span>Play as Kali the Cat</button>
-      <div className="small"><button onClick={() => go('shrine')}>Shrine<b>{v.embers}</b></button><button onClick={() => start('free')}>Roam</button><button onClick={() => go('how')}>How to play</button><button onClick={() => go('set')}>Settings</button></div><p className="soon">Full Android game coming soon 🙏</p></nav>}
+      <button className="go jak" onClick={() => start('jakari')}><span className="mini"><Icon id="pdrum" /></span>Play as Jakari</button>
+      <div className="small"><button onClick={() => go('shrine')}>Shrine<b>{v.embers}</b></button><button onClick={() => go('story')}>Story</button><button onClick={() => start('free')}>Roam</button><button onClick={() => go('how')}>How to play</button><button onClick={() => go('set')}>Settings</button></div><p className="soon">Full Android game coming soon 🙏</p></nav>}
   </div></section>;
 }
 export function Pause({ eng }) {
@@ -48,5 +53,5 @@ export function Pause({ eng }) {
   if (page !== 'home') return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ set: 'Settings', how: 'How to play', places: 'Places' }[page]}</h2>{page === 'set' ? <Settings eng={eng} /> : page === 'places' ? <Places /> : <How />}</section>;
   return <section className="sheet menu"><h2>Paused</h2><nav className="col"><button className="go" autoFocus onClick={() => g.pause(false)}>Carry on</button><button className="go alt" onClick={() => go('set')}>Settings</button><button className="go alt" onClick={() => go('how')}>How to play</button>{s.cat && <button className="go alt" onClick={() => go('places')}><span className="mini"><Icon id="map" /></span>Places found</button>}
     {!s.run && <button className="go alt" onClick={() => { set({ menu: null }); g.begin(s.cat ? 'free' : 'cat'); }}>{s.cat ? 'Switch to Lakhey' : 'Switch to Kali'}</button>}
-    <button className="go alt" onClick={() => g.toMenu()}>Main menu</button></nav>{s.run && <p>Leaving is safe. The night continues from the start of this wave.</p>}</section>;
+    <button className="go alt" onClick={() => g.toMenu()}>Main menu</button></nav>{s.run && !s.run.as && <p>Leaving is safe. The night continues from the start of this wave.</p>}</section>;
 }

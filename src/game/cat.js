@@ -2,6 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { attribute, uniform, positionGeometry, vec3, vec4, float, sin, cos, mix, smoothstep, varying, time, transformNormalToView, normalGeometry } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { heaven } from './sky.js';
 import { env, mobile, DURBAR } from './env.js';
 import { PLACES, Markers } from './places.js';
 import { T } from './fx.js';
@@ -135,6 +136,4 @@ export class CatMode {
   }
 }
 const lerpT = (t) => 1.15 + THREE.MathUtils.smoothstep(t, .7, 1.7) * 2.2; // she sets off at a walk and breaks into a trot
-export function daylight(E, on) { // everything that differs between the sunlit square and the night
-  env.day.value = on ? 1 : 0; const s = E.sky.userData, d = on ? SUN : MOON; E.scene.environment = on ? s.day : s.night; E.moon.position.copy(d).multiplyScalar(48); E.moon.color.setHex(on ? 0xffecd0 : 0xa9c2ff); E.hemi.color.setHex(on ? 0xc9d2ff : 0x7f9ce0); E.hemi.groundColor.setHex(on ? 0xb08a78 : 0x5a3826); E.hemi.intensity = on ? (mobile ? 3 : .85) : mobile ? 2.35 : .95; E.renderer.toneMappingExposure = on ? .92 : 1.25; E.world.dirty = Math.max(E.world.dirty, 1); setDay(on ? 1 : 0); const w = E.weather; w.go('Clear'); w.next = 1e9; env.storm.value = env.rain.value = 0; env.wet.value = 0; env.fogD.value = on ? .0062 : .004;
-}
+export function daylight(E, on) { heaven(E, on ? 1 : 0); E.world.open = on; setDay(on ? 1 : 0); const w = E.weather; w.go('Clear'); w.next = 1e9; env.storm.value = env.rain.value = env.wet.value = 0; env.fogD.value = on ? .0062 : .004; }

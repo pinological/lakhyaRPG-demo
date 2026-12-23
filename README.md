@@ -37,7 +37,14 @@ To rebuild the monuments:
 Copy `landmarks.json` from that folder to `public/models/` too.
 
 ## Destruction
-Each prop is pre-fractured and its collapse baked at 15 FPS into `shatter.bin`. The GPU plays it back and blends frames, so breaking things costs no CPU physics.
+Each prop is pre-fractured, and four different collapses are recorded at 15 FPS into `shatter.bin` by `tools/record_collapses.py` (Blender): it falls forward, drops straight down, leans over, or is blown out. The graphics card plays them back and blends the frames, so breaking things costs no CPU physics. Distant spirits die the same way, from four falls recorded while the game loads.
+
+## The night and its enemies
+- Twenty waves by night, at dawn, in sunshine and in rain, then Jakari (`src/game/run.js`). `src/game/jakari.js` holds his vines, thorns, leaves, drum and green shield.
+- `src/game/asjakari.js`: playing as Jakari, eight waves against the fire dancers and Lakhey.
+- `LOOKS` in `src/game/spirits.js`: tints, painted markings and eye colours, chosen per spirit on the graphics card. A new enemy needs its own rows there and one in `KINDS`.
+- `tools/character/jakari/`: how his texture and skeleton were made.
+- `steep` in `src/game/engine.js` builds shaders in the background behind the loading film, so the first frame does not freeze.
 
 ## Credits
 Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (CC0). Font: Rakkas (OFL). Sounds are synthesised in code.
@@ -54,3 +61,5 @@ Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (
 The houses around the square break too. `source/lakhya.tcraft` (86 MB) is not in the repository.
 
 Spirit image prompts: [docs/spirit-prompts.md](docs/spirit-prompts.md), and three more: [docs/spirit-prompts-2.md](docs/spirit-prompts-2.md)
+
+Icon sheet prompts: [docs/icon-prompt-2.md](docs/icon-prompt-2.md), [docs/icon-prompt-3.md](docs/icon-prompt-3.md)
