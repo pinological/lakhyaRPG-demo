@@ -1,13 +1,14 @@
-// "Turn to landscape" button for phones. Android can really lock the screen sideways. iPhone Safari does not allow that,
-// so there the page itself is turned 90 degrees and every touch is turned with it.
+// The game is played sideways. A phone must also be in full screen; a tablet or computer is offered a button for it.
+// Android can really lock the screen sideways. iPhone Safari allows neither, so there the page itself is turned 90 degrees
+// and every touch is turned with it.
 (function () {
   var touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 1, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  var refused = false, title, line, want = false, turned = false, W = 0, btn, saved = [], last = {}, html = document.documentElement, body = document.body;
+  var want = false, turned = false, W = 0, saved = [], last = {}, html = document.documentElement, body = document.body;
+  var phone = touch && Math.min(screen.width, screen.height) < 600, refused = false, cover, title, big;
   var css = document.createElement('style');
-  css.textContent = '.turn{position:absolute;z-index:50;display:none;align-items:center;gap:9px;border:0;border-radius:8px;background:#e9b44c;color:#1c0a04;font:700 16px/1 "Segoe UI",system-ui,sans-serif;padding:13px 18px;right:18px;top:18px;cursor:pointer;touch-action:manipulation}' +
-    '.turn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.turn.on{display:flex}.turn.play{right:74px;left:auto;top:14px;height:48px;padding:10px 13px;font-size:13px;background:#140a0866;color:#f6e7cf}body:has(.sheet) .turn{display:none}' +
-    '.turn.play span{display:none}.turn.play{right:calc(74px + env(safe-area-inset-right))}@media(orientation:portrait){.turn.play span{display:inline}.turn.play{top:calc(74px + env(safe-area-inset-top));right:14px}}.turned .turn.play{top:14px;right:calc(74px + env(safe-area-inset-right))}.turned .turn.play span{display:none}.turned .hp{width:300px}.turned .boss{width:300px}.turned .note{max-width:420px}';
-  css.textContent += '.cover{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;background:#140a08;color:#f6e7cf;font:600 18px/1.5 "Segoe UI",system-ui,sans-serif;text-align:center}.cover.on{display:flex}.cover b{font-size:26px;color:#e9b44c}.cover svg{width:74px;height:74px;fill:none;stroke:#e9b44c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.cover .turn{position:static;display:flex}';
+  css.textContent = '.cover{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:24px;background:#140a08cc;color:#e9b44c;font:700 24px/1.3 "Segoe UI",system-ui,sans-serif;text-align:center}.cover.on{display:flex}.cover>svg{width:70px;height:70px;fill:none;stroke:#e9b44c;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}' +
+    '.go-full{display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:#e9b44c;color:#1c0a04;font:700 18px/1 "Segoe UI",system-ui,sans-serif;padding:16px 28px;cursor:pointer;touch-action:manipulation}.go-full svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}' +
+    '.go-full.corner{position:fixed;z-index:50;display:none;top:14px;right:calc(76px + env(safe-area-inset-right));height:48px;box-shadow:0 4px 18px #000a}.go-full.corner.on{display:flex}body:has(.sheet) .go-full.corner{display:none}';
   document.head.appendChild(css);
   function media(on) { // the page is sideways but the phone still reports portrait, so answer its size rules ourselves
     saved.forEach(function (s) { s.r.media.mediaText = s.t; }); saved = []; if (!on) return;
@@ -21,23 +22,31 @@
     else if (turned) s.position = s.left = s.top = s.width = s.height = s.transformOrigin = s.transform = '';
     if (on !== turned) { turned = on; html.classList.toggle('turned', on); media(on); } draw();
   }
+  var standalone = function () { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches; };
+  var canFill = function () { return !!document.fullscreenEnabled && !document.fullscreenElement && !standalone(); };
   function draw() {
-    if (!btn) return; var upright = touch && innerHeight > innerWidth && !turned, small = !upright && touch && !refused && !!document.fullscreenEnabled && !document.fullscreenElement && !matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, show = upright || small;
-    if (show) { title.textContent = 'Tap to play'; line.textContent = 'Lakhey is played sideways, in full screen.'; btn.querySelector('span').textContent = 'Landscape full screen'; }
+    if (!cover) return; var ready = !!document.querySelector('.title, .hud'); // the loading film is left to play uncovered
+    var upright = touch && innerHeight > innerWidth && !turned, show = ready && (upright || (phone && canFill() && !refused));
+    if (show) title.textContent = upright ? 'Turn your phone sideways' : 'Lakhey plays in full screen';
     if (show !== cover.classList.contains('on')) { cover.classList.toggle('on', show); var g = window.__game; if (show && g && g.run && g.pause) g.pause(true); }
+    big.classList.toggle('on', ready && !phone && !upright && canFill());
   }
-  function press() {
-    if (innerHeight <= innerWidth && !document.fullscreenElement && document.fullscreenEnabled) { // fill the screen, and keep it sideways
-      // a browser inside another app may refuse: let them play rather than lock them out
-      return html.requestFullscreen({ navigationUI: 'hide' }).then(function () { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); setTimeout(function () { apply(); nudge(); }, 350); }, function () { refused = true; draw(); });
-    }
-    if (want && innerHeight <= innerWidth) { want = false; try { screen.orientation.unlock(); } catch (e) {} if (document.fullscreenElement) document.exitFullscreen().catch(function () {}); apply(); return nudge(); }
-    want = true; var el = html, done = function () { apply(); nudge(); };
-    if (!ios && el.requestFullscreen && screen.orientation && screen.orientation.lock) el.requestFullscreen({ navigationUI: 'hide' }).then(function () { return screen.orientation.lock('landscape'); }).then(function () { setTimeout(done, 350); }, done); else done();
+  function turn() { want = true; apply(); nudge(); }
+  // full screen and sideways together; where the phone will not do it itself, the page is turned instead
+  function fill() {
+    var upright = function () { return touch && innerHeight > innerWidth; };
+    var sideways = function () { if (touch && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').then(nudge, function () { if (upright()) turn(); }); else if (upright()) turn(); setTimeout(function () { apply(); nudge(); }, 350); };
+    if (document.fullscreenElement) return sideways();
+    if (!document.fullscreenEnabled) return turn();
+    html.requestFullscreen({ navigationUI: 'hide' }).then(sideways, function () { refused = true; if (upright()) turn(); draw(); });
   }
-  btn = document.createElement('button'); btn.className = 'turn'; btn.type = 'button'; btn.setAttribute('aria-label', 'Turn to landscape'); btn.innerHTML = '<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 5a7 7 0 0 1 9-1m0-3v3h-3"/></svg><span></span>'; btn.addEventListener('click', press);
-  var cover = document.createElement('div'); cover.className = 'cover'; cover.innerHTML = '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="17" rx="2"/><path d="M3 16a9 9 0 0 0 7 6m0 0-1-3m1 3-3 1"/></svg><b></b><div></div>'; title = cover.querySelector('b'); line = cover.querySelector('div'); cover.appendChild(btn); body.appendChild(cover);
-  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && want && !turned && innerHeight > innerWidth) { want = false; } setTimeout(function () { apply(); nudge(); }, 120); });
+  var icon = '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+  function button(cls, words) { var b = document.createElement('button'); b.type = 'button'; b.className = cls; b.innerHTML = icon + '<span></span>'; b.lastChild.textContent = words; b.addEventListener('click', function () { b.blur(); fill(); }); return b; }
+  cover = document.createElement('div'); cover.className = 'cover'; cover.innerHTML = '<svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="17" rx="2"/><path d="M3 16a9 9 0 0 0 7 6m0 0-1-3m1 3-3 1"/></svg><div></div>'; title = cover.querySelector('div');
+  cover.appendChild(button('go-full', 'Play in full screen')); body.appendChild(cover); big = button('go-full corner', 'Full screen'); body.appendChild(big);
+  // on a phone any touch at all fills the screen, the loading film included
+  window.addEventListener('pointerup', function (e) { if (phone && e.pointerType === 'touch' && canFill() && !(e.target.closest && e.target.closest('.go-full'))) fill(); }, true);
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement && want && !turned && innerHeight > innerWidth) want = false; setTimeout(function () { apply(); nudge(); }, 120); });
   window.addEventListener('resize', apply); window.addEventListener('orientationchange', function () { setTimeout(function () { apply(); nudge(); }, 250); });
   // turn touches with the page. iPhones also do not report how far a finger moved, so work that out here
   ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(function (n) { window.addEventListener(n, function (e) {

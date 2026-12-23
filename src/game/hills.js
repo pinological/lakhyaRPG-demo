@@ -1,10 +1,15 @@
 // Forested hills round the town, so a cat on a rooftop looks out on a valley and not on nothing. Nobody can walk there.
 // The trees are flat cards that turn to face the camera, the old racing-game trick: one draw for each side of the valley.
 import * as THREE from 'three/webgpu';
-import { attribute, texture, uv, vec2, vec3, float, positionGeometry, cameraPosition, normalize, mix } from 'three/tsl';
+import { attribute, texture, uv, vec2, vec3, float, positionGeometry, positionWorld, sin, cameraPosition, normalize, mix } from 'three/tsl';
 import { env, mobile } from './env.js';
 const X0 = -40, X1 = 84, Z0 = -100, Z1 = 40; // the town
 const away = (x, z) => Math.hypot(Math.max(X0 - x, 0, x - X1), Math.max(Z0 - z, 0, z - Z1));
+// where streets and courts stand, [x0, x1, z0, z1]; everything else inside the valley is grown over
+const BUILT = [[-37, 37, -37, 37], [-5, 9, -48, -37], [-24, 28, -96, -37], [28, 33, -76, -64], [31, 83, -96, -44]];
+const bare = (x, z) => !BUILT.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
+// the alleys behind the square's own houses
+const alley = (x, z) => { const m = Math.max(Math.abs(x), Math.abs(z)); return m > 29.4 && m < 32.8 && !(z < 0 && Math.abs(x - 1.9) < 8); };
 const step = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 const height = (x, z) => { const d = away(x, z); return step(3, 46, d) * (15 + 6 * Math.sin(x * .061 + 1.7) * Math.cos(z * .047) + 3 * Math.sin((x + z) * .13)) - .3; };
 // four trees painted once: two pines and two broad crowns
@@ -25,8 +30,13 @@ export function hills(scene) {
     g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(.028, .056, .026).mul(light).mul(attribute('normal', 'vec3').x.mul(.5).add(1)); const h = new THREE.Mesh(g, m); scene.add(h); }
   const map = atlas(rnd), sides = [[], [], [], []], N = mobile ? 1500 : 2600;
   for (let n = 0, tries = 0; n < N && tries < N * 6; tries++) { const x = -108 + rnd() * 260, z = -170 + rnd() * 280, d = away(x, z); if (d < 4 || d > 58 || rnd() < d / 90) continue; n++; sides[Math.abs(x - 22) / 62 > Math.abs(z + 30) / 70 ? (x > 22 ? 0 : 1) : z > -30 ? 2 : 3].push([x, height(x, z) - .4, z, 3 + rnd() * 2.6, (rnd() * 4) | 0]); }
-  // groves on the empty ground inside the valley, where no street or court stands
-  for (const [x0, x1, z0, z1, k, side] of [[41, 84, -42, 40, 260, 0], [-40, -26, -99, -45, 80, 1], [27, 40, -99, -97, 20, 3]]) for (let n = 0; n < k * (mobile ? .6 : 1); n++) sides[side].push([x0 + rnd() * (x1 - x0), 0, z0 + rnd() * (z1 - z0), 2.8 + rnd() * 2.4, (rnd() * 4) | 0]);
+  // woods over every bare patch in the valley, and saplings down the alleys, each on a little grass
+  const side = (x, z) => (Math.abs(x - 22) / 62 > Math.abs(z + 30) / 70 ? (x > 22 ? 0 : 1) : z > -30 ? 2 : 3), grass = [];
+  for (let z = Z0 - 8; z < Z1 + 8; z += 2) for (let x = X0 - 8; x < X1 + 8; x += 2) if (bare(x + 1, z + 1) || alley(x + 1, z + 1)) grass.push(x, z);
+  for (let z = Z0 - 6; z < Z1 + 6; z += 3.6) for (let x = X0 - 6; x < X1 + 6; x += 3.6) { const u = x + rnd() * 3, v = z + rnd() * 3; if (bare(u, v) && bare(u - 1, v - 1) && bare(u + 1, v + 1)) sides[side(u, v)].push([u, 0, v, 2.8 + rnd() * 2.6, (rnd() * 4) | 0]); }
+  for (let t = -31; t < 31; t += 2.3) for (const [u, v] of [[t, 31.1], [t, -31.1], [31.1, t], [-31.1, t]]) if (alley(u, v)) sides[side(u, v)].push([u + rnd() - .5, 0, v + rnd() - .5, 2.2 + rnd() * 1.4, (rnd() * 4) | 0]);
+  { const q = [], ix = []; for (let i = 0; i < grass.length; i += 2) { const x = grass[i], z = grass[i + 1], n = q.length / 3; q.push(x, .09, z, x, .09, z + 2, x + 2, .09, z + 2, x + 2, .09, z); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere(); const m = new THREE.MeshBasicNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), w = positionWorld.xz; m.colorNode = vec3(.034, .066, .028).mul(light).mul(sin(w.x.mul(1.7)).mul(sin(w.y.mul(2.3))).mul(.22).add(1)); scene.add(new THREE.Mesh(g, m)); }
   for (const L of sides) { if (!L.length) continue; const quad = new THREE.PlaneGeometry(.7, 1).translate(0, .5, 0), g = new THREE.InstancedBufferGeometry(); g.index = quad.index; for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, quad.attributes[k]);
     g.setAttribute('root', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap((t) => t.slice(0, 3))), 3)); g.setAttribute('kind', new THREE.InstancedBufferAttribute(new Float32Array(L.flatMap((t) => [t[3], t[4]])), 2)); g.instanceCount = L.length;
     g.boundingSphere = new THREE.Sphere(); new THREE.Box3().setFromPoints(L.map((t) => new THREE.Vector3(t[0], t[1], t[2]))).expandByScalar(7).getBoundingSphere(g.boundingSphere);
