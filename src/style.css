@@ -157,9 +157,4 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 .charge.hold{inset:-9px}.charge.hold.full{background:var(--gold);filter:drop-shadow(0 0 8px var(--ember))}
 .stand .meter{display:block;position:relative;height:9px;margin:4px 0 2px;border-radius:5px;background:#0b0504cc;box-shadow:inset 0 0 0 1px #ffffff26;min-width:130px}.stand .meter b{display:block;height:100%;border-radius:5px;background:linear-gradient(#ffe9a0,#f0a52a);transition:width .3s}.stand .meter u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}.stand.low .meter b{background:linear-gradient(#ff9a8a,#e02a18)}
 .credit{grid-column:1/-1;column-span:all;flex-basis:100%;order:9;font-size:12px;opacity:.75;max-width:70ch}.credit a{color:var(--gold)}
-
-/* which way the house under attack is */
-.raid-arrow{position:absolute;width:0;height:0;pointer-events:none;transition:left .12s,top .12s}
-.raid-arrow b{position:absolute;left:-23px;top:-23px;width:46px;height:46px;border-radius:50%;background:url(/ui/icons3.webp) 80% 33.333% / 600% 400%;box-shadow:0 0 0 3px #ff3b1f,0 0 14px 4px #ff2a10a0;animation:raid .45s ease-in-out infinite alternate}
-.raid-arrow i{position:absolute;left:-11px;top:-9px;border:11px solid #0000;border-top:0;border-bottom:18px solid #ff3b1f;filter:drop-shadow(0 0 5px #000)}
-@keyframes raid{to{scale:1.18}}@media(prefers-reduced-motion:reduce){.raid-arrow b{animation:none}}
+
