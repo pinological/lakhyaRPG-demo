@@ -11,8 +11,14 @@ export class Bond {
   // she is acting out a scene, or riding: the player does not steer her body
   get scene() { return this.st === 'try' || this.st === 'wash'; }
   get riding() { return this.st === 'ride'; }
-  // the seat: the top of his left shoulder, just outside the mane. It is measured from the joint, so she rises and dips with him
-  perch(out = V()) { const h = this.c.e.player, a = h.root.rotation.y, s = Math.sin(a), k = Math.cos(a), o = .2, f = .05; h.bone('LeftArm', out); out.x += k * o + s * f; out.z += -s * o + k * f; out.y += .14; return out; }
+  // the seat: one point of his own skin, on top of the left shoulder just outside the mane, chosen once. However he leans, twists or raises that arm, she is on it
+  seatOn() {
+    let m; this.c.e.player.root.traverse((o) => { if (o.isSkinnedMesh) m = o; }); const sk = m.skeleton, ix = (n) => sk.bones.findIndex((b) => b.name.replace('mixamorig', '') === n), at = (n) => V().setFromMatrixPosition(sk.boneInverses[ix(n)].clone().invert()), arm = at('LeftArm'), elbow = at('LeftForeArm'), L = arm.distanceTo(elbow), aim = arm.clone().lerp(elbow, .12), ok = [ix('LeftArm'), ix('LeftShoulder')];
+    const P = m.geometry.attributes.position, I = m.geometry.attributes.skinIndex, W = m.geometry.attributes.skinWeight, v = V(); let best = -1, top = -1e9;
+    for (let i = 0; i < P.count; i++) { let k = 0; for (let j = 1; j < 4; j++) if (W.getComponent(i, j) > W.getComponent(i, k)) k = j; if (!ok.includes(I.getComponent(i, k))) continue; v.fromBufferAttribute(P, i).applyMatrix4(m.bindMatrix); if (Math.hypot(v.x - aim.x, v.z - aim.z) < L * .28 && v.y > top) { top = v.y; best = i; } }
+    return (this.skin = { m, i: best });
+  }
+  perch(out = V()) { const { m, i } = this.skin || this.seatOn(); if (i < 0) return this.c.e.player.bone('LeftArm', out); out.fromBufferAttribute(m.geometry.attributes.position, i); m.applyBoneTransform(i, out); out.applyMatrix4(m.matrixWorld); out.y -= .03; return out; }
   walk(dt, x, z, stop, top = 1.9) { const E = this.c.e, h = E.player, a = x - h.pos.x, b = z - h.pos.z, l = Math.hypot(a, b); if (l < stop) { h.vel.multiplyScalar(Math.exp(-12 * dt)); return true; } h.face = h.yaw = Math.atan2(a, b); const s = Math.min(top, .6 + l * 2); h.vel.set(a / l * s, 0, b / l * s); h.pos.addScaledVector(h.vel, dt); E.world.collide(h.pos, .45); return false; }
   look(dt, k = 5) { const c = this.c, h = c.e.player, a = wrap(Math.atan2(c.pos.x - h.pos.x, c.pos.z - h.pos.z) - h.yaw); if (Math.abs(a) > .5 || this.turning) { this.turning = Math.abs(a) > .08; h.face = h.yaw = h.yaw + a * (1 - Math.exp(-k * dt)); } }
   // Lakhey's side, every frame
@@ -31,7 +37,7 @@ export class Bond {
     else if (this.st === 'ride') this.ride(dt);
     this.end(dt);
   }
-  end(dt) { const c = this.c, h = c.e.player, up = this.st === 'ride' || (this.st === 'try' && this.ph > 2); h.update(dt, { power: 0, calm: true, noHead: up || c.petted }); const rests = c.pose === 'sit' || c.pose === 'lie'; purr(c.petted || (up && this.friend) ? .7 : rests ? .3 : 0); }
+  end(dt) { const c = this.c, h = c.e.player, up = this.st === 'ride' || (this.st === 'try' && this.ph > 2); h.update(dt, { power: 0, calm: true, noHead: up || c.petted }); if (this.st === 'ride') this.perch(c.pos); /* his body has just moved: she moves with it, not a frame behind */ const rests = c.pose === 'sit' || c.pose === 'lie'; purr(c.petted || (up && this.friend) ? .7 : rests ? .3 : 0); }
   begin() { const c = this.c; this.go('try'); this.a = c.pos.clone(); this.tries++; c.rise(); c.habit = null; sfx.meow(); }
   // Kali's side of a scene. Fills in how her body should be posed and returns true while it is in charge
   drive(dt, o) {
@@ -51,7 +57,7 @@ export class Bond {
     return true;
   }
   seat(dt, o) { // on his shoulder, going wherever it goes
-    const c = this.c, h = c.e.player, q = this.perch(), k = 1 - Math.exp(-30 * dt), sp = Math.hypot(h.vel.x, h.vel.z); c.pos.lerp(q, k); if (c.pos.distanceTo(q) > .3) c.pos.copy(q); const spin = h.mv.w > .3 ? h.root.rotation.y : h.yaw; c.yaw += wrap(spin - c.yaw) * (1 - Math.exp(-9 * dt)); o.off = 1; o.seat = 1; o.pose = sp > 3 || h.mv.w > .3 ? 'lie' : this.t % 34 < 26 ? 'sit' : 'lie'; o.wash = o.pose === 'sit' && this.t % 13 > 8 && this.t % 13 < 11 ? 1 : 0; o.pitch = -Math.min(.14, sp * .02);
+    const c = this.c, h = c.e.player, q = this.perch(), k = 1 - Math.exp(-30 * dt), sp = Math.hypot(h.vel.x, h.vel.z); c.pos.copy(q); const spin = h.mv.w > .3 ? h.root.rotation.y : h.yaw; c.yaw += wrap(spin - c.yaw) * (1 - Math.exp(-9 * dt)); o.off = 1; o.seat = 1; o.pose = sp > 3 || h.mv.w > .3 ? 'lie' : this.t % 34 < 26 ? 'sit' : 'lie'; o.wash = o.pose === 'sit' && this.t % 13 > 8 && this.t % 13 < 11 ? 1 : 0; o.pitch = -Math.min(.14, sp * .02);
   }
   ride(dt) { // the stick walks him, with her on board
     const c = this.c, E = c.e, h = E.player, mv = h.mv, w = E.wish(), m = w.length(), run = E.keys.ShiftLeft || E.keys.ShiftRight || Math.hypot(E.stick.x, E.stick.y) > .97; if (m > .12) { this.idle = 0; mv.on = false; const s = run ? 5.6 : 2 + m * 1.6, a = Math.atan2(w.x, w.z); h.yaw = a; h.face = a; const k = 1 - Math.exp(-6 * dt); h.vel.x += (w.x / m * s - h.vel.x) * k; h.vel.z += (w.z / m * s - h.vel.z) * k; } else { h.vel.multiplyScalar(Math.exp(-9 * dt)); if ((this.idle += dt) > 9) { if (!mv.on) { mv.on = true; mv.b = 0; h.face = h.yaw; } } else if (this.idle < 3 && this.t < 5) mv.gaze = (this.g ||= V()).set(h.pos.x + Math.sin(h.yaw + .65) * 1.6, h.pos.y + 1.95, h.pos.z + Math.cos(h.yaw + .65) * 1.6); }

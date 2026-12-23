@@ -8,7 +8,7 @@ const cl = THREE.MathUtils.clamp, ss = (x) => x * x * (3 - 2 * x);
 
 export function run(st, pup, m, sc, speed, back, w, dt) {
   const id = pup.id; st.all ||= [...Array(pup.nb).keys()];
-  const F = 1.35 + speed * .14, d = cl(.95 * F / Math.max(speed, .1), .22, .55), D = Math.min(.9 * sc, speed * d / F); st.ph = ((st.ph || 0) + dt * F * back) % 1; const ph = (st.ph + 1) % 1, fast = cl((speed - 3) / 6, 0, 1);
+  const F = 1.15 + speed * .12, d = cl(.95 * F / Math.max(speed, .1), .22, .55), D = Math.min(.9 * sc, speed * d / F); st.ph = ((st.ph || 0) + dt * F * back) % 1; const ph = (st.ph + 1) % 1, fast = cl((speed - 3) / 6, 0, 1);
   fw.set(Math.sin(st.yaw), 0, Math.cos(st.yaw)); rt.set(Math.cos(st.yaw), 0, -Math.sin(st.yaw));
   // the body: down into the step, up in the flight, leaning into it
   const bob = (-.09 + .085 * Math.abs(Math.sin(ph * Math.PI * 2 + .5))) * sc * w; for (const i of st.all) m[i * 12 + 7] += bob;

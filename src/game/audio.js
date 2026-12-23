@@ -3,16 +3,21 @@
 const TAKES = { punch: 5, heavy: 3, whoosh: 4, boom: 3, blast: 3, rumble: 1, fire: 4, wood: 3, rubble: 4, pot: 3, stone: 2, thud: 3, hurt: 2, gong: 1, bell: 2, jingle: 1, khyah: 4, roar: 3, kich: 2, moan: 3, meow: 4, step: 3, purr: 1, crackle: 1 };
 let ac, out, wet, nb, amb, quiet = false, day = 0, ear = { x: 0, z: 0, yaw: 0 }, spot = null;
 const buf = {}, last = {}, when = {}, R = (a, b) => a + Math.random() * (b - a);
+let filming = false; // a film is talking: the square keeps quiet until it is done
+export const hush = (v) => { filming = v; if (ac) (v ? ac.suspend() : ac.resume())?.catch?.(() => {}); };
 export function initAudio() {
-  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
+  if (ac) { if (ac.state !== 'running' && !filming) ac.resume(); return; }
   ac = new AudioContext(); out = ac.createGain(); out.gain.value = quiet ? 0 : .8; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; out.connect(cp).connect(ac.destination);
   // brick courtyard: a short dense echo that everything feeds a little
   const L = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.55 - t * .42); d[i] = lp * (1 - t) ** 3.2 * (i < 700 ? i / 700 : 1); } }
   const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = 1; wet.connect(cv).connect(out);
   nb = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  amb = noise(.02, 1e6, 300, 'lowpass', 300); ambience(); beat(); birds();
+  amb = noise(.02, 1e6, 300, 'lowpass', 300); ambience(); beat(); birds(); music();
   for (const n in TAKES) for (let i = 1; i <= TAKES[n]; i++) fetch(`/sfx/${n}${i}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => { (buf[n] ||= []).push(b); }).catch((e) => console.warn('sound missing', n + i, e.message));
 }
+// a track of your own, if there is one at public/audio/music.mp3 (docs/music-prompt.md): looped quietly under the square
+let song_ = false;
+function music() { fetch('/audio/music.mp3').then((r) => (r.ok && /audio|octet/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)).then((b) => b && ac.decodeAudioData(b)).then((b) => { if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = .22; s.connect(g).connect(out); s.start(); song_ = true; }).catch(() => {}); }
 export const mute = (m) => { quiet = m; if (out) out.gain.value = m ? 0 : .8; };
 export const setDay = (v) => { day = v; if (amb) amb.gain.setTargetAtTime(v ? .008 : .02, ac.currentTime, .6); };
 // where the listener stands, and where the next sounds come from
@@ -34,7 +39,7 @@ function tone(vol, dur, f0, f1, type = 'sine', at = 0, echo = 0, soft = 0) { con
 let bi = 0, heat = 0; export const setHeat = (v) => { heat = v; };
 const PENTA = [262, 294, 330, 392, 440, 523, 587];
 function beat() {
-  if (ac.state === 'running' && !quiet) { if (day) { if (bi % 5 === 0 && Math.random() < .62) { const f = PENTA[Math.floor(Math.random() * 7)]; tone(.045, 1.9, f, f * .999, 'triangle', 0, .9, .004); tone(.016, .9, f * 2.003, f * 2, 'sine', 0, .6); if (Math.random() < .35) tone(.03, 1.6, f * 1.5, f * 1.498, 'triangle', .29, .9, .004); } }
+  if (ac.state === 'running' && !quiet && !song_) { if (day) { if (bi % 5 === 0 && Math.random() < .62) { const f = PENTA[Math.floor(Math.random() * 7)]; tone(.045, 1.9, f, f * .999, 'triangle', 0, .9, .004); tone(.016, .9, f * 2.003, f * 2, 'sine', 0, .6); if (Math.random() < .35) tone(.03, 1.6, f * 1.5, f * 1.498, 'triangle', .29, .9, .004); } }
     else { const p = [1, 0, 0, .5, 0, .6, 0, 0, .9, 0, .5, .5, 0, .6, 0, .3], q = [0, 0, .4, 0, .5, 0, .4, .3, 0, .4, 0, 0, .5, 0, .4, .4], i = bi % 16, v = p[i], w = q[i] * heat; if (v) { tone(.2 * v, .34, 98, 50, 'sine', 0, .25); noise(.05 * v, .03, 900, 'lowpass', 300); } if (w > .05) { tone(.055 * w, .08, 390, 310, 'triangle', 0, .3); noise(.07 * w, .05, 2300, 'bandpass', 1500, 1.4); } } bi++; }
   setTimeout(beat, day ? 330 : 265 - heat * 25);
 }
@@ -70,6 +75,13 @@ const held = {}; function loop(n, vol) { if (!ac) return; let h = held[n]; if (!
 export const purr = (v) => loop('purr', v), crackle = (v) => loop('crackle', v);
 const A = (f) => (...a) => { if (ac && ac.state === 'running') try { f(...a); } catch (e) { console.warn('sound skipped', e); } }; // sound must never stop the game
 export const sfx = {
+  // the charged blow: a hum that climbs as the ball grows, a ripping throw, and a burst with weight under it
+  charge: A((leaf) => { const f = leaf ? 196 : 110; tone(.11, 1.15, f, f * 3, 'sawtooth', 0, .4, .8); tone(.14, 1.15, f / 2, f * 1.5, 'sine', 0, .2, .7); play(leaf ? 'wood' : 'fire', .55, { rate: leaf ? .7 : .8, max: 1.1, echo: .2 }); for (let i = 0; i < 9; i++) noise(.04 + i * .006, .05, 1200 + i * 420, 'bandpass', 900 + i * 380, 2.5, i * .1); }),
+  hurl: A((leaf) => { play('whoosh', 1, { rate: .55, echo: .4 }); play('whoosh', .6, { rate: 1.3, at: .03 }); noise(.22, .32, 5200, 'bandpass', 600, .8); tone(.3, .28, leaf ? 420 : 260, 60, 'triangle', 0, .3); if (!leaf) play('fire', .8, { rate: 1.2 }); }),
+  burst: A((k = 1, leaf) => { play('boom', .8 + k * .3, { rate: 1 - k * .2, echo: .45 }); play('blast', .5 + k * .3, { rate: leaf ? 1.25 : .8, echo: .5 }); tone(.7 * (spot?.g ?? 1), .55, 90, 28, 'sine', 0, .3); noise(.4, .09, 7000, 'highpass', 2400, .5); if (leaf) { play('wood', .7, { rate: 1.3, echo: .4 }); for (const [f, d] of [[587, .02], [784, .07], [988, .12]]) tone(.06, .7, f, f, 'triangle', d, .8, .01); } else { play('fire', .9, { rate: .7, at: .05, max: 1.2 }); play('rumble', .5, { rate: 1.1, max: 1.8 }); } }),
+  herb: A(() => { for (const [f, d] of [[659, 0], [880, .14], [1319, .28]]) tone(.07, .9, f, f, 'sine', d, .9, .01); }),
+  heal: A(() => { for (const [f, d] of [[392, 0], [523, .07], [659, .14], [784, .21], [1047, .3]]) tone(.09, .6, f, f * 1.005, 'triangle', d, .7, .01); play('jingle', .5, { rate: 1.5, echo: .5 }); }),
+  warn: A(() => { const g = spot?.g ?? 1; tone(.09 * g, .16, 740, 700, 'square', 0, .5); tone(.09 * g, .2, 560, 520, 'square', .17, .5); }),
   cast: A(() => { play('fire', .8); play('whoosh', .4); }),
   swing: A((k = 1) => { play('whoosh', .5, { rate: k, echo: .1 }); play('fire', .2, { rate: 1.25 * k, max: .35, echo: .05 }); }),
   punch: A((k = 1) => { if (k > 1.25) { play('heavy', 1.05, { rate: .95 }); play('punch', .6, { rate: .8 }); } else play('punch', .95, { rate: 1.12 - (k - 1) * .6 }); tone(.4 * k, .13, 120, 44); }),
