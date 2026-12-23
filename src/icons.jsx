@@ -18,6 +18,7 @@ let two = false; const twait = new Set(); { const i = new Image(); i.onload = ()
 const THIRD = ['face', 'leaves', 'thorn', 'binds', 'wardrum', 'guard', 'duel', 'burn', 'lamp', 'shrine', 'houses', 'lost', 'book', 'scroll', 'wheel', 'bell', 'eye', 'brush', 'sun', 'night', 'rain', 'dawn', 'sticks', 'back'];
 // the two finishing moves, in their own carved frames: public/ui/finishers.webp, side by side (tools/icons/finishers.py)
 const FINISH = ['ult', 'wardrum'];
+const EARLY = ['life', 'lifej', 'boss', 'fill_fire', 'fill_leaf', 'fill_water', 'finishers', 'icons3'].map((n) => Object.assign(new Image(), { src: `/ui/${n}.webp` })); // held on to, for when the line drops mid-game
 export function Icon({ id }) {
   const f = FINISH.indexOf(id); if (f >= 0) return <i className="ic finish" style={{ backgroundImage: 'url(/ui/finishers.webp)', backgroundSize: '200% 100%', backgroundPosition: `${f * 100}% 0` }} />;
   const t = THIRD.indexOf(id); return t < 0 ? <Older id={id} /> : <i className="ic" style={{ backgroundImage: 'url(/ui/icons3.webp)', backgroundPosition: `${(t % 6) * 20}% ${Math.floor(t / 6) * 100 / 3}%` }} />;
