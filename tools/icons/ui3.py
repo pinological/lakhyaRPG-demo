@@ -1,7 +1,6 @@
 # Cuts the title, the button sheet and the small-button sheet out of their magenta. python -I tools/icons/ui3.py
-# Prompts: docs/ui-prompts-3.md. The title came with a painted glow; only its solid letters and mask are kept, the game draws its own glow.
+# Prompts: docs/ui-prompts-3.md. The game draws the glow and the moving light itself.
 import numpy as np
-import cv2
 from PIL import Image
 from scipy import ndimage as nd
 def load(n): return np.asarray(Image.open(f'tools/icons/{n}.jpg').convert('RGB')).astype(float)
@@ -30,16 +29,4 @@ names = ['ui-pause', 'ui-full', 'ui-back', 'ui-close', 'ui-sound', 'ui-mute', 'u
 for b, name in zip(grid(pieces(al, 12), 4), names):
     if name not in ('ui-close', 'ui-full', 'ui-wheel'): save(c, al, pad(b), name, h={'ui-plate': 128, 'ui-panel': 320, 'ui-card': 420, 'ui-ring': 384}.get(name, 160))
 
-a = load('title'); r, g, b = a[..., 0], a[..., 1], a[..., 2]
-# GrabCut: certainly the letters where blue is very low and the pixel is warm, certainly background where it is pink or pale, the rest decided by it
-hard = (b < 70) & (g > b - 10); core = nd.binary_opening(hard, iterations=2)
-lab, k = nd.label(core); size = nd.sum(core, lab, range(1, k + 1)); core = np.isin(lab, 1 + np.where(size > 1500)[0])
-m = np.full(b.shape, cv2.GC_PR_BGD, np.uint8); m[nd.binary_dilation(core, iterations=7)] = cv2.GC_PR_FGD; m[nd.binary_erosion(core, iterations=2)] = cv2.GC_FGD
-m[(b > 165) | (~nd.binary_dilation(core, iterations=22))] = cv2.GC_BGD
-cv2.setRNGSeed(1); cv2.grabCut(cv2.cvtColor(a.astype(np.uint8), cv2.COLOR_RGB2BGR), m, None, np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_MASK)
-solid = (m == cv2.GC_FGD) | (m == cv2.GC_PR_FGD); solid = nd.binary_opening(solid, iterations=2); solid |= nd.binary_closing(solid, iterations=7) & (b < 215) & (np.minimum(r, b) - g < 25)  # nicks where a glint sat on the gold edge
-holes = nd.binary_fill_holes(solid) & ~solid; lab, k = nd.label(holes); size = nd.sum(holes, lab, range(1, k + 1)); solid |= np.isin(lab, 1 + np.where(size < 900)[0])
-lab, k = nd.label(solid); size = nd.sum(solid, lab, range(1, k + 1)); solid = np.isin(lab, 1 + np.where(size > 3000)[0])
-al = np.clip((nd.gaussian_filter(solid.astype(float), 1.3) - .35) / .4, 0, 1)
-c = a.copy(); edge = solid & ~nd.binary_erosion(solid, iterations=3); c[..., 2] = np.where(edge, np.minimum(b, g * .6), np.minimum(b, np.maximum(g, 40))); c[edge] *= .8
-ys, xs = np.where(al > .05); save(c, al, (slice(ys.min() - 4, ys.max() + 5), slice(xs.min() - 4, xs.max() + 5)), 'title', w=1100)
+c, al = keyed(load('title')); ys, xs = np.where(al > .05); save(c, al, (slice(ys.min() - 4, ys.max() + 5), slice(xs.min() - 4, xs.max() + 5)), 'title', w=1100)
