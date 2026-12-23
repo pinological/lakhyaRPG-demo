@@ -44,6 +44,7 @@ export default function App() {
         {(r || cat) && <MiniMap eng={eng} />}
         {r && <><div className="hp" role="meter" aria-label="Health" aria-valuenow={Math.round(s.hp)}><i style={{ '--k': s.hp / s.maxHp }} /><span>{Math.ceil(s.hp)}</span></div>
           {!r.as && <div className={`stand ${r.houses - r.min < 4 ? 'low' : ''}`}><Mini id="houses" /><strong>{r.houses}</strong> of {r.total} houses<i className="meter" role="meter" aria-label="Houses standing" aria-valuenow={r.houses}><b style={{ width: `${r.houses / r.total * 100}%` }} /><u style={{ left: `${r.min / r.total * 100}%` }} /></i><small>{r.houses - r.min < 1 ? 'One more and the night is lost' : `${r.houses - r.min} more may fall`}</small></div>}
+          {r.goal && <div className="goal">{r.goal}</div>}
           <div className="lvl" aria-label={`Level ${r.lv}`}><i style={{ transform: `scaleX(${Math.min(1, r.xp)})` }} /><b>Level {r.lv}</b></div>
           <div className="pow">{Object.entries(r.pow).map(([k, l]) => <span key={k} title={POWERS[k][0]}><Icon id={'p' + k} /><b>{l}</b></span>)}</div>
           {r.boss && <div className={`boss ${{ Lakhey: 'fire', Jakari: 'leaf' }[r.boss.name] || ''}`}><span>{r.boss.pic && <Mini id={r.boss.sh > 0 ? 'guard' : r.boss.pic} />}{r.boss.name}</span><i><b style={{ '--k': r.boss.k }} />{r.boss.sh > 0 && <u style={{ '--k': r.boss.sh }} />}</i></div>}

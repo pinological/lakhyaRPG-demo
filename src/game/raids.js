@@ -13,7 +13,7 @@ export class Raids {
     const make = (g, mat) => { const o = new THREE.Mesh(g, mat); o.visible = false; o.renderOrder = 7; scene.add(o); return o; };
     const red = shaft([1, .1, .04]);
     this.pool = Array.from({ length: 3 }, () => ({ frame: make(box, m), beam: make(tube, red) }));
-    this.spot = make(tube, shaft([1, .68, .12])); this.n = 0;
+    this.spot = make(tube, shaft([.36, .24, .04])); this.n = 0;
   }
   warm(on) { for (const o of [this.pool[0].frame, this.pool[0].beam, this.spot]) { o.visible = on; o.position.set(0, 0, 2); } }
   begin() { this.n = 0; this.spot.visible = false; }

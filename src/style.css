@@ -159,5 +159,7 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 .credit{grid-column:1/-1;column-span:all;flex-basis:100%;order:9;font-size:12px;opacity:.75;max-width:70ch}.credit a{color:var(--gold)}
 /* fit any screen: sized by --s (main.jsx), pinned to what is actually visible, and menus scroll instead of losing their top */
 main{position:fixed;inset:0;height:auto}
-.hud .map,.hud .top,.hud .stand,.hud .lvl,.hud .pow,.hud .boss,.hud .hp,.hud .pause,.hud .streak,.hud .note,.hud .skills,.hud .bind,.title>*,.sheet>*{zoom:var(--s,1)}
+.hud .goal,.hud .map,.hud .top,.hud .stand,.hud .lvl,.hud .pow,.hud .boss,.hud .hp,.hud .pause,.hud .streak,.hud .note,.hud .skills,.hud .bind,.title>*,.sheet>*{zoom:var(--s,1)}
 .title{overflow:auto;align-items:safe flex-end;touch-action:pan-y}.sheet{justify-content:safe center}
+.goal{position:absolute;top:66px;left:0;right:0;width:max-content;max-width:min(52%,520px);margin:0 auto;padding:4px 12px;border-radius:6px;background:#140a08a8;color:var(--gold);font-size:14px;text-align:center;text-shadow:0 1px 3px #000;pointer-events:none}
+.hud:has(.boss) .goal{top:136px}

@@ -83,7 +83,7 @@ export class Engine {
   // a slow burn: no knock-back, and it cannot be blocked by the moment of grace after a blow
   sear(d) { if (!this.run.on || this.hp <= 0 || this.ulting || this.push?.ghost) return; if (this.hp <= d) { this.inv = 0; return this.hurt(d, this.player.pos.x, this.player.pos.z); } this.hp -= d; set({ hurt: get().hurt + 1 }); }
   onSpiritHit(s, dmg) { if (!this.auto) { this.landed = (this.landed || 0) + 1; this.hits++; this.hitT = 3; } this.pops.add(s.x, s.h + .25, s.z, Math.max(1, Math.round(dmg * 10)), dmg >= 3); sfx.grunt(s.kind); }
-  onKill(s) { this.run.kills++; if (s.boss) this.run.felled(s.kind); if (s.mini) this.run.small++; this.charge(s.boss ? 30 : s.mini ? .8 : 3); if (s.boss) for (let i = 0; i < 8; i++) this.gems.drop(s.x + R(-1.5, 1.5), s.z + R(-1.5, 1.5), 8); else if (!s.mini || Math.random() < .34) this.gems.drop(s.x, s.z, s.kind === 'masan' || s.kind === 'banjhankrini' ? 3 : 1); if (this.mods.leech) this.hp = Math.min(this.maxHp, this.hp + this.mods.leech * (s.mini ? .25 : 1)); }
+  onKill(s) { this.run.kills++; this.run.goals.kill(s); if (s.boss) this.run.felled(s.kind); if (s.mini) this.run.small++; this.charge(s.boss ? 30 : s.mini ? .8 : 3); if (s.boss) for (let i = 0; i < 8; i++) this.gems.drop(s.x + R(-1.5, 1.5), s.z + R(-1.5, 1.5), 8); else if (!s.mini || Math.random() < .34) this.gems.drop(s.x, s.z, s.kind === 'masan' || s.kind === 'banjhankrini' ? 3 : 1); if (this.mods.leech) this.hp = Math.min(this.maxHp, this.hp + this.mods.leech * (s.mini ? .25 : 1)); }
   onAttacked(p) { p.alarm = 1.6; }
   rebuild() { probeK.value = get().quality === 'ultra' ? 0 : 1; this.pipe?.dispose?.(); this.pipe = buildPipeline(this.renderer, this.scene, this.camera, get().quality); if (this.pipe.depthNode) { this.fx.dn.value = this.pipe.depthNode.value; this.fx.softOn.value = this.webgpu ? 1 : 0; } }
   // Draw something whose shaders are new without stopping the page: they are built in the background, several at once, and things that are not ready are left out until they are.
@@ -198,6 +198,7 @@ export class Engine {
     // only the house under attack nearest to him, and only if it is close enough to do something about
     // every house under attack, however far off: nearest first, three at most, and never two on top of each other
     this.raids.begin(); if (this.run.on) { const lit = [], dist = (h) => Math.hypot(h.x - p.x, h.z - p.z); for (const h of this.run.houses.filter((h) => !h.state && h.alarm > 0).sort((a, b) => dist(a) - dist(b))) { if (lit.length === 3) break; if (lit.some((o) => Math.hypot(o.x - h.x, o.z - h.z) < 7)) continue; lit.push(h); this.raids.put(h, dist(h)); } }
+    { const g = this.run.on && this.run.goals.spot; if (g) this.raids.hold(g.x, g.z, g.r); }
     this.raids.end();
     S.end();
   }
