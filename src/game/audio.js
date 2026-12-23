@@ -15,9 +15,12 @@ export function initAudio() {
   amb = noise(.02, 1e6, 300, 'lowpass', 300); ambience(); beat(); birds(); music();
   for (const n in TAKES) for (let i = 1; i <= TAKES[n]; i++) fetch(`/sfx/${n}${i}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => { (buf[n] ||= []).push(b); }).catch((e) => console.warn('sound missing', n + i, e.message));
 }
-// a track of your own, if there is one at public/audio/music.mp3 (docs/music-prompt.md): looped quietly under the square
+// tracks of your own, if they are there (docs/music-prompt.md): music.mp3 for calm, phonk.mp3 for a fight. Both run; the fight decides which is heard
 let song_ = false;
-function music() { fetch('/audio/music.mp3').then((r) => (r.ok && /audio|octet/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)).then((b) => b && ac.decodeAudioData(b)).then((b) => { if (!b) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = .22; s.connect(g).connect(out); s.start(); song_ = true; }).catch(() => {}); }
+const track = (name) => fetch(`/audio/${name}.mp3`).then((r) => (r.ok && /audio|octet/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)).then((b) => b && ac.decodeAudioData(b)).then((b) => { if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); song_ = true; return g; }).catch(() => null);
+function music() {
+  Promise.all([track('music'), track('phonk')]).then(([calm, hard]) => { if (!calm && !hard) return; let in_ = false; const mix = () => { in_ = heat > (in_ ? .25 : .5); const t = ac.currentTime; calm?.gain.setTargetAtTime(in_ && hard ? 0 : .22, t, 1.2); hard?.gain.setTargetAtTime(in_ || !calm ? .26 : 0, t, in_ ? .4 : 2); setTimeout(mix, 700); }; mix(); });
+}
 export const mute = (m) => { quiet = m; if (out) out.gain.value = m ? 0 : .8; };
 export const setDay = (v) => { day = v; if (amb) amb.gain.setTargetAtTime(v ? .008 : .02, ac.currentTime, .6); };
 // where the listener stands, and where the next sounds come from
