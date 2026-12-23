@@ -16,7 +16,10 @@ let sheet = null; const wait = new Set(); for (const n of ['webp', 'png']) { con
 let two = false; const twait = new Set(); { const i = new Image(); i.onload = () => { two = true; twait.forEach((f) => f(true)); }; i.src = '/ui/icons2.webp'; }
 // the third sheet, public/ui/icons3.webp, 6 across and 4 down: Jakari's own, then the loading screen, the menus and the sky
 const THIRD = ['face', 'leaves', 'thorn', 'binds', 'wardrum', 'guard', 'duel', 'burn', 'lamp', 'shrine', 'houses', 'lost', 'book', 'scroll', 'wheel', 'bell', 'eye', 'brush', 'sun', 'night', 'rain', 'dawn', 'sticks', 'back'];
+// the two finishing moves, in their own carved frames: public/ui/finishers.webp, side by side (tools/icons/finishers.py)
+const FINISH = ['ult', 'wardrum'];
 export function Icon({ id }) {
+  const f = FINISH.indexOf(id); if (f >= 0) return <i className="ic finish" style={{ backgroundImage: 'url(/ui/finishers.webp)', backgroundSize: '200% 100%', backgroundPosition: `${f * 100}% 0` }} />;
   const t = THIRD.indexOf(id); return t < 0 ? <Older id={id} /> : <i className="ic" style={{ backgroundImage: 'url(/ui/icons3.webp)', backgroundPosition: `${(t % 6) * 20}% ${Math.floor(t / 6) * 100 / 3}%` }} />;
 }
 export const Mini = ({ id, c = '' }) => <span className={`mini ${c}`}><Icon id={id} /></span>;

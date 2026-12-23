@@ -147,3 +147,7 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 .boss{width:min(500px,60vw)}.boss>i{height:auto;aspect-ratio:1882/248;margin-top:-4px;background:none;box-shadow:none;border-radius:0;overflow:visible;filter:drop-shadow(0 3px 6px #0009)}
 .boss>i::before,.boss i b,.boss i u{inset:38% 9.6% 16% 9.6%}.boss>i::after{background-image:url(/ui/boss.webp)}.boss i b{filter:hue-rotate(255deg) saturate(.85)}.boss.fire i b,.boss.leaf i b{filter:none}.boss i u{background-image:url(/ui/fill_water.webp)}
 @media(max-width:760px),(max-height:480px){.hp{width:46vw;bottom:5px}.hp span{font-size:12px}}@media(max-height:480px){.hp{width:min(330px,40vw)}.boss{width:min(360px,40vw)}}@media(orientation:portrait) and (max-width:760px){.hp{width:62vw}.boss{width:70vw}}
+/* the finishing moves bring their own gold frame, so the button under them has none */
+.sk.ult,.sk.ult.ready,.day .sk.ult{background:none;box-shadow:none}.sk.ult .ic.finish{inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
+.sk.ult.ready .ic.finish{filter:drop-shadow(0 0 7px var(--ember)) drop-shadow(0 0 3px var(--gold))}.forest .sk.ult.ready .ic.finish{filter:drop-shadow(0 0 7px #5dff86) drop-shadow(0 0 3px #d8ffb0)}
+@media(pointer:coarse){.sk.ult,.day .sk.ult{width:90px;height:90px;right:100px;bottom:180px;opacity:1}.sk.ult:not(.ready) .ic.finish{filter:grayscale(.55) brightness(.8)}}
