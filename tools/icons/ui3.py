@@ -30,3 +30,17 @@ for b, name in zip(grid(pieces(al, 12), 4), names):
     if name not in ('ui-close', 'ui-full', 'ui-wheel'): save(c, al, pad(b), name, h={'ui-plate': 128, 'ui-panel': 320, 'ui-card': 420, 'ui-ring': 384}.get(name, 160))
 
 c, al = keyed(load('title')); ys, xs = np.where(al > .05); save(c, al, (slice(ys.min() - 4, ys.max() + 5), slice(xs.min() - 4, xs.max() + 5)), 'title', w=1100)
+
+# the light behind the title, baked so that a phone only has to turn and fade two pictures
+t = Image.open('public/ui/title.webp').convert('RGBA'); PAD = 130
+al = np.zeros((t.height + PAD * 2, t.width + PAD * 2)); al[PAD:-PAD, PAD:-PAD] = np.asarray(t)[..., 3] / 255
+wide, tight = nd.gaussian_filter(al, 46), nd.gaussian_filter(al, 14)
+a = np.clip(wide * .85 + tight * .7, 0, 1); k = np.clip(tight * 1.3, 0, 1)[..., None]
+rgb = np.array([255, 84, 20.]) * (1 - k) + np.array([255, 190, 80.]) * k
+Image.fromarray(np.dstack([rgb, a * 255]).astype('uint8'), 'RGBA').resize((680, round(680 * a.shape[0] / a.shape[1])), Image.LANCZOS).save('public/ui/title-glow.webp', quality=82)
+N = 640; y, x = (np.mgrid[0:N, 0:N] - (N - 1) / 2) / (N / 2); r = np.hypot(x, y); th = np.arctan2(y, x); rng = np.random.default_rng(7); ray = np.zeros_like(r)
+for c, w, s in zip(np.linspace(-np.pi, np.pi, 17)[:-1] + rng.uniform(-.14, .14, 16), rng.uniform(.035, .11, 16), rng.uniform(.35, 1, 16)):
+    d = np.angle(np.exp(1j * (th - c))); ray = np.maximum(ray, s * np.exp(-(d / w) ** 2))
+fade = np.clip((1 - r) / .7, 0, 1) ** 1.5 * np.clip(r / .12, 0, 1)
+Image.fromarray(np.dstack([np.full(r.shape, 255), 190 + 55 * (1 - r).clip(0, 1), 95 + 100 * (1 - r).clip(0, 1), ray * fade * 235]).astype('uint8'), 'RGBA').save('public/ui/title-rays.webp', quality=80)
+print('glow and rays')
