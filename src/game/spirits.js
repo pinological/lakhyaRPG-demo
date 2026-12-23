@@ -145,6 +145,7 @@ export class Spirits {
       p.sample(a, 'Idle', s.t0 = (s.t0 ?? s.seed * 3) + dt); p.sample(a, s.gait || 'Walk', s.ph, s.walk); const n = s.an;
       if (n) { n.t += dt * (n.at > 0 && n.t < HIT[n.clip] ? n.sp : n.at > 0 ? n.after : n.sp); const c = p.clips[n.clip], left = c.dur - n.t; n.w = Math.min(1, n.w + dt * 11, Math.max(0, left * 6)); if (left <= 0) s.an = null; else p.layer(a, n.clip, n.t, n.w, n.w * (1 - s.walk)); }
       const out = s.body ? (p.want ||= new Float32Array(p.nb * 12)) : s.mats; p.place(a, out, s.x, s.y, s.z, s.yaw + (s.whirl || 0), s.lean, s.sc); if (s.body) { for (const c of p.chains) for (const i of c.ids) for (let e = i * 12; e < i * 12 + 12; e++) out[e] = s.mats[e]; this.wrestle(s, out, dt); } }
+    s.tweak?.(s.mats, p, dt); // limbs moved by hand, before the cloth looks at where the legs are
     s.cloth.step(s.mats, s.sc, dt, env.wind.value, this.fx.time + s.seed * 20);
   }
   bars(b, cam) { for (const s of this.list) { if (s.mini || s.st === 'dead' || s.dis > .5) continue; const d = Math.hypot(s.x - cam.x, s.z - cam.z), k = Math.min(1, Math.max(0, (34 - d) / 8)); if (k > 0) b.add(s.x, s.y + s.sc * 2.02 + .22, s.z, s.boss ? 2.2 : .8, Math.max(0, s.hp / s.max), s.lag, -1, k); } }

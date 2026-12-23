@@ -11,7 +11,7 @@ const put = (e, a, o) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c+
 // 3x4 (rows) times point
 const px = (a, o, x, y, z) => a[o] * x + a[o + 1] * y + a[o + 2] * z + a[o + 3], py = (a, o, x, y, z) => a[o + 4] * x + a[o + 5] * y + a[o + 6] * z + a[o + 7], pz = (a, o, x, y, z) => a[o + 8] * x + a[o + 9] * y + a[o + 10] * z + a[o + 11];
 // skin matrix from a world rotation, the joint's world position, the scale and the joint's rest position
-function seat(a, o, q, x, y, z, s, r) {
+export function seat(a, o, q, x, y, z, s, r) {
   const X = q.x, Y = q.y, Z = q.z, W = q.w, m = [1 - 2 * (Y * Y + Z * Z), 2 * (X * Y - Z * W), 2 * (X * Z + Y * W), 2 * (X * Y + Z * W), 1 - 2 * (X * X + Z * Z), 2 * (Y * Z - X * W), 2 * (X * Z - Y * W), 2 * (Y * Z + X * W), 1 - 2 * (X * X + Y * Y)], t = [x, y, z];
   for (let i = 0; i < 3; i++) { const b = i * 3, c = o + i * 4; a[c] = m[b] * s; a[c + 1] = m[b + 1] * s; a[c + 2] = m[b + 2] * s; a[c + 3] = t[i] - (a[c] * r[0] + a[c + 1] * r[1] + a[c + 2] * r[2]); }
 }

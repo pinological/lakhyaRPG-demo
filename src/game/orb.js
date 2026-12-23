@@ -37,7 +37,7 @@ export class Orb {
 
 // Hands are placed by turning whole limbs of an already posed body: a matrix per bone, turned about a joint
 const v = () => new THREE.Vector3(), a = v(), b = v(), c = v(), d = v(), e = v(), q = new THREE.Quaternion(), UP = v().set(0, 1, 0);
-function turnAbout(m, ids, pivot, rot) { for (const i of ids) { const o = i * 12; for (let k = 0; k < 4; k++) { e.set(m[o + k], m[o + 4 + k], m[o + 8 + k]); if (k === 3) e.sub(pivot); e.applyQuaternion(rot); if (k === 3) e.add(pivot); m[o + k] = e.x; m[o + 4 + k] = e.y; m[o + 8 + k] = e.z; } } }
+export function turnAbout(m, ids, pivot, rot) { for (const i of ids) { const o = i * 12; for (let k = 0; k < 4; k++) { e.set(m[o + k], m[o + 4 + k], m[o + 8 + k]); if (k === 3) e.sub(pivot); e.applyQuaternion(rot); if (k === 3) e.add(pivot); m[o + k] = e.x; m[o + 4 + k] = e.y; m[o + 8 + k] = e.z; } } }
 function limb(pup, m, s, target, pole, w) {
   const id = pup.id, up = id[s + 'Arm'], lo = id[s + 'ForeArm'], h = id[s + 'Hand'], end = id[s + 'HandEnd']; const S = pup.joint(m, up, v()), E = pup.joint(m, lo, v()), H = pup.joint(m, h, v()), l1 = S.distanceTo(E), l2 = E.distanceTo(H), to = H.clone().lerp(target, w), dir = to.clone().sub(S); let D = dir.length(); dir.normalize(); D = Math.min((l1 + l2) * .995, Math.max(Math.abs(l1 - l2) + .02, D));
   const x = (l1 * l1 - l2 * l2 + D * D) / (2 * D), k = Math.sqrt(Math.max(0, l1 * l1 - x * x)), side = pole.clone().addScaledVector(dir, -pole.dot(dir)).normalize(), K = S.clone().addScaledVector(dir, x).addScaledVector(side, k), end2 = S.clone().addScaledVector(dir, D);

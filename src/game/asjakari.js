@@ -10,6 +10,7 @@ import { GREEN, LEAF } from './jakari.js';
 import { sfx, from } from './audio.js';
 import { set } from '../store.js';
 import { cupHands } from './orb.js';
+import { run, borrow } from './gait.js';
 const R = (a, b) => a + Math.random() * (b - a), cl = THREE.MathUtils.clamp;
 export class AsJakari {
   constructor(e) { this.e = e; this.on = false; this.leaves = []; this.bound = []; this.n = 0; }
@@ -17,13 +18,25 @@ export class AsJakari {
     const S = this.e.spirits; if (S.im.lakhey) return; const g = await (this.got ||= new GLTFLoader().loadAsync('/models/lakhya.glb')); if (S.im.lakhey) return; let m; g.scene.traverse((o) => { if (o.isSkinnedMesh) m = o; });
     const far = (await thin(m.geometry.clone(), mobile ? .3 : .25)).index; if (mobile) await thin(m.geometry, .45); S.A.lakhey = g; S.A.far.lakhey = far; S._kind('lakhey', S.A); this.e.hold(true); S.warm(true); await this.e.steep(() => this.e.pipe.render()); S.warm(false); this.e.hold(false);
   }
-  start() { const e = this.e, S = e.spirits; this.on = true; e.player.hidden = true; e.player.root.visible = false; e.kali.gone.value = 1; e.kali.vis = 0; e.kali.tag.fade.value = 0; if (e.kali.root) e.kali.root.visible = false; const p = e.player.pos; const kit = S.im.jakari.pup.lend(); S.me = this.me = { kind: 'jakari', kit, mats: kit.mats, cloth: kit.cloth, x: p.x, y: 0, z: p.z, yaw: 0, sc: 1.05, rad: .4, h: 2.1, walk: 0, gait: 'Walk', ph: 0, an: null, seed: .4, lean: 0, dis: 0, fl: 0, rag: null, body: null }; this.shield = 0; }
+  start() { const e = this.e, S = e.spirits; this.on = true; e.player.hidden = true; e.player.root.visible = false; e.kali.gone.value = 1; e.kali.vis = 0; e.kali.tag.fade.value = 0; if (e.kali.root) e.kali.root.visible = false; const p = e.player.pos; const kit = S.im.jakari.pup.lend(); this.gt = { yaw: 0, ground: 0, w: 0 }; S.me = this.me = { tweak: (a, pup, dt) => this.stride(a, pup, dt), kind: 'jakari', kit, mats: kit.mats, cloth: kit.cloth, x: p.x, y: 0, z: p.z, yaw: 0, sc: 1.05, rad: .4, h: 2.1, walk: 0, gait: 'Walk', ph: 0, an: null, seed: .4, lean: 0, dis: 0, fl: 0, rag: null, body: null }; this.shield = 0; }
   stop() { if (!this.on) return; const e = this.e, S = e.spirits, pup = S.im.jakari.pup; this.on = false; this.clear(); if (this.me.rag) pup.rags.push(this.me.rag); pup.give(this.me.kit); S.me = this.me = null; e.player.hidden = false; e.player.root.visible = true; if (e.kali.root) e.kali.root.visible = true; e.kali.home(); }
   clear() { this.leaves.length = this.bound.length = 0; this.shield = 0; const j = this.e.spirits.jak; if (!j.s) j.dome.visible = false; if (this.me?.rag) { this.e.spirits.im.jakari.pup.rags.push(this.me.rag); this.me.rag = null; this.me.cloth.limp = false; this.me.cloth.fresh = true; } }
   fall(ux, uz) { const m = this.me; if (m.rag) return; m.rag = dropPuppet(this.e.spirits.im.jakari.pup, m.mats, m.sc, { x: ux * 4, y: 2.4, z: uz * 4 }, 2, this.e.world); m.cloth.limp = true; this.shield = 0; }
+  // the dodge is Lakhey's own roll, acted out by Jakari's bones (gait.js)
+  roll() { this.rollT = 0; }
+  tumble(a, pup, dt) {
+    const m = this.me, S = this.e.spirits, k = this.rollT += dt / .5; if (k >= 1 || m.rag) { this.rollT = undefined; return; }
+    const from = S.im.lakhey.pup, model = this.rm ||= new Float32Array(pup.nb * 12), world = this.rw ||= new Float32Array(pup.nb * 12), w = Math.min(1, k / .12, (1 - k) / .18);
+    borrow(from, pup, 'Roll', k * from.clips.Roll.dur, model); pup.place(model, world, m.x, m.y, m.z, m.yaw, 0, m.sc); for (const i of pup.core) for (let e = i * 12; e < i * 12 + 12; e++) a[e] += (world[e] - a[e]) * w;
+  }
+  // his running legs (gait.js): eased in with speed, off in the air
+  stride(a, pup, dt) {
+    if (this.rollT !== undefined) return this.tumble(a, pup, dt); const E = this.e, p = E.player, m = this.me, g = this.gt, v = Math.hypot(p.vel.x, p.vel.z), want = p.ground && v > 1.2 && !m.rag ? 1 : 0; g.w += (want - g.w) * (1 - Math.exp(-12 * dt)); if (g.w < .01) return;
+    g.yaw = m.yaw; g.ground = m.y + pup.rest[pup.id.LeftFoot][1] * m.sc; run(g, pup, a, m.sc, v, p.vel.x * Math.sin(m.yaw) + p.vel.z * Math.cos(m.yaw) < -.35 * v ? -1 : 1, g.w, dt);
+  }
   anim(c, dur, after = 1.2) { this.e.spirits.anim(this.me, c, dur, after); }
   // towards the foe he is locked on to, or where he is walking or looking
-  aim(far = 14) { const E = this.e, p = E.player, foe = E.foe = E.prey(far), w = E.wish(), f = w.lengthSq() > .1 ? w : { x: -Math.sin(E.cam.yaw), z: -Math.cos(E.cam.yaw) }; return p.yaw = E.faceA = foe ? E.toward(foe) : Math.atan2(f.x, f.z); }
+  aim(far = 14) { const E = this.e, p = E.player, foe = E.foe = E.prey(far), f = E.aimDir(); return p.yaw = E.faceA = foe ? E.toward(foe) : Math.atan2(f.x, f.z); }
   // where that foe is by the time the blow lands
   now(a, foe) { return foe && foe.st !== 'dead' ? this.e.toward(foe) : a; }
   hit(x, y, z, r, d) { const E = this.e; E.spirits.damage(x, y, z, r, d * E.mods.dmg * (1 + E.tier * .08)); }
@@ -43,7 +56,7 @@ export class AsJakari {
     E.fx.after(.2, () => { for (const s of L) { if (s.st === 'dead') continue; const v = j.grow('coil', s.x, s.z, { s: s.boss ? 1.7 : s.sc * 1.05, up: .2, hold: s.boss ? 1 : 2.6 }); if (s.st === 'wind' || s.st === 'charge') s.st = 'go'; s.stun = Math.max(s.stun || 0, s.boss ? 1.1 : 2.8); s.cool = Math.max(s.cool, s.boss ? 1 : 2.8); if (v) this.bound.push({ s, v }); this.hit(s.x, .8, s.z, .1, 1.1); } });
   }
   ult() { // the war drum, inside his shield
-    const E = this.e, p = E.player.pos, j = E.spirits.jak; E.energy = 0; E.lock = 1.1; this.anim('Ultimate', .8, .5); this.shield = 7; j.u.brk.value = j.u.hurt.value = j.u.k.value = 0; j.breaking = 0; sfx.shield(); sfx.roar(); E.run.say('Drum of the forest', 1.8); for (let i = 0; i < 6; i++) E.fx.after(.7 + i * .85, () => { if (!this.on || E.hp <= 0) return; j.beat({ x: p.x, z: p.z }, 1); for (let k = 0; k < 4; k++) { const a = R(0, 6.283), r = R(3, 8), x = cl(p.x + Math.cos(a) * r, -23, 23), z = cl(p.z + Math.sin(a) * r, -23, 23); j.burst(x, z, 3, 1.1); this.hit(x, .5, z, 1.4, 1.6); } });
+    const E = this.e, p = E.player.pos, j = E.spirits.jak; E.energy = 0; E.lock = 1.1; this.anim('Ultimate', .8, .5); this.shield = 13; j.u.brk.value = j.u.hurt.value = j.u.k.value = 0; j.breaking = 0; sfx.shield(); sfx.roar(); E.run.say('Drum of the forest', 1.8); for (let i = 0; i < 11; i++) E.fx.after(.7 + i * 1.05, () => { if (!this.on || E.hp <= 0) return; j.beat({ x: p.x, z: p.z }, 1); for (let k = 0; k < 4; k++) { const a = R(0, 6.283), r = R(3, 8), x = cl(p.x + Math.cos(a) * r, -23, 23), z = cl(p.z + Math.sin(a) * r, -23, 23); j.burst(x, z, 3, 1.1); this.hit(x, .5, z, 1.4, 1.6); } });
   }
   update(dt) {
     const E = this.e, p = E.player, m = this.me, S = E.spirits, j = S.jak; if (m.rag) { m.rag.update(dt); } else { const v = Math.hypot(p.vel.x, p.vel.z), mv = v / m.sc, k = 1 - Math.exp(-10 * dt); m.x = p.pos.x; m.y = p.pos.y; m.z = p.pos.z; m.yaw += Math.atan2(Math.sin(p.yaw - m.yaw), Math.cos(p.yaw - m.yaw)) * (1 - Math.exp(-(E.faceT > 0 ? 26 : 15) * dt)); m.walk += ((v > .4 ? 1 : 0) - m.walk) * k; const [gait, rate] = S.im.jakari.pup.stride(mv); m.gait = gait; m.ph += (p.vel.x * Math.sin(m.yaw) + p.vel.z * Math.cos(m.yaw) < -.35 * v ? -1 : 1) * dt * rate; m.lean += ((E.push ? .5 : p.ground ? 0 : .18) - m.lean) * k; } S.pose(m, dt); if (E.cupW > .01 && !m.rag) cupHands(S.im.jakari.pup, m.mats, m.yaw, m.sc, E.cupSize + .07, E.cupPush, E.cupW, E.orbPos); m.fl = Math.max(0, m.fl - dt * 5);
