@@ -34,7 +34,7 @@ export class Jakari {
     m.positionNode = Fn(() => { const c = cos(A.w), s = sin(A.w), turn = (v) => vec3(v.x.mul(c).add(v.z.mul(s)), v.y, v.z.mul(c).sub(v.x.mul(s))), k = smoothstep(0, .16, B.y.mul(1.17).sub(C.w)), p = mix(C.xyz, positionGeometry, k).toVar(); p.x.addAssign(sin(time.mul(2.6).add(B.w.mul(40)).add(C.y.mul(3))).mul(.035).mul(C.w)); normalLocal.assign(normalize(turn(normalGeometry))); return turn(p).mul(B.x).add(A.xyz); })();
     const v = varying(vec4(C.w, B.z, B.w, B.y)), q = varying(positionGeometry), n = texture(noiseTex(), q.xy.add(q.z).mul(.5).add(v.z)).g, vein = smoothstep(.05, 0, abs(n.sub(.5))), rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(2.2), hot = clamp(v.y, 0, 1), cut = v.y.sub(1).max(0), edge = smoothstep(.16, 0, n.sub(cut)).mul(smoothstep(0, .05, cut));
     m.colorNode = mix(mix(vec3(.11, .075, .035), vec3(.15, .33, .06), smoothstep(.35, .7, n.add(v.x.mul(.35)))), vec3(.02, .012, .008), hot.mul(.8)); m.maskNode = n.greaterThan(cut.mul(1.1).sub(.06));
-    m.emissiveNode = vec3(.16, 1.05, .22).mul(vein.mul(.55).add(rim.mul(.3)).add(.05).add(smoothstep(.8, 1, v.x).mul(.6))).mul(hot.oneMinus()).add(vec3(3, .75, .1).mul(hot.mul(vein.mul(1.4).add(rim.mul(.8)).add(.12)))).add(vec3(5, 1.5, .25).mul(edge));
+    m.emissiveNode = vec3(.03, 1.45, .14).mul(vein.mul(.7).add(rim.mul(.75)).add(.2).add(smoothstep(.8, 1, v.x).mul(.5)).add(smoothstep(.72, 1, sin(v.x.mul(9).sub(time.mul(4.5)).add(v.z.mul(6)))).mul(.65))).mul(hot.oneMinus()).add(vec3(3, .75, .1).mul(hot.mul(vein.mul(1.4).add(rim.mul(.8)).add(.12)))).add(vec3(5, 1.5, .25).mul(edge));
     const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.visible = false; o.receiveShadow = true; scene.add(o); return { o, g, at, n: 0 };
   }
   _shield(scene) {
@@ -95,7 +95,8 @@ export class Jakari {
   }
   draw() {
     for (const k in this.in) this.in[k].n = 0; const add = (k, x, y, z, yaw, s, g, heat, seed) => { const q = this.in[k]; if (q.n >= MANY) return; q.at[0].setXYZW(q.n, x, y, z, yaw); q.at[1].setXYZW(q.n++, s, g, heat, seed); };
-    for (const v of this.vines) { const g = v.stay ? Math.min(1, v.t / v.up) : v.t < v.up ? v.t / v.up : Math.min(1, Math.max(0, (v.up + v.hold + v.down - v.t) / v.down)); add(v.shape, v.x, v.y, v.z, v.yaw, v.s, v.burn ? 1 : 1 - (1 - g) ** 2, v.heat, v.seed); }
+    for (const v of this.vines) { if (v.heat < .5 && this.e.fx.time > (v.lit || 0)) { v.lit = this.e.fx.time + .16; this.e.fx.sprite(T.GLOW, v.x, v.y + .35, v.z, { s0: 2 * v.s, s1: 1.5 * v.s, life: .34, a: .3, c: [.01, .42, .05] }); } // light on the ground and air around it
+      const g = v.stay ? Math.min(1, v.t / v.up) : v.t < v.up ? v.t / v.up : Math.min(1, Math.max(0, (v.up + v.hold + v.down - v.t) / v.down)); add(v.shape, v.x, v.y, v.z, v.yaw, v.s, v.burn ? 1 : 1 - (1 - g) ** 2, v.heat, v.seed); }
     if (this.e.as?.on) for (const q of this.e.as.leaves) add('dart', q.x, q.y, q.z, Math.atan2(q.vx, q.vz), 1.1, 1, 0, q.leaf);
     for (const q of this.S.shots) if (q.leaf) add('dart', q.x, q.y, q.z, Math.atan2(q.vx, q.vz), 1.25, 1, 0, q.leaf);
     for (const k in this.in) { const q = this.in[k]; q.g.instanceCount = q.n; q.o.visible = q.n > 0; if (q.n) for (const a of q.at) { a.clearUpdateRanges(); a.addUpdateRange(0, q.n * 4); a.needsUpdate = true; } }
