@@ -151,3 +151,5 @@ kbd{font:600 12px/1 'Segoe UI',sans-serif;padding:3px 6px;border-radius:4px;back
 .sk.ult,.sk.ult.ready,.day .sk.ult{background:none;box-shadow:none}.sk.ult .ic.finish{inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px)}
 .sk.ult.ready .ic.finish{filter:drop-shadow(0 0 7px var(--ember)) drop-shadow(0 0 3px var(--gold))}.forest .sk.ult.ready .ic.finish{filter:drop-shadow(0 0 7px #5dff86) drop-shadow(0 0 3px #d8ffb0)}
 @media(pointer:coarse){.sk.ult,.day .sk.ult{width:90px;height:90px;right:100px;bottom:180px;opacity:1}.sk.ult:not(.ready) .ic.finish{filter:grayscale(.55) brightness(.8)}}
+.opt.gfx{grid-column:1/-1}
+@media(orientation:portrait){.opts2 button.opt.gfx,.opts2 .opt.wide.gfx{display:flex;flex-direction:column;align-items:stretch;gap:8px;min-width:0}.opts2 .opt.wide.gfx>.seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));min-width:0}.opts2 .opt.wide.gfx .seg button{padding-left:0;padding-right:0;font-size:12.5px;min-width:0}}
