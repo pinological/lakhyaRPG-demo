@@ -9,6 +9,7 @@ import { dropPuppet } from './puppet.js';
 import { GREEN, LEAF } from './jakari.js';
 import { sfx, from } from './audio.js';
 import { set } from '../store.js';
+import { cupHands } from './orb.js';
 const R = (a, b) => a + Math.random() * (b - a), cl = THREE.MathUtils.clamp;
 export class AsJakari {
   constructor(e) { this.e = e; this.on = false; this.leaves = []; this.bound = []; this.n = 0; }
@@ -32,12 +33,6 @@ export class AsJakari {
       if (big) { const cx = p.x + Math.sin(a) * 1.5, cz = p.z + Math.cos(a) * 1.5; this.hit(cx, .9, cz, 2 * E.mods.area, 2.6); from(cx, cz).drum(.8); E.fx.sprite(T.MAGIC, cx, 1, cz, { s0: 1.2, s1: 4, life: .4, vr: 4, c: GREEN }); E.spirits.jak.motes(cx, .8, cz, 12, 4); E.shake(.35); E.stop(.05); }
       const k = big ? 7 : 3; for (let j = 0; j < k; j++) this.leaf(x, 1.15, z, a + (j - (k - 1) / 2) * (big ? .2 : near ? .16 : .07), foe); sfx.leaf(); });
   }
-  // held, then let go: the drum brought down with everything, a ring of sound and a fan of leaves
-  heavy(k) {
-    const E = this.e, p = E.player.pos, a0 = this.aim(9), foe = E.foe, id = E.pid = (E.pid || 0) + 1; E.faceT = .5; E.lock = .45; this.anim('Swing', .26, 1.5); sfx.swing(.6);
-    E.fx.after(.26, () => { if (E.hp <= 0 || !this.on || id !== E.pid) return; const a = this.now(a0, foe), x = p.x + Math.sin(a) * 1.4, z = p.z + Math.cos(a) * 1.4, j = E.spirits.jak;
-      this.hit(x, .9, z, (2.2 + k * 1.6) * E.mods.area, 3 + k * 4); j.beat({ x: p.x, z: p.z }, 1); const n = 5 + Math.round(k * 6); for (let i = 0; i < n; i++) this.leaf(p.x, 1.15, p.z, a + (i - (n - 1) / 2) * .17, foe); for (let i = 0; i < 6; i++) { const q = i / 6 * 6.283; j.burst(x + Math.cos(q) * 1.8, z + Math.sin(q) * 1.8, 2, .9 + k * .3); } from(x, z).drum(1); E.stop(.08); E.shake(.4 + k * .35); });
-  }
   leaf(x, y, z, a, foe) { if (this.leaves.length < 30) this.leaves.push({ foe, x, y, z, vx: Math.sin(a) * 19, vz: Math.cos(a) * 19, t: 0, leaf: Math.random() + .01 }); }
   slam() { // the thorn road
     const E = this.e, p = E.player.pos, a0 = this.aim(), foe = E.foe; E.lock = .55; this.anim('Swing', .28, 1.6); from(p.x, p.z).vine(1); E.shake(.4); const x0 = p.x, z0 = p.z;
@@ -51,7 +46,7 @@ export class AsJakari {
     const E = this.e, p = E.player.pos, j = E.spirits.jak; E.energy = 0; E.lock = 1.1; this.anim('Ultimate', .8, .5); this.shield = 7; j.u.brk.value = j.u.hurt.value = j.u.k.value = 0; j.breaking = 0; sfx.shield(); sfx.roar(); E.run.say('Drum of the forest', 1.8); for (let i = 0; i < 6; i++) E.fx.after(.7 + i * .85, () => { if (!this.on || E.hp <= 0) return; j.beat({ x: p.x, z: p.z }, 1); for (let k = 0; k < 4; k++) { const a = R(0, 6.283), r = R(3, 8), x = cl(p.x + Math.cos(a) * r, -23, 23), z = cl(p.z + Math.sin(a) * r, -23, 23); j.burst(x, z, 3, 1.1); this.hit(x, .5, z, 1.4, 1.6); } });
   }
   update(dt) {
-    const E = this.e, p = E.player, m = this.me, S = E.spirits, j = S.jak; if (m.rag) { m.rag.update(dt); } else { const v = Math.hypot(p.vel.x, p.vel.z), mv = v / m.sc, k = 1 - Math.exp(-10 * dt); m.x = p.pos.x; m.y = p.pos.y; m.z = p.pos.z; m.yaw += Math.atan2(Math.sin(p.yaw - m.yaw), Math.cos(p.yaw - m.yaw)) * (1 - Math.exp(-(E.faceT > 0 ? 26 : 15) * dt)); m.walk += ((v > .4 ? 1 : 0) - m.walk) * k; const [gait, rate] = S.im.jakari.pup.stride(mv); m.gait = gait; m.ph += (p.vel.x * Math.sin(m.yaw) + p.vel.z * Math.cos(m.yaw) < -.35 * v ? -1 : 1) * dt * rate; m.lean += ((E.push ? .5 : p.ground ? 0 : .18) - m.lean) * k; } S.pose(m, dt); m.fl = Math.max(0, m.fl - dt * 5);
+    const E = this.e, p = E.player, m = this.me, S = E.spirits, j = S.jak; if (m.rag) { m.rag.update(dt); } else { const v = Math.hypot(p.vel.x, p.vel.z), mv = v / m.sc, k = 1 - Math.exp(-10 * dt); m.x = p.pos.x; m.y = p.pos.y; m.z = p.pos.z; m.yaw += Math.atan2(Math.sin(p.yaw - m.yaw), Math.cos(p.yaw - m.yaw)) * (1 - Math.exp(-(E.faceT > 0 ? 26 : 15) * dt)); m.walk += ((v > .4 ? 1 : 0) - m.walk) * k; const [gait, rate] = S.im.jakari.pup.stride(mv); m.gait = gait; m.ph += (p.vel.x * Math.sin(m.yaw) + p.vel.z * Math.cos(m.yaw) < -.35 * v ? -1 : 1) * dt * rate; m.lean += ((E.push ? .5 : p.ground ? 0 : .18) - m.lean) * k; } S.pose(m, dt); if (E.cupW > .01 && !m.rag) cupHands(S.im.jakari.pup, m.mats, m.yaw, m.sc, E.cupSize + .07, E.cupPush, E.cupW, E.orbPos); m.fl = Math.max(0, m.fl - dt * 5);
     if (this.shield > 0) { this.shield -= dt; E.inv = Math.max(E.inv || 0, .1); j.dome.visible = true; j.dome.position.set(m.x, m.y + 1, m.z); j.dome.scale.setScalar(1.5); j.u.k.value = Math.min(1, j.u.k.value + dt * 2); if (this.shield <= 0) { j.breaking = .001; sfx.shatter(); } }
     for (let i = this.leaves.length - 1; i >= 0; i--) { const q = this.leaves[i]; q.t += dt; const o = q.foe; if (o && o.st !== 'dead' && o.dis < .6) { const b = Math.atan2(q.vx, q.vz), d = Math.atan2(o.x - q.x, o.z - q.z) - b, c = b + cl(Math.atan2(Math.sin(d), Math.cos(d)), -7 * dt, 7 * dt); q.vx = Math.sin(c) * 19; q.vz = Math.cos(c) * 19; q.y += (Math.min(1.5, o.y + o.h * .55) - q.y) * Math.min(1, dt * 7); } q.x += q.vx * dt; q.z += q.vz * dt; if (Math.random() < dt * 24) E.fx.sprite(T.GLOW, q.x, q.y, q.z, { s0: .3, s1: .05, life: .3, c: LEAF }); const s = S.touch(q.x, q.y, q.z, .32), wall = !s && E.world.hit(q.x, q.y, q.z, 0); if (s) this.hit(q.x, q.y, q.z, .35, .62); if (s || wall || q.t > .85) { j.motes(q.x, q.y, q.z, 3, 2, LEAF); this.leaves.splice(i, 1); } }
     for (let i = this.bound.length - 1; i >= 0; i--) { const b = this.bound[i]; b.v.x = b.s.x; b.v.z = b.s.z; if (b.s.st === 'dead' || b.v.t > b.v.up + b.v.hold) { b.v.t = Math.max(b.v.t, b.v.up + b.v.hold); this.bound.splice(i, 1); } }

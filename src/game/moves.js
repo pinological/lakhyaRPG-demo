@@ -52,6 +52,16 @@ export class Moves {
     else { const u = g.t < .9 ? ss(g.t / .6) : 1 - ss((g.t - 1.25) / .9); to('Right', -1, [.62 - u * .15, -.72 + u * 1.35, .22 + u * .35]); turn(B.RightHand, q(-u * .4 + Math.sin(g.t * 11) * .05 * u, 0, 0)); }
     this.blend(w);
   }
+  // both hands round the orb: cup is how far into the stance he is, push 0 holds it at the chest and 1 thrusts it out. A low, wide stance if he is standing
+  hold_() {
+    const p = this.p, B = this.B, root = p.root, S = this.sc, w = Math.min(1, this.cup), still = p.ground && Math.hypot(p.vel.x, p.vel.z) < .6; root.updateMatrixWorld(true); this.keep(['Hips', 'Spine', 'Spine2', 'Head', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightArm', 'RightForeArm', 'RightHand', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot']);
+    const rq = Q().setFromAxisAngle(Yup, root.rotation.y), ri = rq.clone().invert(), turnBy = (x, y, z) => rq.clone().multiply(Q().setFromEuler(eu.set(x, y, z, 'YXZ'))).multiply(ri), push = this.push_ || 0;
+    if (still) { const feet = SIDES.map(([s, k]) => at(B[s + 'Foot'], V()).add(V(k * .1 * S, 0, (s === 'Left' ? .12 : -.1) * S).applyQuaternion(rq))); const hp = at(B.Hips, V()); hp.y -= (.13 - push * .04) * S; this.hipsTo(hp); SIDES.forEach(([s, k], i) => this.leg(s, k, feet[i], rq, .35, 0)); }
+    turn(B.Spine2, turnBy(-.04 + push * .16, -.5 * (1 - push), 0)); turn(B.Head, turnBy(.04, .45 * (1 - push), 0));
+    const mid = at(B.LeftArm, V()).add(at(B.RightArm, V())).multiplyScalar(.5), fw = V(0, 0, 1).applyQuaternion(rq), rt = V(1, 0, 0).applyQuaternion(rq), c = mid.addScaledVector(fw, this.arm * (.26 + push * .68)).addScaledVector(rt, -this.arm * .72 * (1 - push)).addScaledVector(Yup, -this.arm * (.46 - push * .4)); // wound up at the right hip, where the camera behind him can see it (this.orbAt ||= V()).copy(c);
+    for (const [s, k] of SIDES) { const to = c.clone().addScaledVector(rt, k * (this.gap_ || .2)).addScaledVector(Yup, k * .05).addScaledVector(fw, -.07); reach(B[s + 'Arm'], B[s + 'ForeArm'], B[s + 'Hand'], to, V(k * .9, -.7, -.3).applyQuaternion(rq)); turn(B[s + 'Hand'], turnBy(-.35, -k * .5, k * .3)); }
+    this.blend(ss(w)); root.updateMatrixWorld(true);
+  }
   watch(dt) { // eyes follow whatever he is minding
     const z = this.gz, k = 1 - Math.exp(-6 * dt); let y = 0, p = 0; if (this.gaze) { const h = at(this.B.Head, V()), d = this.gaze.clone().sub(h), a = Math.atan2(d.x, d.z) - this.p.root.rotation.y; y = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(y) > 2) y = 0; y = Math.max(-1.05, Math.min(1.05, y)); p = Math.max(-.75, Math.min(.7, -Math.atan2(d.y, Math.hypot(d.x, d.z)))); } z.y += (y - z.y) * k; z.p += (p - z.p) * k; if (Math.abs(z.y) + Math.abs(z.p) < .01) return;
     const rq = Q().setFromAxisAngle(Yup, this.p.root.rotation.y), ri = rq.clone().invert(); for (const [n, f] of [['Spine2', .12], ['Neck', .34], ['Head', .54]]) turn(this.B[n], rq.clone().multiply(Q().setFromEuler(eu.set(z.p * f, z.y * f, 0, 'YXZ'))).multiply(ri));
@@ -60,7 +70,7 @@ export class Moves {
   update(dt) {
     this.t += dt; const p = this.p, B = this.B, root = p.root, S = this.sc; this.w += ((this.on || this.kneeling ? 1 : 0) - this.w) * (1 - Math.exp(-5 * dt)); this.kn += ((this.kneeling ? 1 : 0) - this.kn) * (1 - Math.exp(-4 * dt)); this.lift = 0;
     if (this.w > .004) this.dance(dt); else { this.b = 0; this.spin = 0; }
-    if (this.fw) this.feet(dt); if (this.ges) this.arms(dt); this.watch(dt); const f = this.fl; if (Math.abs(f.x) + Math.abs(f.z) + Math.abs(f.vx) + Math.abs(f.vz) > .002) { const h = Math.min(dt, .03); f.vx += (-f.x * 170 - f.vx * 13) * h; f.vz += (-f.z * 170 - f.vz * 13) * h; f.x += f.vx * h; f.z += f.vz * h; const rq = root.getWorldQuaternion(Q()), q = (k) => rq.clone().multiply(Q().setFromEuler(eu.set(f.z * k, 0, -f.x * k, 'XYZ'))).multiply(rq.clone().invert()); for (const [n, k] of [['Spine', .5], ['Spine2', .45], ['Neck', -.25], ['Head', .8]]) turn(B[n], q(k)); }
+    if (this.fw) this.feet(dt); if (this.ges) this.arms(dt); if (this.cup > .004) this.hold_(); this.watch(dt); const f = this.fl; if (Math.abs(f.x) + Math.abs(f.z) + Math.abs(f.vx) + Math.abs(f.vz) > .002) { const h = Math.min(dt, .03); f.vx += (-f.x * 170 - f.vx * 13) * h; f.vz += (-f.z * 170 - f.vz * 13) * h; f.x += f.vx * h; f.z += f.vz * h; const rq = root.getWorldQuaternion(Q()), q = (k) => rq.clone().multiply(Q().setFromEuler(eu.set(f.z * k, 0, -f.x * k, 'XYZ'))).multiply(rq.clone().invert()); for (const [n, k] of [['Spine', .5], ['Spine2', .45], ['Neck', -.25], ['Head', .8]]) turn(B[n], q(k)); }
   }
   dance(dt) {
     const p = this.p, B = this.B, root = p.root, S = this.sc, was = this.b; this.b += dt / BEAT; for (const [b, k, s] of STOMP) if (was < b && this.b >= b && this.kn < .4) p.onStomp?.(k, s * this.alt); if (this.b >= LEN) { this.b -= LEN; this.alt = -this.alt; } let q = sampleDance(this.b); if (this.alt < 0) q = flip(q);
