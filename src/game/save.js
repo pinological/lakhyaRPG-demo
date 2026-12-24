@@ -1,6 +1,6 @@
 // Everything that survives closing the game: embers, shrine upgrades, settings, the last night's checkpoint and Kali's progress.
 import { create } from 'zustand';
-const KEY = 'lakhya.save', first = { v: 1, embers: 0, perm: {}, best: 0, nights: 0, won: 0, friend: false, places: [], night: null, set: { sens: 1, follow: true, hud: .7, muted: false, fps: false, gfx: null, q: null, sharp: 0, auto: null } };
+const KEY = 'lakhya.save', first = { v: 1, embers: 0, perm: {}, best: 0, nights: 0, won: 0, friend: false, places: [], night: null, set: { sens: 1, follow: true, hud: .7, muted: false, showFps: true, gfx: null, q: null, sharp: 0, auto: null } };
 const read = () => { try { const d = JSON.parse(localStorage.getItem(KEY)) || {}; return { ...first, ...d, perm: { ...d.perm }, set: { ...first.set, ...d.set } }; } catch { return structuredClone(first); } };
 export const useSave = create(() => read());
 useSave.subscribe((s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} });

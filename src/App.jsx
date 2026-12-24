@@ -33,7 +33,7 @@ function Stick({ eng }) {
   return <div className="zone" ref={zone} onPointerDown={(e) => { if (o.current) return; e.currentTarget.setPointerCapture(e.pointerId); initAudio(); eng.current.touch = true; const r = e.currentTarget.getBoundingClientRect(); o.current = { id: e.pointerId, x: e.clientX, y: e.clientY, l: r.left, t: r.top }; place(e.clientX - r.left, e.clientY - r.top); ring.current.classList.add('live'); }} onPointerMove={mv} onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end}><div className="stick" ref={ring}><i ref={knob} /></div></div>;
 }
 export default function App() {
-  const host = useRef(), eng = useRef(null), s = useGame(), hud = useSave((v) => v.set.hud), showFps = useSave((v) => v.set.fps);
+  const host = useRef(), eng = useRef(null), s = useGame(), hud = useSave((v) => v.set.hud), showFps = useSave((v) => v.set.showFps);
   useEffect(() => { const e = eng.current = new Engine(host.current); window.__game = e; e.init().catch((x) => { console.error(x); set({ error: String(x.message || x) }); }); return () => e.dispose(); }, []);
   const start = (m) => { initAudio(); mute(saved().set.muted); eng.current.begin(m); };
   const r = s.run, cat = s.cat;
