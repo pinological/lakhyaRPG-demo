@@ -57,7 +57,7 @@ export default function App() {
       {s.started && <div style={{ '--hud': hud }} className={`hud ${r?.as ? 'forest' : ''} ${cat ? 'day' : ''} ${cat?.rest ? 'calm' : ''}`}>
         {(r || cat) && <MiniMap eng={eng} />}
         {r && <>
-          {!r.as && <div className={`stand ${r.houses - r.min < 4 ? 'low' : ''}`}><Mini id="houses" /><strong>{r.houses}</strong> of {r.total} houses<i className="meter" role="meter" aria-label="Houses standing" aria-valuenow={r.houses}><b style={{ width: `${r.houses / r.total * 100}%` }} /><u style={{ left: `${r.min / r.total * 100}%` }} /></i><small>{r.houses - r.min < 1 ? 'One more and the night is lost' : `${r.houses - r.min} more may fall`}</small></div>}
+          {!r.as && <div className={`stand ${r.houses - r.min < 4 ? 'low' : ''}`}><Mini id="houses" /><strong>{r.houses}</strong> of {r.total} houses<i className="meter" role="meter" aria-label="Houses standing" aria-valuenow={r.houses}><b style={{ width: `${r.houses / r.total * 100}%` }} /><u style={{ left: `${r.min / r.total * 100}%` }} /></i>{r.houses - r.min < 6 && <small>{r.houses - r.min < 1 ? 'One more and the night is lost' : `${r.houses - r.min} more may fall`}</small>}</div>}
           <div className="lvl" aria-label={`Level ${r.lv}`}><i style={{ transform: `scaleX(${Math.min(1, r.xp)})` }} /><b>Level {r.lv}</b></div>
           <div className="pow">{Object.entries(r.pow).map(([k, l]) => <span key={k} title={POWERS[k][0]}><Icon id={'p' + k} /><b>{l}</b></span>)}</div>
           {s.bind !== null && <button className="bind" style={{ '--p': s.bind }} aria-label="Tap fast to burn the vines" onPointerDown={(e) => { e.stopPropagation(); eng.current.mash(); }}><i><Icon id="burn" /></i><b>Tap, tap, tap</b><span>Burn the vines</span></button>}
@@ -72,7 +72,7 @@ export default function App() {
         <div className="head"><div className="mid">
           {cat ? <div className="top"><span className="mini"><Icon id="garland" /></span><strong>{cat.got}</strong><em>of {cat.all} marigold garlands</em></div> : <div className="top">{r && <Mini id={r.sky} />}<strong>{r ? r.left : s.broken}</strong><em>{r ? `${r.as ? 'dancers' : 'spirits'} left, wave ${r.wave} of ${r.waves}` : 'broken'}</em></div>}
           {r?.boss && <div className={`boss ${{ Lakhey: 'fire', Jakari: 'leaf' }[r.boss.name] || ''}`}><span>{r.boss.pic && <Mini id={r.boss.sh > 0 ? 'guard' : r.boss.pic} />}{r.boss.name}</span><i><b style={{ '--k': r.boss.k }} />{r.boss.sh > 0 && <u style={{ '--k': r.boss.sh }} />}</i></div>}
-          {r?.goal && <div className="goal">{r.goal}</div>}
+          {r?.goal && <div className="goal" key={r.goal.replace(/\d+/g, '')}>{r.goal}</div>}
           {cat?.run && <div className={`run ${cat.run.t > cat.run.par ? 'late' : ''}`}><span>{cat.run.name}</span><b>{cat.run.t.toFixed(1)}</b><em>hoop {cat.run.n} of {cat.run.all}, aim for {cat.run.par} s</em></div>}
           {cat?.place && !cat.run && <aside className="place" key={cat.place.id}><button className="shut" aria-label="Close" onClick={() => eng.current.cat.shut()}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg><kbd>X</kbd></button><img src={`/places/${cat.place.id}.webp`} alt="" /><b>{cat.place.name}</b><i lang="ne">{cat.place.np}</i><p>{cat.place.text}</p><small>{cat.found} of {PLACES.length} found, kept in the book</small></aside>}
         </div>{!cat && s.combo > 2 && <div className={`streak t${s.tier}`}><b key={s.combo}>{s.combo}</b><span>{s.tier ? TIERS[s.tier][1] : 'hits'}</span></div>}</div>

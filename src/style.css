@@ -278,3 +278,6 @@ body .cover{gap:14px;font-size:19px}body .cover::before{width:72px;height:72px}b
 .title .small button,.title .small button:hover,.title .small button:active{min-height:46px;font-size:10.5px}
 .hud .pause,.hud .pause:hover{width:52px;height:52px}.hud .tome{width:52px;height:52px}
 }
+/* the side task speaks up when it is new, then steps back */
+.goal{animation:settle 1.2s 8s both}
+@keyframes settle{to{opacity:.5;background-color:transparent;border-color:transparent;box-shadow:none}}

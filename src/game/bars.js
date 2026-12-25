@@ -28,9 +28,12 @@ export class Pops {
     const m = clear(new THREE.MeshBasicNodeMaterial()), P = attribute('nPos', 'vec4'), Q = attribute('nVal', 'vec4'); m.depthTest = false; m.vertexNode = cameraProjectionMatrix.mul(cameraViewMatrix.mul(vec4(P.xyz, 1)).add(vec4(positionGeometry.x.mul(P.w.mul(.73)).add(Q.y.mul(P.w)), positionGeometry.y.mul(P.w), 0, 0))); // nVal: digit, offset, alpha, big
     const s = texture(t, vec2(uv().x.add(varying(Q.x)).div(10), uv().y)); m.colorNode = vec4(mix(vec3(1, .86, .62), vec3(1, .42, .06), varying(Q.w)).mul(s.r), s.a.mul(varying(Q.z))); const o = this.o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 15; scene.add(o); this.L = [];
   }
-  add(x, y, z, n, big) { this.L.push({ x: x + (Math.random() - .5) * .5, y, z, s: String(n), t: 0, big: big ? 1 : 0, vx: (Math.random() - .5) * 1.2 }); if (this.L.length > 26) this.L.shift(); }
+  // blows on the same spirit within a moment add up in one number, so a fight shows a few clear totals and not a cloud of digits
+  add(x, y, z, n, big, who) {
+    const e = who && this.L.find((q) => q.who === who && q.t < .38); if (e) { e.n += n; e.s = String(e.n); e.big = Math.max(e.big, big || e.n >= 40 ? 1 : 0); e.t = Math.min(e.t, .05); return; }
+    this.L.push({ who, n, x: x + (Math.random() - .5) * .3, y, z, s: String(n), t: 0, big: big ? 1 : 0, vx: (Math.random() - .5) * .7 }); if (this.L.length > 12) this.L.splice(Math.max(0, this.L.findIndex((q) => !q.big)), 1); }
   clear() { this.L.length = 0; this.g.instanceCount = 0; this.o.visible = false; }
   update(dt) {
-    let n = 0; const [p, q] = this.a; this.L = this.L.filter((e) => (e.t += dt) < .85); for (const e of this.L) { const k = e.t / .85, pop = 1 + Math.max(0, 1 - e.t * 9) * .9, h = (e.big ? .62 : .4) * pop, y = e.y + (1 - (1 - k) ** 3) * .8; for (let i = 0; i < e.s.length && n < 96; i++) { p.setXYZW(n, e.x + e.vx * k, y, e.z, h); q.setXYZW(n, +e.s[i], (i - (e.s.length - 1) / 2) * .46, Math.min(1, (1 - k) * 3), e.big); n++; } } this.g.instanceCount = n; this.o.visible = n > 0; if (n) p.needsUpdate = q.needsUpdate = true;
+    let n = 0; const [p, q] = this.a; this.L = this.L.filter((e) => (e.t += dt) < .85); for (const e of this.L) { const k = e.t / .85, pop = 1 + Math.max(0, 1 - e.t * 9) * .9, h = (e.big ? .6 : .36) * pop, y = e.y + (1 - (1 - k) ** 3) * .8; for (let i = 0; i < e.s.length && n < 96; i++) { p.setXYZW(n, e.x + e.vx * k, y, e.z, h); q.setXYZW(n, +e.s[i], (i - (e.s.length - 1) / 2) * .46, Math.min(1, (1 - k) * 3), e.big); n++; } } this.g.instanceCount = n; this.o.visible = n > 0; if (n) p.needsUpdate = q.needsUpdate = true;
   }
 }

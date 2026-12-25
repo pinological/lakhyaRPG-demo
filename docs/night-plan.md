@@ -28,3 +28,4 @@ User feedback 22:45 on the pictures: Lakhey looks too smooth/wet (raise roughnes
 Second player comment (22:55, Instagram): too hard to read, too many things to look at. Do with step 7: fewer things on the HUD, clearer damage numbers (keep them, he likes them), calmer effects.
 - Steps 1-4 polished after feedback, step 5 (marigold garlands and hoops) done 23:10. Clip uploads/kali-moves.mp4 sent.
 - Step 6 (sounds) done 23:25: own paw and foot sounds, run differs from walk, buttons, coos, wings, shrine bell. No packs downloaded (sites blocked the helper, and downloads need his OK).
+- Step 7 done 23:40: smaller death effects and blasts, damage numbers add up per spirit, HUD quieter.
