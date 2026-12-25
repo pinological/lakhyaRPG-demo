@@ -23,3 +23,7 @@ Rules: one commit per step, build and a phone/tablet/PC check after each. A step
 - Step 1 done 22:00: Kali rebuilt as one closed skin (0 open edges, was 16,572), textures baked again. Ten tail bones on a smooth curve.
 - Steps 2 and 3 done 22:15: tail, looser walk/run, real eyes with slit pupils.
 - Step 4 (skirt) done 22:35: eight cloth strips instead of two bones, legs push the cloth out.
+
+User feedback 22:45 on the pictures: Lakhey looks too smooth/wet (raise roughness); Kali has diagonal stripes (code-drawn hair: remove, use the real texture) and does not look good enough yet (real face normals, fur, clean collar).
+Second player comment (22:55, Instagram): too hard to read, too many things to look at. Do with step 7: fewer things on the HUD, clearer damage numbers (keep them, he likes them), calmer effects.
+- Steps 1-4 polished after feedback, step 5 (marigold garlands and hoops) done 23:10. Clip uploads/kali-moves.mp4 sent.

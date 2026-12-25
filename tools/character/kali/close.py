@@ -34,4 +34,22 @@ print('DONE faces',len(bm.faces),'verts',len(bm.verts),'open',len(op()),'volume'
 for h in bpy.data.objects: h.select_set(h==o); 
 bpy.context.view_layer.objects.active=o
 while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
-bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.25,island_margin=.003); bpy.ops.object.mode_set(mode='OBJECT'); bpy.ops.wm.save_as_mainfile(filepath=d+'/closed.blend')
+# the layout is cut on a smoothed copy of her shape: cut on the furry surface itself it falls into thousands of scraps
+import numpy as np
+P=np.empty(len(me.vertices)*3,'f4'); me.vertices.foreach_get('co',P); Q=P.reshape(-1,3).copy(); E=np.empty(len(me.edges)*2,'i4'); me.edges.foreach_get('vertices',E); E=E.reshape(-1,2); deg=np.bincount(E.ravel(),minlength=len(Q))[:,None]
+for _ in range(60): A=np.zeros_like(Q); np.add.at(A,E[:,0],Q[E[:,1]]); np.add.at(A,E[:,1],Q[E[:,0]]); Q=.4*Q+.6*A/deg
+me.vertices.foreach_set('co',Q.ravel()); me.update(); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.002,area_weight=.6); bpy.ops.object.mode_set(mode='OBJECT'); me.vertices.foreach_set('co',P); me.update()
+# even out the scale on the real shape, pack again; the top strip stays empty for the collar
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale(); bpy.ops.uv.pack_islands(margin=.004); bpy.ops.object.mode_set(mode='OBJECT')
+u=me.uv_layers[0].data; uv=np.empty(len(u)*2,'f4'); u.foreach_get('uv',uv); uv=uv.reshape(-1,2); uv=(uv-uv.min(0))/(uv.max(0)-uv.min(0)).max(); uv[:,1]*=.975; u.foreach_set('uv',uv.ravel())
+li=np.empty(len(me.loops),'i4'); me.loops.foreach_get('vertex_index',li); par=list(range(len(me.polygons))); key={}
+def f(x):
+    while par[x]!=x: par[x]=par[par[x]]; x=par[x]
+    return x
+for g in me.polygons:
+    for l in g.loop_indices:
+        k=(li[l],round(float(uv[l][0]),5),round(float(uv[l][1]),5))
+        if k in key: par[f(g.index)]=f(key[k])
+        else: key[k]=g.index
+n=np.bincount([f(i) for i in range(len(par))]); n=np.sort(n[n>0])[::-1]; print('ISLANDS',len(n),n[:14])
+bpy.ops.wm.save_as_mainfile(filepath=d+'/closed.blend')

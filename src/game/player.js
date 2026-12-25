@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { texture, vec3, float, uniform, uv, time, mx_noise_float, positionLocal, normalView, positionViewDirection, output, luminance, vec4, sin } from 'three/tsl';
+import { texture, vec3, float, mix, uniform, uv, time, mx_noise_float, positionLocal, normalView, positionViewDirection, output, luminance, vec4, sin } from 'three/tsl';
 import { T } from './fx.js';
 import { mobile } from './env.js';
 import { sfx } from './audio.js';
@@ -11,7 +11,7 @@ export class Player {
   constructor(scene, fx, A) {
     this.fx = fx; const o = this.root = A.lakhya.scene; o.scale.setScalar(SC); scene.add(o); this.pos = o.position; this.pos.set(0, 0, 8); this.vel = new THREE.Vector3(); this.yaw = Math.PI; this.ground = true; this.heat = uniform(0);
     const t = A.tex, m = mobile ? new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }) : new THREE.MeshSSSNodeMaterial({ side: THREE.DoubleSide }), orm = texture(t.lakhya_orm), s = texture(t.lakhya_sss);
-    m.map = t.lakhya_albedo; m.normalMap = t.lakhya_normal; m.normalScale.set(.8, .8); m.roughnessNode = orm.g; m.metalnessNode = orm.b; m.aoNode = orm.r.mul(.75).add(.25);
+    m.map = t.lakhya_albedo; m.normalMap = t.lakhya_normal; m.normalScale.set(.8, .8); m.roughnessNode = mix(orm.g.mul(.35).add(.62), orm.g.mul(.6).add(.3), orm.b); /* skin and cloth are dry; only the metal shines */ m.metalnessNode = orm.b; m.aoNode = orm.r.mul(.75).add(.25);
     const flick = (mobile ? sin(uv().x.mul(40).add(time.mul(7))).mul(sin(uv().y.mul(33).sub(time.mul(5)))) : mx_noise_float(vec3(uv().mul(9), time.mul(2.4)))).mul(.7).add(1); m.emissiveNode = texture(t.lakhya_emissive).rgb.mul(flick).mul(this.heat.mul(4).add(2.6)).add(texture(t.lakhya_albedo).rgb.mul(vec3(1, .22, .04)).mul(this.heat).mul(.35));
     // Hero light: a cool moon rim plus a warm fill in the hair and skin, so he never sinks into the night
     const alb = texture(t.lakhya_albedo).rgb, rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(3);
