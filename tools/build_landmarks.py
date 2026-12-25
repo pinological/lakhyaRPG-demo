@@ -343,7 +343,70 @@ def dabali():
     for x in(-2.95,2.95):
         for y in(-2.95,2.95): k.box('stone',.36,.36,.5,x,y,.62,bev=.03).turn('gold',[(.12,1.12),(.17,1.2),(.1,1.3),(.0,1.46)],8,x,y)
     k.turn('red',[(1.5,.625),(1.5,.632)],24).turn('saffron',[(1.2,.633),(1.2,.637)],24).turn('red',[(.95,.638),(.95,.642)],24); done(k,'dabali',3.3,3.3)
-for f in(stupa,tower,kumari,gaddi,kastha,shivaparvati,bhairav,hanuman,column,bigbell,hiti,dabali): f()
+def eyes(k,w,y0): # the all-seeing eyes on one side of a harmika: lids, whites, pupils, brows, the dot between them and the curl that is the number one
+    for q in(-1,1):
+        k.ball('lime',.3*w,q*.42*w,y0,0,1.0,.06,.36,14,8).ball('sky',.115*w,q*.40*w,y0-.03*w,.01*w,1,.12,.92,10,6).ball('black',.06*w,q*.40*w,y0-.045*w,.01*w,1,.12,1,8,5)
+        lid=[(q*(.10+.64*t)*w,y0-.03*w,(.02+.13*math.sin(pi*min(1,t*1.05))**.7-.06*t)*w) for t in[i/9 for i in range(10)]]; [k.limb('black',a,b,.022*w,.022*w,5) for a,b in zip(lid,lid[1:])]
+        low=[(q*(.10+.64*t)*w,y0-.03*w,(.02-.10*math.sin(pi*t)-.03*t)*w) for t in[i/7 for i in range(8)]]; [k.limb('red',a,b,.016*w,.016*w,5) for a,b in zip(low,low[1:])]
+        brow=[(q*(.08+.72*t)*w,y0-.02*w,(.27+.11*math.sin(pi*min(1,t*1.15))-.05*t)*w) for t in[i/8 for i in range(9)]]; [k.limb('sky',a,b,.032*w,.026*w,5) for a,b in zip(brow,brow[1:])]
+    k.ball('red',.055*w,0,y0,.33*w,1,.3,1.25,8,5)
+    c=[(.0+.13*math.sin(t*1.0)*w*(1-.09*t),y0-.02*w,(-.06-.075*t)*w) for t in[i*.42 for i in range(12)]]; [k.limb('red',a,b,.022*w,.02*w,5) for a,b in zip(c,c[1:])]
+HILL=5.1 # the top of the terrace the great stupa stands on; the engine puts every building at the ground, so the height is in the model
+def swayambhu():
+    k=Kit(); O=HILL; k.turn('stone',[(8.1,O-.3),(8.1,O+.28),(7.7,O+.34)],40).turn('lime',[(7.5,O+.3),(7.5,O+.95),(7.2,O+1.05)],40)
+    k.turn('lime',[(6.9,O+1),(6.95,O+1.8),(6.8,O+2.7),(6.4,O+3.7),(5.6,O+4.7),(4.4,O+5.45),(3.0,O+5.9),(1.6,O+6.1)],44)
+    k.turn('saffron',[(7.0,O+1.55),(7.06,O+1.58),(7.06,O+1.78),(7.0,O+1.82)],44)
+    for i in range(44): # the row of prayer wheels round its foot
+        a=i/44*2*pi
+        if min(a%(pi/2),pi/2-a%(pi/2))>.17: k.at(rz=a).box('wood',.62,.1,.09,y=-7.58,z=O+1.12).turn('gold',[(.05,O+.42),(.2,O+.46),(.2,O+.98),(.05,O+1.02)],8,0,-7.72)
+    k.at(); w=1.75; k.box('lime',2*w+.5,2*w+.5,.3,z=O+5.95,bev=.05).box('gold',2*w,2*w,2.0,z=O+6.2,bev=.03).box('gold',2*w+.35,2*w+.35,.16,z=O+8.2,bev=.03).box('red',2*w+.12,2*w+.12,.12,z=O+6.25)
+    for a in range(4):
+        k.side(a*pi/2,0); M=k.M; k.M=M@Matrix.Translation((0,0,O+7.18)); eyes(k,1.75,-w-.02); k.M=M
+        k.leaf('gold',2.7,2.2,0,-w-.02,O+8.3,0,.1).ball('sky',.24,0,-w-.12,O+9.0,1,.3,1,8,5); [k.ball('gold',.13,q*.52,-w-.12,O+8.75,1,.4,1.1,7,4) for q in(-1,1)] # the gilded shield over the eyes
+    k.at(); r=[]
+    for i in range(13): q=1.22-i*.066; y=O+8.36+i*.36; r+=[(q*.78,y),(q,y+.07),(q,y+.27),(q*.78,y+.35)]
+    k.turn('gold',r,20).turn('gold',[(.3,O+13),(.34,O+13.2),(1.0,O+13.3),(1.08,O+13.42),(1.0,O+13.52),(.6,O+13.8),(.3,O+14.1),(.36,O+14.35),(.16,O+14.6),(.2,O+14.8),(.03,O+15.7)],18)
+    for i in range(20): k.at(rz=i/20*2*pi).box('red' if i%2 else 'saffron',.24,.02,.5,y=-1.05,z=O+12.85) # cloth round the crown
+    for a in range(4): # four gilded shrines, one for each direction
+        k.side(a*pi/2,6.95); k.box('stone',2.5,1.5,.5,z=O+.3).box('gold',2.1,1.2,.16,z=O+.8).box('gold',1.8,.7,2.0,y=.2,z=O+.95).box('black',1.05,.1,1.45,y=-.18,z=O+1.05)
+        for q in(-1,1): k.turn('gold',[(.13,O+.95),(.09,O+1.1),(.09,O+2.6),(.15,O+2.8)],8,q*.8,-.4)
+        k.box('gold',2.5,1.5,.16,z=O+2.85,bev=.03).box('gold',1.9,1.15,.3,z=O+3.0).box('gold',1.3,.8,.26,z=O+3.3).pin(O+3.55,.8,0,0)
+        k.ball('gold',.32,0,-.2,O+1.3,1.25,.7,.55,10,6).ball('gold',.21,0,-.2,O+1.62,1,.75,1.25,10,6).ball('gold',.135,0,-.22,O+1.98,1,1,1.2,8,6)
+        for i in range(9): t=pi*i/8; k.leaf('gold',.26,.34,math.cos(t)*.62,-.24,O+2.2+math.sin(t)*.42,pi/2-t,.04)
+    k.at(); done(k,'swayambhu',8.1,8.1,1.6)
+def vajra(): # the great thunderbolt at the head of the stairs, on its drum
+    k=Kit(); O=HILL; k.turn('stone',[(1.55,O-.2),(1.55,O+.25),(1.4,O+.3)],24).turn('stone',[(1.3,O+.3),(1.22,O+.5),(1.22,O+1.05),(1.32,O+1.2)],24)
+    for i in range(12): a=i/12*2*pi; k.at(rz=a).box('stone',.36,.1,.42,y=-1.24,z=O+.54,bev=.03)
+    k.at().turn('gold',[(1.36,O+1.18),(1.4,O+1.24),(1.4,O+1.34),(1.2,O+1.4)],24); z=O+1.98; T=k.M; c=Matrix.Translation((0,0,z))@Matrix.Rotation(pi/2,4,'Y'); k.M=T@c
+    k.turn('gold',[(.12,-.34),(.24,-.3),(.3,-.2),(.2,-.1),(.26,0),(.2,.1),(.3,.2),(.24,.3),(.12,.34)],14)
+    for s_ in(-1,1):
+        for i in range(8): a=i/8*2*pi; k.ball('gold',.13,.24*math.cos(a),.24*math.sin(a),s_*.36,1,1,.8,6,4)
+        k.turn('gold',[(.1,min(s_*.3,s_*1.32)),(.09,(s_*.8)),(.1,max(s_*.3,s_*1.32))],8)
+        for i in range(4):
+            a=i/4*2*pi+pi/4; p=[(.12+.36*math.sin(pi*min(1,t*1.02))**.8,s_*(.42+.92*t)) for t in[j/8 for j in range(9)]]; q=[(r*math.cos(a),r*math.sin(a),h) for r,h in p]; [k.limb('gold',u,v,.075,.07,6) for u,v in zip(q,q[1:])]
+        k.ball('gold',.12,0,0,s_*1.38,1,1,1.5,8,5)
+    k.M=T; k.box('gold',.5,.5,.4,z=O+1.36,bev=.06); done(k,'vajra',1.45,1.45)
+def maruganesh(): # Ashok Binayak at Maru: a very small gilded shrine, open at the front, with no pinnacle on its roof
+    k=Kit(); k.box('stone',2.5,2.5,.22,bev=.03).box('stone',2.1,2.1,.2,z=.22,bev=.03).box('gold',1.62,1.5,.1,z=.42)
+    k.box('brick',1.5,.16,1.75,y=.66,z=.5).box('gold',1.36,.05,1.6,y=.56,z=.52)
+    for q in(-1,1):
+        k.box('brick',.16,1.1,1.75,x=q*.68,y=.2,z=.5).turn('gold',[(.11,.5),(.07,.62),(.07,1.9),(.12,2.1)],8,q*.68,-.6); k.box('gold',.06,.9,.08,x=q*.77,y=.15,z=1.2)
+    k.box('gold',1.75,1.62,.16,z=2.15,bev=.02)
+    for i in range(11): t=pi*i/10; k.leaf('gold',.2,.28,math.cos(t)*.52,-.72,1.72+math.sin(t)*.4,pi/2-t,.04)
+    M=k.M; c=Kit(); B=lambda r,*q:c.ball('stone',r,*q,u=12,v=9); L=lambda a,b,p,q:c.limb('stone',a,b,p,q,10) # Ganesh, seated, the trunk curling to his left
+    B(.3,0,.16,.86,1.15,.9,1.0); B(.24,0,.1,1.22,1.15,.95,1.0)
+    for q in(-1,1): B(.2,q*.29,.08,1.22,.75,.28,1.15); B(.16,q*.24,-.06,.68,1.3,1,.65); L((q*.26,.1,1.0),(q*.4,-.08,.82),.08,.065)
+    tr=[(0,-.1,1.18),(-.01,-.2,1.03),(.0,-.23,.9),(.05,-.24,.8),(.13,-.24,.78)]; [L(a,b,.085-.012*i,.078-.012*i) for i,(a,b) in enumerate(zip(tr,tr[1:]))]
+    k.sculpt('red',c,1500,.018,2,Matrix.Translation((0,.05,.02)))
+    for q in(-1,1): k.ball('black',.026,q*.1,-.12,1.3,1.2,.6,1,6,4).limb('lime',(q*.1,-.1,1.12),(q*.15,-.25,1.06),.025,.01,5)
+    k.turn('gold',[(.2,1.42),(.23,1.48),(.16,1.56),(.18,1.6),(.06,1.74),(0,1.78)],10,0,.14).beads([(math.sin(t)*.26,-.12-.1*math.cos(t),1.0-.3*math.cos(t)) for t in[(i/12-.5)*3.6 for i in range(13)]],.04,u=5,v=3)
+    k.M=M; k.box('gold',2.5,2.3,.09,z=2.32,bev=.02).box('gold',2.0,1.85,.2,z=2.4).box('gold',2.1,1.95,.07,z=2.6,bev=.02).box('gold',1.3,1.2,.18,z=2.67).box('gold',1.4,1.3,.06,z=2.85,bev=.02)
+    for a in range(4):
+        k.side(a*pi/2,1.22 if a%2 else 1.12); [k.leaf('gold',.12,.16,-1.05+i*.3,0,2.22,pi,.02) for i in range(8)]
+    k.at().box('stone',.5,.8,.1,y=-1.5,z=0); k.turn('gold',[(.06,.0),(.05,.7),(.16,.78),(.18,.84),(.0,.85)],10,.95,-1.45); done(k,'maruganesh',1.25,1.25)
+def guardian(): k=Kit(); k.box('stone',1.5,2.0,.7,bev=.05).box('stone',1.25,1.75,.12,z=.7,bev=.02).lion(0,0,.8,1.35,'stone'); done(k,'guardian',.75,1.0)
+for f in(stupa,swayambhu,vajra,maruganesh,guardian,tower,kumari,gaddi,kastha,shivaparvati,bhairav,hanuman,column,bigbell,hiti,dabali): f()
+FLOOR={'swayambhu':HILL,'vajra':HILL}
 rnd=random.Random(4); man={}; objs=[]
 DIR=[V((math.cos(t)*r,math.sin(t)*r,math.sqrt(1-r*r))) for i in range(20) for t,r in((i*2.39996,math.sqrt((i+.5)/20)),)]
 for name,(b,hx,hy,shade) in K.items():
@@ -357,7 +420,7 @@ for name,(b,hx,hy,shade) in K.items():
             p=l.vert.co; a=l.vert.normal if f.smooth else n; q=(p.x,p.y) if abs(a.z)>.6 else (p.y,p.z) if abs(a.x)>abs(a.y) else (p.x,p.z); l[uv].uv=q
             nn=l.vert.normal if f.smooth else n; o=p+(nn*.014 if f.smooth else (c-p)*.14+n*.012); Q=nn.to_track_quat('Z','Y'); s=0
             for d in DIR:
-                w=Q@d; h=bv.ray_cast(o,w,shade); g=o.z/-w.z if w.z<-.01 else 9; t=min(h[3] if h[0] else 9,g)
+                w=Q@d; h=bv.ray_cast(o,w,shade); g=max(0,o.z-FLOOR.get(name,0))/-w.z if w.z<-.01 else 9; t=min(h[3] if h[0] else 9,g)
                 if t<shade: s+=1-t/shade
             l[sh]=max(0,1-s/len(DIR)*1.25)
             if f.smooth: seen[l.vert.index]=(l[uv].uv.copy(),l[sh])
@@ -369,6 +432,6 @@ if len(args)>1:
     for o in objs: w=man[o.name]['half'][0]; o.location=(x+w,0,0); x+=2*w+3
     sc=bpy.context.scene; sc.render.engine='BLENDER_WORKBENCH'; sc.display.shading.light='STUDIO'; sc.display.shading.color_type='MATERIAL'; sc.display.shading.show_cavity=True
     for m,c in zip(mats,MATS.values()): m.diffuse_color=(*c,1)
-    cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; half=len(objs)//2; sc.render.resolution_x=2200; sc.render.resolution_y=620
+    cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; sc.render.resolution_x=2200; sc.render.resolution_y=620
     for part,(a,b2) in enumerate(((0,5),(5,12))):
         L=objs[a:b2]; x0=L[0].location.x-man[L[0].name]['half'][0]; x1=L[-1].location.x+man[L[-1].name]['half'][0]; cam.data.ortho_scale=x1-x0+3; H=(x1-x0+3)*620/2200; cam.location=((x0+x1)/2+8,-40,H*.5-.8+9); cam.rotation_euler=(V((-8,40,-9))).to_track_quat('-Z','Y').to_euler(); sc.render.filepath=args[1].replace('.png',f'{part}.png'); bpy.ops.render.render(write_still=True)

@@ -4,7 +4,7 @@ import { attribute, vec2, vec3, vec4, float, uv, smoothstep, mod, floor, fract, 
 import { env, h1, h2, mobile } from './env.js';
 import { sfx, rainVol } from './audio.js';
 import { set } from '../store.js';
-export const KIND = { Clear: { gust: .35, rain: 0, wet: .1, storm: 0, fog: .010 }, Mist: { gust: .18, rain: 0, wet: .35, storm: .3, fog: .03 }, Rain: { gust: .75, rain: .6, wet: .85, storm: .6, fog: .017 }, Storm: { gust: 1.7, rain: 1, wet: 1, storm: 1, fog: .021 } };
+export const KIND = { Clear: { gust: .35, rain: 0, wet: .1, storm: 0, fog: .0085 }, Mist: { gust: .18, rain: 0, wet: .35, storm: .3, fog: .03 }, Rain: { gust: .75, rain: .6, wet: .85, storm: .6, fog: .017 }, Storm: { gust: 1.7, rain: 1, wet: 1, storm: 1, fog: .021 } };
 const ORDER = Object.keys(KIND), calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion:reduce)').matches;
 const premul = (m) => { m.side = THREE.DoubleSide; m.forceSinglePass = true; m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.toneMapped = false; m.fog = false; return m; };
 export class Weather {

@@ -2,7 +2,7 @@
 import * as THREE from 'three/webgpu';
 import { uniform, uniformArray, vec2, vec3, sin, fract, dot, time, float, smoothstep } from 'three/tsl';
 export const BURNS = 10;
-export const env = { wind: uniform(new THREE.Vector2(.4, .2)), gust: uniform(.4), rain: uniform(0), wet: uniform(0), storm: uniform(0), bolt: uniform(0), day: uniform(0), dusk: uniform(0), fogD: uniform(.011), hero: uniform(new THREE.Vector3()), clock: uniform(0), lamps: uniformArray(Array.from({ length: 6 }, () => new THREE.Vector4()), 'vec4'), blow: uniform(0), burns: uniformArray(Array.from({ length: BURNS }, () => new THREE.Vector4(0, 0, 0, -999)), 'vec4') };
+export const env = { wind: uniform(new THREE.Vector2(.4, .2)), gust: uniform(.4), rain: uniform(0), wet: uniform(0), storm: uniform(0), bolt: uniform(0), day: uniform(0), dusk: uniform(0), key: uniform(new THREE.Vector3(-.5, .6, -.6)), fogD: uniform(.011), hero: uniform(new THREE.Vector3()), clock: uniform(0), lamps: uniformArray(Array.from({ length: 6 }, () => new THREE.Vector4()), 'vec4'), blow: uniform(0), burns: uniformArray(Array.from({ length: BURNS }, () => new THREE.Vector4(0, 0, 0, -999)), 'vec4') };
 export const h2 = (p) => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758.5453));
 export const h1 = (x) => fract(sin(x.mul(127.1)).mul(43758.5453));
 // travelling gusts: `blow` is wind strength integrated over time, so a change of wind never makes the field jump
@@ -18,6 +18,8 @@ export const wantGPU = (() => { if (/[?&]webgl/.test(Q)) return false; if (/[?&]
 // lantern glow for the light build: worked out with plain distance, not as six real lamps
 export const lampAt = (p) => { let s = float(0); for (let i = 0; i < 6; i++) { const l = env.lamps.element(i), d = p.sub(vec3(l.x, 1.85, l.y)), q = dot(d, d); s = s.add(l.z.mul(smoothstep(150, 20, q)).div(q.mul(.55).add(1))); } return vec3(1, .34, .075).mul(s).mul(.42).mul(env.day.oneMinus()); };
 // where the jacarandas stand: x, z, size
-export const TREES = [[-10.5, 19, 1], [11.6, 19.4, .95], [-20.6, 16.5, .9], [21, 2.6, .92], [-20.8, -6.6, .95], [21, -6.2, .88], [-14.5, -86, 1.05], [18.6, -52.5, .95], [-15.8, -51.6, .9], [76.2, -89.2, .9]];
+export const TREES = [[-10.5, 19, 1], [11.6, 19.4, .95], [-20.6, 16.5, .9], [21, 2.6, .92], [-20.8, -6.6, .95], [21, -6.2, .88], [-14.5, -86, 1.05], [18.6, -52.5, .95], [-15.8, -51.6, .9], [76.2, -89.2, .9], [46.6, -19.6, .95], [77.4, -20.4, 1]];
 // the Basantapur court, east of the temple court, reached through a passage
 export const DURBAR = { x: 57, z: -70 };
+// Swayambhu hill, south of the Durbar court: a forecourt on the level, stairs, a terrace half way (LOW) and the top where the great stupa stands (TOP)
+export const HILL = { x: 62, z: -28, gate: 52, stupa: 17, low: 2.4, top: 5.1 };

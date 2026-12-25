@@ -12,6 +12,7 @@ import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 import { env, handheld } from './env.js';
 import { softGlow } from './glow.js';
+import { rays } from './rays.js';
 export const grade = { heat: uniform(0), flash: uniform(0), rush: uniform(0) };
 // a little speed blur, only in a dash or a leap and only towards the edges: he and what is in front of him stay sharp. Off on phones, and free while nobody dashes
 const rush = (t) => handheld ? t : Fn(() => { const c = t.toVar(); If(grade.rush.greaterThan(.01), () => { const q = screenUV.sub(.5), step = q.mul(smoothstep(.16, .62, q.length())).mul(grade.rush).mul(-.0095); for (let i = 1; i < 6; i++) c.addAssign(t.sample(screenUV.add(step.mul(i)))); c.divAssign(6); }); return c; })();
@@ -23,7 +24,7 @@ export function buildPipeline(renderer, scene, camera, quality) {
   const free = pipe.dispose.bind(pipe); pipe.dispose = () => { for (const n of made) { n.dispose?.(); n.renderTarget?.dispose(); } made.length = 0; free(); };
   pipe.outputColorTransform = false;
   if (quality === 'lite') { // one pass over the scene, a quarter-size glow, then the grade
-    const flat = keep(pass(scene, camera, { samples: 4 })), col = flat.getTextureNode('output'), gl = keep(/[?&]oldglow/.test(location.search) ? bloom(col, .24, .6, .96).setResolutionScale(.25) : softGlow(col, .24, .96)); finish(pipe, rush(col).rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
+    const flat = keep(pass(scene, camera, { samples: 4 })), col = flat.getTextureNode('output'), gl = keep(/[?&]oldglow/.test(location.search) ? bloom(col, .24, .6, .96).setResolutionScale(.25) : softGlow(col, .24, .96)); finish(pipe, rush(col).rgb.add(gl.rgb).add(keep(rays(col, camera)).rgb)); pipe.nodes = {}; return pipe;
   }
   const pre = keep(pass(scene, camera));
   pre.transparent = false;
@@ -57,7 +58,7 @@ export function buildPipeline(renderer, scene, camera, quality) {
   }
   const aa = keep(traa(color, depth, vel, camera));
   const glow = keep(bloom(aa, .24, .6, .96));
-  finish(pipe, rush(aa.getTextureNode()).rgb.add(glow.rgb)); pipe.nodes = nodes; pipe.depthNode = depth;
+  finish(pipe, rush(aa.getTextureNode()).rgb.add(glow.rgb).add(keep(rays(aa.getTextureNode(), camera)).rgb)); pipe.nodes = nodes; pipe.depthNode = depth;
   return pipe;
 }
 function finish(pipe, c) {

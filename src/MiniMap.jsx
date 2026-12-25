@@ -9,7 +9,8 @@ const box = (c, p, k, ox, oz, grow = 0) => { c.save(); c.translate((p.x - ox) * 
 function paint(w) {
   const o = document.createElement('canvas'); o.width = W * PX; o.height = H * PX; const c = o.getContext('2d'); c.fillStyle = '#3b2a2b'; c.fillRect(0, 0, o.width, o.height);
   for (let j = 0; j < H * 2; j++) for (let i = 0; i < W * 2; i++) { const x = X0 + i / 2 + .25, z = Z0 + j / 2 + .25, g = inLawn(x, z) > .12, r = onRoad(x, z); if (g || r) { c.fillStyle = r ? '#7d6a60' : '#4c6b3c'; c.fillRect(i * 2, j * 2, 2.5, 2.5); } }
-  const big = /basantapur|gaddi|kumari|kastha|shivaparvati|pagoda|shrine|bhairav|bigbell|chaitya/; for (const p of w.solids) { if (!p.name || p.h < .8) continue; const b = big.test(p.name); box(c, p, PX, X0, Z0, .3); c.fillStyle = b ? '#c9803a' : /hiti/.test(p.name) ? '#4f93a3' : '#241617'; c.fill(); if (b) { c.strokeStyle = '#ffd98a'; c.lineWidth = 1.5; c.stroke(); } c.restore(); } return o;
+  for (const p of w.solids) if (p.box && !p.name && p.hx > 15) { box(c, p, PX, X0, Z0); c.fillStyle = p.h > 4 ? '#5d7a45' : '#4c6b3c'; c.fill(); c.restore(); }
+  const big = /swayambhu|vajra|maruganesh|basantapur|gaddi|kumari|kastha|shivaparvati|pagoda|shrine|bhairav|bigbell|chaitya/; for (const p of w.solids) { if (!p.name || p.h < .8) continue; const b = big.test(p.name); box(c, p, PX, X0, Z0, .3); c.fillStyle = b ? '#c9803a' : /hiti/.test(p.name) ? '#4f93a3' : '#241617'; c.fill(); if (b) { c.strokeStyle = '#ffd98a'; c.lineWidth = 1.5; c.stroke(); } c.restore(); } return o;
 }
 export function MiniMap({ eng }) {
   const ref = useRef();

@@ -2,11 +2,11 @@
 // The trees are flat cards that turn to face the camera, the old racing-game trick: one draw for each side of the valley.
 import * as THREE from 'three/webgpu';
 import { attribute, texture, uv, vec2, vec3, float, positionGeometry, positionWorld, sin, cameraPosition, normalize, mix } from 'three/tsl';
-import { env, mobile } from './env.js';
+import { env, mobile, HILL } from './env.js';
 const X0 = -40, X1 = 84, Z0 = -100, Z1 = 40; // the town
 const away = (x, z) => Math.hypot(Math.max(X0 - x, 0, x - X1), Math.max(Z0 - z, 0, z - Z1));
 // where streets and courts stand, [x0, x1, z0, z1]; everything else inside the valley is grown over
-const BUILT = [[-37, 37, -37, 37], [-5, 9, -48, -37], [-24, 28, -96, -37], [28, 33, -76, -64], [31, 83, -96, -44]];
+const BUILT = [[-37, 37, -37, 37], [-5, 9, -48, -37], [-24, 28, -96, -37], [28, 33, -76, -64], [31, 83, -96, -44], [42, 82, -46, 35.5]];
 const bare = (x, z) => !BUILT.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
 // the alleys behind the square's own houses
 const alley = (x, z) => { const m = Math.max(Math.abs(x), Math.abs(z)); return m > 29.4 && m < 32.8 && !(z < 0 && Math.abs(x - 1.9) < 8); };
@@ -35,6 +35,8 @@ export function hills(scene) {
   for (let z = Z0 - 8; z < Z1 + 8; z += 2) for (let x = X0 - 8; x < X1 + 8; x += 2) if (bare(x + 1, z + 1) || alley(x + 1, z + 1)) grass.push(x, z);
   for (let z = Z0 - 6; z < Z1 + 6; z += 3.6) for (let x = X0 - 6; x < X1 + 6; x += 3.6) { const u = x + rnd() * 3, v = z + rnd() * 3; if (bare(u, v) && bare(u - 1, v - 1) && bare(u + 1, v + 1)) sides[side(u, v)].push([u, 0, v, 2.8 + rnd() * 2.6, (rnd() * 4) | 0]); }
   for (let t = -31; t < 31; t += 2.3) for (const [u, v] of [[t, 31.1], [t, -31.1], [31.1, t], [-31.1, t]]) if (alley(u, v)) sides[side(u, v)].push([u + rnd() - .5, 0, v + rnd() - .5, 2.2 + rnd() * 1.4, (rnd() * 4) | 0]);
+  // a belt of trees round the shoulders of Swayambhu hill, as on the real one, open to the north where the mountains are
+  for (let z = -1; z < 35; z += 2.3) for (const x of [42.6, 81.4]) sides[side(x, z)].push([x + rnd() * 1.6 - .8, HILL.top - .2, z + rnd(), 3 + rnd() * 2, (rnd() * 4) | 0]); for (let x = 44; x < 81; x += 2.1) sides[2].push([x + rnd(), HILL.top - .2, 34.6 + rnd(), 3.2 + rnd() * 2.2, (rnd() * 4) | 0]); for (let x = 57; x < 82; x += 1.7) sides[side(x, -43.7)].push([x + rnd(), 0, -43.75, 2.8 + rnd() * 2.6, (rnd() * 4) | 0]); for (const x of [44.6, 47.2, 77, 79.6]) sides[side(x, -7)].push([x, HILL.low - .1, -7.4 + rnd() * 2, 2.6 + rnd(), (rnd() * 4) | 0]);
   { const q = [], ix = []; for (let i = 0; i < grass.length; i += 2) { const x = grass[i], z = grass[i + 1], n = q.length / 3; q.push(x, .09, z, x, .09, z + 2, x + 2, .09, z + 2, x + 2, .09, z); ix.push(n, n + 1, n + 2, n, n + 2, n + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q, 3)); g.setIndex(ix); g.computeVertexNormals(); g.computeBoundingSphere(); const m = new THREE.MeshBasicNodeMaterial({ polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), w = positionWorld.xz; m.colorNode = vec3(.034, .066, .028).mul(light).mul(sin(w.x.mul(1.7)).mul(sin(w.y.mul(2.3))).mul(.22).add(1)); scene.add(new THREE.Mesh(g, m)); }
   for (const L of sides) { if (!L.length) continue; const quad = new THREE.PlaneGeometry(.7, 1).translate(0, .5, 0), g = new THREE.InstancedBufferGeometry(); g.index = quad.index; for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, quad.attributes[k]);

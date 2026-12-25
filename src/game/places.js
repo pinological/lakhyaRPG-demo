@@ -1,8 +1,8 @@
 // Places worth finding. Each tells a little about the real one in Kathmandu. Sources are listed in docs/places.md
 import * as THREE from 'three/webgpu';
 import { attribute, vec3, cos, sin, time, positionGeometry, varying } from 'three/tsl';
-import { DURBAR } from './env.js';
-const D = (x, z) => [DURBAR.x + x, DURBAR.z + z];
+import { DURBAR, HILL } from './env.js';
+const D = (x, z) => [DURBAR.x + x, DURBAR.z + z], T = HILL.top;
 export const PLACES = [
   { id: 'chaitya', at: [5.5, -9], r: 2.6, up: 3.7, name: 'Chaitya', np: 'चैत्य', text: 'A small Buddhist stupa. Visitors walk around it clockwise.' },
   { id: 'dabali', at: D(0, 0), r: 4.7, up: 2.6, name: 'Dabali', np: 'डबली', text: 'An open stage for masked dances. In the real city Majipa Lakhey still dances at Indra Jatra. The story says he promised a king to protect the children.' },
@@ -15,7 +15,11 @@ export const PLACES = [
   { id: 'basantapur', at: D(9, -1), r: 3, up: 5, name: 'Basantapur Tower', np: 'वसन्तपुर दरबार', text: 'Built by King Prithvi Narayan Shah to mark the unification of Nepal. The 2015 earthquake brought down its top floors, and they were built again.' },
   { id: 'hanuman', at: D(9, 5.5), r: 2.2, up: 4.4, name: 'Hanuman', np: 'हनुमान', text: 'He guards the palace gate. The whole palace, Hanuman Dhoka, is named after him.' },
   { id: 'shivaparvati', at: D(9.6, 13.5), r: 3, up: 5, name: 'Shiva Parvati temple', np: 'शिव पार्वती मन्दिर', text: 'Look up. Shiva and Parvati lean out of the window and watch the square.' },
-  { id: 'kumari', at: D(3, 11.8), r: 2.8, up: 5, name: 'Kumari Ghar', np: 'कुमारी घर', text: 'Home of the Kumari, a young girl honoured as a living goddess. King Jaya Prakash Malla had the house built in 1757.' }];
+  { id: 'kumari', at: D(3, 11.8), r: 2.8, up: 5, name: 'Kumari Ghar', np: 'कुमारी घर', text: 'Home of the Kumari, a young girl honoured as a living goddess. King Jaya Prakash Malla had the house built in 1757.' },
+  { id: 'maruganesh', at: [71.6, -31], r: 2.6, up: 4.2, name: 'Maru Ganesh', np: 'मरु गणेश', text: 'Also called Ashok Binayak. A very small golden shrine with no pinnacle on its roof. The story says ashok trees grew so close that nobody could put one on.' },
+  { id: 'vajra', at: [HILL.x, -.4], r: 2.4, up: T + 3.4, name: 'The Great Thunderbolt', np: 'वज्र', text: 'A vajra, the thunderbolt that stands for wisdom nothing can break. It waits at the head of the long eastern stairs, which King Pratap Malla had built in the 1600s.' },
+  { id: 'swayambhu', at: [HILL.x, 7.4], r: 2.8, up: T + 5.6, name: 'Swayambhu', np: 'स्वयम्भू', text: 'The story says this valley was a lake with a shining lotus on it. Manjushri cut the hills open, the water ran out, and the lotus became this stupa. Its eyes look in all four directions.' },
+  { id: 'himal', at: [HILL.x - 11, -2.4], r: 2.6, up: T + 2.2, name: 'The Himalaya', np: 'हिमाल', text: 'Look north, over the roofs. From left to right the great snows are Ganesh Himal, Langtang Lirung and Dorje Lakpa. Clear winter mornings show them best.' }];
 export class Markers { // a slow golden diamond over each place not found yet
   constructor(scene) {
     const o = new THREE.OctahedronGeometry(.2), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', o.attributes.position); g.setAttribute('normal', o.attributes.normal); this.a = new THREE.InstancedBufferAttribute(new Float32Array(PLACES.length * 4), 4); g.setAttribute('iP', this.a); g.instanceCount = PLACES.length;

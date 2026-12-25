@@ -1,3 +1,4 @@
+import { areaAt } from './game/areas.js';
 import { useState } from 'react';
 import { useGame, set } from './store.js';
 import { useSave, tune, save, SHRINE, price, buy } from './game/save.js';
@@ -11,7 +12,7 @@ function Book({ shut }) {
   const f = useSave((s) => s.places), [id, read] = useState(f[f.length - 1] || PLACES[0].id), p = PLACES.find((q) => q.id === id), has = f.includes(id);
   return <section className="sheet"><div className="book" role="dialog" aria-label="Book of places">
     <div className="page"><h2>Book of places</h2><p>{f.length === PLACES.length ? 'Kali has found them all' : `Kali has found ${f.length} of ${PLACES.length}`}</p><div className="thumbs">{PLACES.map((q) => { const ok = f.includes(q.id); return <button key={q.id} className={ok ? '' : 'no'} aria-pressed={q.id === id} aria-label={ok ? q.name : 'Not found yet'} onClick={() => read(q.id)}>{ok ? <img src={`/places/${q.id}.webp`} alt="" /> : '?'}</button>; })}</div></div>
-    <div className="page" key={id}>{has ? <><img className="photo" src={`/places/${id}.webp`} alt="" /><h3>{p.name}</h3><i lang="ne">{p.np}</i><p>{p.text}</p></> : <><div className="photo no">?</div><h3>Not found yet</h3><p>Look for a golden marker {p.at[1] > -40 ? 'in the first square' : 'in the Durbar Court'}, then walk up to it.</p></>}</div>
+    <div className="page" key={id}>{has ? <><img className="photo" src={`/places/${id}.webp`} alt="" /><h3>{p.name}</h3><i lang="ne">{p.np}</i><p>{p.text}</p></> : <><div className="photo no">?</div><h3>Not found yet</h3><p>Look for a golden marker {['in the first square', 'in the Temple Court', 'in the Durbar Court', 'on Swayambhu Hill, south of the Durbar Court'][areaAt(...p.at)]}, then walk up to it.</p></>}</div>
     <button className="shut" autoFocus aria-label="Close the book" onClick={shut}><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></svg></button></div></section>;
 }
 
