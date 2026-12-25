@@ -31,3 +31,4 @@ Second player comment (22:55, Instagram): too hard to read, too many things to l
 - Step 7 done 23:40: smaller death effects and blasts, damage numbers add up per spirit, HUD quieter.
 - Step 8 done 23:55: invisible stuck spots in the square 128 -> 11, round corners, trunk only when up on a tree bed.
 - Step 9 (graphics) done: softer shadow edges at the same sample count, dash-only blur on PC (off on phones), 4x AA was already on. Jakari mode, death fall tested OK.
+- Jakari's side tasks reworded. Production build passes. Step 10 (review) running; after it: final checks, then merge to main and push (approved by him), then the live check.
