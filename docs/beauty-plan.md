@@ -30,3 +30,5 @@ Skills read for this: game-visuals, level-design, threejs-materials-lighting, we
 | 5 | Characters | 7 | 7 | lantern light, moon edge, Kali's eyes. Models themselves are unchanged. Spirit colours are partly random per spirit, so old and new pictures differ by chance too |
 | 6 | Speed | 6 | 7 | best rounds: 0 to 0.5 ms more at 3376x1560 on this PC, but the numbers jump. Download grows about 0.6 MB. No real phone tested |
 | 7 | Nothing broken | - | 8 | bot fights as Lakhey and Jakari, 8 screen sizes, mode switching, release build: 0 errors |
+
+Last review: a second look at the code raised a gap beside the closed hill gate. It was real (1.3 m, 7 of 265 walks got through) and is walled up; now 0 of 540 walks per body size pass any of the three closed gates. The feared upside-down rays on WebGL are not there: same picture in both graphics modes. A smashed lantern now loses its halo.
