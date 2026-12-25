@@ -1,7 +1,11 @@
 import { MiniMap } from './MiniMap.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { Engine, CD, TIERS } from './game/engine.js';
-import { initAudio, mute, muteMusic } from './game/audio.js';
+import { initAudio, mute, muteMusic, sfx } from './game/audio.js';
+// every menu button answers with a small sound; the attack buttons already have their own
+const menuBtn = (e) => { const b = e.target.closest?.('button'); return b && !b.disabled && !b.matches('.sk,.bind') ? b : null; }; let over = null;
+document.addEventListener('click', (e) => { const b = menuBtn(e); if (!b) return; const sw = b.getAttribute('role') === 'switch'; setTimeout(() => sw ? sfx.flip(b.getAttribute('aria-checked') === 'true') : b.matches('.tome,.shut') ? sfx.page() : sfx.click(), 30); }, true);
+document.addEventListener('pointerover', (e) => { if (e.pointerType !== 'mouse') return; const b = menuBtn(e); if (b && b !== over) sfx.hover(); over = b; });
 import { useGame, set } from './store.js';
 import { useSave, saved } from './game/save.js';
 import { PLACES } from './game/places.js';
