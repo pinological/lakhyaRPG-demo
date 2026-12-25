@@ -1,6 +1,6 @@
 # Night plan, 25-26 December 2026
 
-Work happens on the local branch `night-fixes`. `main` and the live site stay as they are until Prajwal says yes. Nothing is pushed.
+Work happens on the local branch `night-fixes`. Prajwal said (25 Dec, late evening): commit and push when done, he plays it in the morning. Push to main only after the full checks pass.
 
 | # | Step | Done when | If it fails |
 |---|---|---|---|
@@ -13,8 +13,11 @@ Work happens on the local branch `night-fixes`. `main` and the live site stay as
 | 7 | Particles | spirits stay visible in a group of deaths | revert |
 | 8 | Invisible walls | Lakhey can go where it looks free | revert |
 | 9 | Small-text font | bundled, small, free licence | keep Segoe UI |
+| 7b | Graphics: soft shadows, anti-aliasing, a little motion blur | looks better, phones no slower (blur and soft shadows only where the device can take it) | revert |
+| 6b | Research free SFX packs (helper) | shortlist with licences; no downloads without his OK | use sounds we have |
 | 10 | Independent review | findings fixed or listed | list them |
 
 Rules: one commit per step, build and a phone/tablet/PC check after each. A step that fails twice is put back and noted here, then the next one starts.
 
 ## Log
+- Step 1 done 22:00: Kali rebuilt as one closed skin (0 open edges, was 16,572), textures baked again. Ten tail bones on a smooth curve.
