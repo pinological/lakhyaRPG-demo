@@ -3,7 +3,7 @@ import { texture, vec3, float, uniform, uv, time, mx_noise_float, positionLocal,
 import { T } from './fx.js';
 import { mobile } from './env.js';
 import { sfx } from './audio.js';
-import { Ragdoll, clean } from './puppet.js';
+import { Ragdoll, Skirt, clean } from './puppet.js';
 import { Moves } from './moves.js';
 const UP = /Spine|Neck|Head|Shoulder|Arm|Hand/, SC = 1.12, v = new THREE.Vector3(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), ax = new THREE.Vector3();
 const R = (a, b) => a + Math.random() * (b - a);
@@ -21,10 +21,10 @@ export class Player {
     // Subsurface: red scatter, strongest where TextureCraft's thickness bake says the body is thin
     m.thicknessColorNode = vec3(1, .2, .09).mul(s.r.mul(s.r)).mul(s.g.oneMinus().mul(.85).add(.15)); m.thicknessDistortionNode = float(.25); m.thicknessAmbientNode = float(.06); m.thicknessAttenuationNode = float(.5); m.thicknessPowerNode = float(3); m.thicknessScaleNode = float(.4);
     this.bones = {}; o.traverse((b) => { if (b.isMesh) { b.material = m; b.castShadow = !mobile; b.receiveShadow = true; b.frustumCulled = false; } if (b.isBone) this.bones[b.name.replace('mixamorig', '')] = b; });
-    this.mx = new THREE.AnimationMixer(o); this.act = {}; for (const c of A.lakhya.animations) { this.act[c.name] = this.mx.clipAction(c); if (/Cast$|Punch|Swing|Hook|Uppercut|Hit$/.test(c.name)) { const u = c.clone(); u.name += 'Up'; u.tracks = u.tracks.filter((k) => UP.test(k.name)); this.act[u.name] = this.mx.clipAction(u); } }
+    this.mx = new THREE.AnimationMixer(o); this.act = {}; for (const c of A.lakhya.animations) { c.tracks = c.tracks.filter((k) => !/Skirt/.test(k.name)); /* the cloth moves those */ this.act[c.name] = this.mx.clipAction(c); if (/Cast$|Punch|Swing|Hook|Uppercut|Hit$/.test(c.name)) { const u = c.clone(); u.name += 'Up'; u.tracks = u.tracks.filter((k) => UP.test(k.name)); this.act[u.name] = this.mx.clipAction(u); } }
     this.w = {}; for (const n of ['Idle', 'Walk', 'Jog', 'Sprint', 'JumpLoop']) { this.act[n].play(); this.w[n] = n === 'Idle' ? 1 : 0; this.act[n].setEffectiveWeight(this.w[n]); }
     this.mx.update(0); this.face = this.yaw; this.mv = new Moves(this);
-    this.spr = ['HairA', 'HairB', 'HairC', 'SkirtF', 'SkirtB', 'Sash'].map((n, i) => ({ b: this.bones[n], rest: this.bones[n].quaternion.clone(), x: 0, z: 0, vx: 0, vz: 0, k: [90, 60, 42, 70, 60, 34][i], c: [9, 7, 5.5, 9, 8, 5][i], g: [.035, .05, .07, .05, .075, .12][i], ph: i, full: [1.1, 1.07, 1.07][i] })); this.lv = new THREE.Vector3(); this.emit = 0; this.step = 0;
+    this.skirt = new Skirt(o); this.spr = ['HairA', 'HairB', 'HairC', 'Sash'].map((n, i) => ({ b: this.bones[n], rest: this.bones[n].quaternion.clone(), x: 0, z: 0, vx: 0, vz: 0, k: [90, 60, 42, 34][i], c: [9, 7, 5.5, 5][i], g: [.035, .05, .07, .12][i], ph: i, full: [1.1, 1.07, 1.07][i] })); this.lv = new THREE.Vector3(); this.emit = 0; this.step = 0;
   }
   // let go of the animation and fall
   fall(vel, world) {
@@ -57,9 +57,10 @@ export class Player {
     v.copy(this.vel).applyAxisAngle(ax.set(0, 1, 0), -this.root.rotation.y); const acX = (v.x - this.lv.x) / Math.max(dt, .008), acZ = (v.z - this.lv.z) / Math.max(dt, .008); this.lv.lerp(v, 1 - Math.exp(-20 * dt)); this.root.updateMatrixWorld(true); const T0 = this.fx.time, h = Math.min(dt, .033);
     this.root.getWorldQuaternion(q2);
     if (!Number.isFinite(this.lv.x + this.lv.y + this.lv.z)) this.lv.set(0, 0, 0); // one bad number here used to make his mane and skirt vanish for good
-    for (const s of this.spr) { if (!Number.isFinite(s.x + s.z + s.vx + s.vz)) s.x = s.z = s.vx = s.vz = 0; if (s.full) s.b.scale.setScalar(s.full); const front = s.b.name.endsWith('SkirtF') ? -.35 : 1, tx = THREE.MathUtils.clamp((v.z * s.g + acZ * .0025 - this.vel.y * s.g * .55) * front + Math.sin(T0 * 2.1 + s.ph) * .025 - (front < 0 ? this.mv.lift * 1.5 : 0), -1.05, .75), tz = THREE.MathUtils.clamp(v.x * s.g + acX * .0025 + (this.turn || 0) * .22 + Math.sin(T0 * 1.6 + s.ph * 1.3) * .03, -.6, .6); s.vx += ((tx - s.x) * s.k - s.vx * s.c) * h; s.vz += ((tz - s.z) * s.k - s.vz * s.c) * h; s.x += s.vx * h; s.z += s.vz * h;
+    for (const s of this.spr) { if (!Number.isFinite(s.x + s.z + s.vx + s.vz)) s.x = s.z = s.vx = s.vz = 0; if (s.full) s.b.scale.setScalar(s.full); const tx = THREE.MathUtils.clamp((v.z * s.g + acZ * .0025 - this.vel.y * s.g * .55) + Math.sin(T0 * 2.1 + s.ph) * .025, -1.05, .75), tz = THREE.MathUtils.clamp(v.x * s.g + acX * .0025 + (this.turn || 0) * .22 + Math.sin(T0 * 1.6 + s.ph * 1.3) * .03, -.6, .6); s.vx += ((tx - s.x) * s.k - s.vx * s.c) * h; s.vz += ((tz - s.z) * s.k - s.vz * s.c) * h; s.x += s.vx * h; s.z += s.vz * h;
       // rotate about the character's own right / forward axes, expressed in the parent bone's space
       s.b.parent.getWorldQuaternion(q).invert().multiply(q2); const e = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.x, 0, s.z)), inv = q.clone().invert(); s.b.quaternion.copy(q).multiply(e).multiply(inv).multiply(s.rest); s.b.updateMatrixWorld(true); }
+    this.air ||= { x: 0, y: 0 }; this.air.x = -this.vel.x * .5; this.air.y = -this.vel.z * .5; this.skirt.step(SC, dt, this.air, T0);
   }
   // Fire grows out of the palms and the mane. It rides along with him, and streams back from whichever way the hand is moving.
   flames(dt, st) {

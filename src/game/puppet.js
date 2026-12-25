@@ -26,6 +26,7 @@ export class Puppet {
     { const up = (b) => { for (; b; b = b.parent) if (clean(b.name || '') === 'Spine') return true; return false; }; this.upper = this.core.filter((i) => up(bones[i])); this.lower = this.core.filter((i) => !up(bones[i])); }
     const ch = {}; for (const n in this.id) { const k = n.match(LOOSE); if (k) (ch[k[1]] ||= []).push([k[2] === 'End' ? 9 : +k[2], this.id[n]]); }
     this.chains = Object.keys(ch).sort().map((n) => { const ids = ch[n].sort((a, b) => a[0] - b[0]).map((x) => x[1]), R = ids.map((i) => this.rest[i]), seg = R.slice(1).map((r, i) => { const d = r.map((x, j) => x - R[i][j]), l = Math.hypot(...d); return { d: d.map((x) => x / l), l }; }); return { n, ids, R, seg, anchor: this.id[clean(bones[ids[0]].parent.name)], skirt: n.startsWith('Skirt') }; });
+    this.girth = this.id.Sash === undefined ? .125 : .165; // Lakhey's trousers are wide
     this.skirts = this.chains.map((c, i) => (c.skirt ? i : -1)).filter((i) => i >= 0);
     const mx = new THREE.AnimationMixer(root); this.clips = {};
     for (const c of gltf.animations) { const n = Math.max(2, Math.round(c.duration * 30) + 1), d = new Float32Array(n * nb * 12), a = mx.clipAction(c); a.play(); for (let f = 0; f < n; f++) { a.time = Math.min(c.duration - 1e-4, f / 30); mx.update(0); root.updateMatrixWorld(true); for (const i of this.core) put(m0.multiplyMatrices(bones[i].matrixWorld, inv[i]).elements, d, (f * nb + i) * 12); } a.stop(); this.clips[c.name] = { n, dur: (n - 1) / 30, d }; }
@@ -100,7 +101,7 @@ export class Cloth {
     if (far) { this.c.forEach((q) => { q.x.set(q.t); q.o.set(q.t); }); this.fresh = false; }
     // the skirt wraps both legs like a hull: each strand point must lie further out, along its own outward direction, than either leg at that height
     this.vi = 0; const wall = []; if (P.skirts.length) { const o = P.id.Hips * 12, M = P.id, legAt = (S, y) => { const U = P.rest[M[S + 'UpLeg']], L = P.rest[M[S + 'Leg']], F = P.rest[M[S + 'Foot']], b = y > L[1], A = b ? U : L, B = b ? L : F, t = Math.min(1, Math.max(0, (A[1] - y) / (A[1] - B[1] || 1))), e = M[S + (b ? 'UpLeg' : 'Leg')] * 12, r = [0, 1, 2].map((d) => A[d] + (B[d] - A[d]) * t); const v = this.vec(); return v.set(px(a, e, r[0], r[1], r[2]), py(a, e, r[0], r[1], r[2]), pz(a, e, r[0], r[1], r[2])); };
-      P.skirts.forEach((ci, n) => { const R = P.chains[ci].R; for (let j = 1; j < R.length; j++) { const pt = (wall[j] ||= [legAt('Left', R[j][1]), legAt('Right', R[j][1])]), dx = R[j][0], dz = R[j][2] - .07, l = Math.hypot(dx, dz) || 1, u = this.vec().set((a[o] * dx + a[o + 2] * dz) / l / s, (a[o + 4] * dx + a[o + 6] * dz) / l / s, (a[o + 8] * dx + a[o + 10] * dz) / l / s); (this.push ||= [])[n * 4 + j] = [u, Math.max(u.dot(pt[0]), u.dot(pt[1])) + (.125 - j * .006) * s]; } }); }
+      P.skirts.forEach((ci, n) => { const R = P.chains[ci].R; for (let j = 1; j < R.length; j++) { const pt = (wall[j] ||= [legAt('Left', R[j][1]), legAt('Right', R[j][1])]), dx = R[j][0], dz = R[j][2] - .07, l = Math.hypot(dx, dz) || 1, u = this.vec().set((a[o] * dx + a[o + 2] * dz) / l / s, (a[o + 4] * dx + a[o + 6] * dz) / l / s, (a[o + 8] * dx + a[o + 10] * dz) / l / s); (this.push ||= [])[n * 4 + j] = [u, Math.max(u.dot(pt[0]), u.dot(pt[1])) + ((P.girth || .125) - j * .006) * s]; } }); }
     const hull = () => P.skirts.forEach((ci, n) => { const x = this.c[ci].x; for (let j = 1; j < P.chains[ci].R.length; j++) { const [u, m] = this.push[n * 4 + j], e = j * 3, d = m - (x[e] * u.x + x[e + 1] * u.y + x[e + 2] * u.z); if (d > 0) { x[e] += u.x * d; x[e + 1] += u.y * d; x[e + 2] += u.z * d; } } });
     P.chains.forEach((c, i) => { const q = this.c[i], n = c.R.length, damp = Math.exp(-(c.skirt ? 5.5 : 2.6) * h); q.x[0] = q.t[0]; q.x[1] = q.t[1]; q.x[2] = q.t[2];
       for (let j = 1; j < n; j++) { const e = j * 3, k = 1 - Math.exp(-(limp ? (c.skirt ? 22 : .4) : (c.skirt ? 13 : 5) / j) * h), g = Math.sin(time * 2.3 + i * 1.9 + j) * .5 + .8; const f = [wind.x * g * 2.2, -9 * (c.skirt ? .5 : 1), wind.y * g * 2.2]; for (let d = 0; d < 3; d++) { const x = q.x[e + d]; let vx = (x - q.o[e + d]) * damp; q.o[e + d] = x; q.x[e + d] = x + vx + f[d] * h * h; q.x[e + d] += (q.t[e + d] - q.x[e + d]) * k; } } });
@@ -110,6 +111,19 @@ export class Cloth {
         if (x[e + 1] < .03) x[e + 1] = .03; const L = c.seg[j - 1].l * s, dx = x[e] - x[e - 3], dy = x[e + 1] - x[e - 2], dz = x[e + 2] - x[e - 1], f = L / (Math.hypot(dx, dy, dz) || 1e-5); x[e] = x[e - 3] + dx * f; x[e + 1] = x[e - 2] + dy * f; x[e + 2] = x[e - 1] + dz * f; } }); hull();
     }
     P.chains.forEach((c, i) => { const x = this.c[i].x, o = c.anchor * 12; m0.set(a[o] / s, a[o + 1] / s, a[o + 2] / s, 0, a[o + 4] / s, a[o + 5] / s, a[o + 6] / s, 0, a[o + 8] / s, a[o + 9] / s, a[o + 10] / s, 0, 0, 0, 0, 1); q0.setFromRotationMatrix(m0).normalize(); c.seg.forEach((g, j) => { const e = j * 3; v1.fromArray(g.d).applyQuaternion(q0); v2.set(x[e + 3] - x[e], x[e + 4] - x[e + 1], x[e + 5] - x[e + 2]).normalize(); q1.setFromUnitVectors(v1, v2).multiply(q0); seat(a, c.ids[j] * 12, q1, x[e], x[e + 1], x[e + 2], s, c.R[j]); }); const l = c.ids.length - 1; a.copyWithin(c.ids[l] * 12, c.ids[l - 1] * 12, c.ids[l - 1] * 12 + 12); });
+  }
+}
+
+// The same cloth for a body that is an ordinary skinned mesh: Lakhey himself. It reads where his hips and legs are and hangs the skirt bones round them.
+export class Skirt {
+  constructor(root) {
+    root.updateMatrixWorld(true); let sk; root.traverse((o) => { if (o.isSkinnedMesh) sk = o; }); const B = this.B = sk.skeleton.bones, inv = this.inv = sk.skeleton.boneInverses; this.bind = inv.map((m) => m.clone().invert()); const id = {}, ch = {}; B.forEach((b, i) => { const n = clean(b.name), k = n.match(/^(Skirt[A-Z])(\d|End)$/); id[n] = i; if (k) (ch[k[1]] ||= []).push([k[2] === 'End' ? 9 : +k[2], i]); });
+    const rest = this.bind.map((m) => new THREE.Vector3().setFromMatrixPosition(m).toArray()), chains = Object.keys(ch).sort().map((n) => { const ids = ch[n].sort((a, b) => a[0] - b[0]).map((x) => x[1]), R = ids.map((i) => rest[i]); return { n, ids, R, anchor: id.Hips, skirt: true, seg: R.slice(1).map((r, i) => { const d = r.map((x, j) => x - R[i][j]), l = Math.hypot(...d); return { d: d.map((x) => x / l), l }; }) }; });
+    this.a = new Float32Array(B.length * 12); this.body = ['Hips', 'LeftUpLeg', 'LeftLeg', 'LeftFoot', 'RightUpLeg', 'RightLeg', 'RightFoot'].map((n) => id[n]); this.c = chains; this.cloth = new Cloth({ chains, id, rest, girth: .165, skirts: chains.map((_, i) => i) }); this.w = new THREE.Matrix4();
+  }
+  step(s, dt, wind, time) {
+    if (!this.c.length) return; const { a, B } = this; for (const i of this.body) put(m0.multiplyMatrices(B[i].matrixWorld, this.inv[i]).elements, a, i * 12); this.cloth.step(a, s, dt, wind, time);
+    for (const c of this.c) for (const i of c.ids) { const o = i * 12, b = B[i]; m0.set(a[o], a[o + 1], a[o + 2], a[o + 3], a[o + 4], a[o + 5], a[o + 6], a[o + 7], a[o + 8], a[o + 9], a[o + 10], a[o + 11], 0, 0, 0, 1); m0.multiply(this.bind[i]); this.w.copy(b.parent.matrixWorld).invert().multiply(m0).decompose(b.position, b.quaternion, b.scale); b.updateMatrixWorld(true); }
   }
 }
 
