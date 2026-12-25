@@ -1,6 +1,6 @@
 // One run: twenty waves over four days and nights, an upgrade after each, a boss every fifth, and then Jakari himself.
 import { sfx } from './audio.js';
-import { set, get } from '../store.js';
+import { set, get, put } from '../store.js';
 import { save, saved, lvl } from './save.js';
 import { POWERS } from './powers.js';
 import { mobile } from './env.js';
@@ -53,5 +53,5 @@ export class Run {
   swap() { if (this.state !== 'pick' || this.swaps < 1) return; this.swaps--; this.pick(); }
   choose(i) { if (this.state !== 'pick' || !this.picks[i]) return; const k = this.picks[i]; if (this.pw.includes(k)) this.e.powers.add(k); else BOONS[k][2](this.e); set({ picks: null }); this.e.hold(false); sfx.bell(); if (this.lvPick) { this.lvPick = false; this.state = 'wave'; return; } this.e.hp = Math.min(this.e.maxHp, this.e.hp + 10); this.next(); }
   finish(won, why) { const s = saved(), earn = Math.round(this.kills - this.small * .8) + (this.wave - (won ? 0 : 1)) * 12 + (won ? 100 : 0); save({ embers: s.embers + earn, nights: s.nights + 1, won: s.won + (won ? 1 : 0), best: this.as ? s.best : Math.max(s.best, this.kills), night: this.as ? s.night : null }); this.state = 'over'; this.clear = 0; this.e.hold(true); let best = 0; try { best = +localStorage.getItem('lakhya.best') || 0; if (!this.as && this.kills > best) localStorage.setItem('lakhya.best', this.kills); } catch {} set({ end: { as: this.as, won, why, wave: this.wave, kills: this.kills, houses: this.standing, total: this.houses.length, best: Math.max(best, this.kills), earn }, banner: null }); this.push(); won ? sfx.bell() : sfx.wail(2); }
-  push() { const e = this.e, b = e.spirits.boss; set({ run: this.on ? { wave: this.wave, waves: this.list.length, as: this.as, goal: this.goals.text, left: this.left, lv: this.lv + 1, xp: this.xp / need(this.lv), pow: { ...e.powers.lv }, houses: this.standing, total: this.houses.length, min: this.min, sky: this.sky, boss: b ? { pic: { jakari: 'face', lakhey: 'gmask' }[b.kind], name: { khyah: 'Kalo Khyah', kichkandi: 'Kichkandi', jakari: 'Jakari', lakhey: 'Lakhey' }[b.kind], k: b.hp / b.max, sh: b.sh > 0 ? b.sh / b.shm : 0 } : null } : null, hp: e.hp, maxHp: e.maxHp }); }
+  push() { const e = this.e, b = e.spirits.boss; put({ run: this.on ? { wave: this.wave, waves: this.list.length, as: this.as, goal: this.goals.text, left: this.left, lv: this.lv + 1, xp: this.xp / need(this.lv), pow: { ...e.powers.lv }, houses: this.standing, total: this.houses.length, min: this.min, sky: this.sky, boss: b ? { pic: { jakari: 'face', lakhey: 'gmask' }[b.kind], name: { khyah: 'Kalo Khyah', kichkandi: 'Kichkandi', jakari: 'Jakari', lakhey: 'Lakhey' }[b.kind], k: b.hp / b.max, sh: b.sh > 0 ? b.sh / b.shm : 0 } : null } : null, hp: e.hp, maxHp: e.maxHp }); }
 }

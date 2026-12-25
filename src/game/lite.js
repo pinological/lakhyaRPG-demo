@@ -5,9 +5,9 @@ import { mobile, handheld } from './env.js';
 import { MeshoptSimplifier as S } from 'three/addons/libs/meshopt_simplifier.module.js';
 
 // fewer triangles over the same points, so skinning, UVs and textures stay valid
-export async function thin(geo, keep, flags) {
+export async function thin(geo, keep, flags, slip = .02) {
   await S.ready; const p = geo.attributes.position, xyz = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) xyz.set([p.getX(i), p.getY(i), p.getZ(i)], i * 3);
-  const ix = geo.index ? new Uint32Array(geo.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i), [out] = S.simplify(ix, xyz, 3, Math.floor(ix.length * keep / 3) * 3, .02, flags); geo.setIndex(new THREE.BufferAttribute(out, 1)); return geo;
+  const ix = geo.index ? new Uint32Array(geo.index.array) : Uint32Array.from({ length: p.count }, (_, i) => i), [out] = S.simplify(ix, xyz, 3, Math.floor(ix.length * keep / 3) * 3, slip, flags); geo.setIndex(new THREE.BufferAttribute(out, 1)); return geo;
 }
 // keep a share of the leaf cards and grow the ones that stay, so the crown looks as full
 export function thinCards(geo, keep, grow) {

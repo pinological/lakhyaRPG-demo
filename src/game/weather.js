@@ -6,7 +6,7 @@ import { sfx, rainVol } from './audio.js';
 import { set } from '../store.js';
 export const KIND = { Clear: { gust: .35, rain: 0, wet: .1, storm: 0, fog: .010 }, Mist: { gust: .18, rain: 0, wet: .35, storm: .3, fog: .03 }, Rain: { gust: .75, rain: .6, wet: .85, storm: .6, fog: .017 }, Storm: { gust: 1.7, rain: 1, wet: 1, storm: 1, fog: .021 } };
 const ORDER = Object.keys(KIND), calm = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion:reduce)').matches;
-const premul = (m) => { m.side = THREE.DoubleSide; m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.toneMapped = false; m.fog = false; return m; };
+const premul = (m) => { m.side = THREE.DoubleSide; m.forceSinglePass = true; m.transparent = true; m.depthWrite = false; m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.toneMapped = false; m.fog = false; return m; };
 export class Weather {
   constructor(scene, moon) { this.scene = scene; this.moon = moon; this.kind = 'Clear'; this.t = 0; this.next = 45; this.strike = 5; this.dir = .5; this.N = mobile ? 1600 : 7000; this._rain(); this._splash(); }
   _inst(n, w, h) { const b = new THREE.PlaneGeometry(w, h), g = new THREE.InstancedBufferGeometry(); g.index = b.index; for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, b.attributes[k]); const s = new Float32Array(n * 4); for (let i = 0; i < s.length; i++) s[i] = Math.random(); g.setAttribute('iR', new THREE.InstancedBufferAttribute(s, 4)); g.instanceCount = n; return g; }

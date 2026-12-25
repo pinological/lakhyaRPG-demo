@@ -11,4 +11,4 @@ damaru1.mp3     "One-Beat Damaru" by pbimal, CC0, freesound.org/people/pbimal/so
 twang1.mp3      "murchungaa-04" by pbimal, CC0, freesound.org/people/pbimal/sounds/666305/
 woodbell1.mp3   "Wooden Bell Striking, Chilancho Bihar" by soundandmelodies, CC0, freesound.org/people/soundandmelodies/sounds/731235/
 tbell1.mp3      "bell_rings" by pashupati_007, CC0, freesound.org/people/pashupati_007/sounds/199901/
-../audio/music.mp3   "teej-old-melody" by pbimal, CC BY 4.0, freesound.org/people/pbimal/sounds/647705/ (levelled and faded). Keep the credit on the How to play page while it is used.
+../audio/dhime.mp3   "Dhime Baja" by Prajwal Shrestha, supplied by the game's author (levelled and faded). Not CC0: needs the musician's permission.

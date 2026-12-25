@@ -8,7 +8,7 @@ import { PLACES, Markers } from './places.js';
 import { T } from './fx.js';
 import { SUN, MOON } from './sky.js';
 import { sfx, setDay, purr, from } from './audio.js';
-import { set, get } from '../store.js';
+import { set, get, put } from '../store.js';
 import { Bond } from './bond.js';
 import { saved, save } from './save.js';
 import { COURT } from './parkour.js';
@@ -54,7 +54,7 @@ export class CatMode {
   }
   exit() { const E = this.e, k = E.kali; this.on = false; E.player.mv.on = E.player.mv.kneeling = false; E.setDay(false); k.real.value = 0; k.hull.visible = true; k.tag.o.visible = true; k.root.scale.setScalar(1.36); k.rig.rope = null; k.body.rotation.set(0, 0, 0); k.body.position.set(0, 0, 0); this.birds.o.visible = false; this.g.o.visible = false; this.marks.o.visible = false; E.world.park.stop(); this.shade(0); purr(0); set({ cat: null }); }
   say(t, s) { this.e.run.say(t, s); }
-  push() { set({ cat: { got: this.got, all: this.g.n, rest: this.pose === 'sit' || this.pose === 'lie', birds: this.birds.scatter, run: this.runH || null, place: this.card || null, found: saved().places.length } }); }
+  push() { put({ cat: { got: this.got, all: this.g.n, rest: this.pose === 'sit' || this.pose === 'lie', birds: this.birds.scatter, run: this.runH || null, place: this.card || null, found: saved().places.length } }); }
   // the sun's shadows follow her between the square and the court
   shade(z) { if (z === this.zone) return; this.zone = z; const m = this.e.moon, c = [{ x: 0, z: 0 }, COURT, DURBAR][z]; m.target.position.set(c.x, 0, c.z); m.target.updateMatrixWorld(); m.position.copy(env.day.value ? SUN : MOON).multiplyScalar(48).add(m.target.position); this.e.world.dirty = Math.max(this.e.world.dirty, 1); }
   // marigold garlands on walls, shrines, trees and roofs: a reason to climb
@@ -72,6 +72,7 @@ export class CatMode {
   }
   // sacred images are for looking at, not for climbing
   holy() { let h = false; this.e.world.over(this.pos.x + Math.sin(this.yaw) * .45, this.pos.z + Math.cos(this.yaw) * .45, (y, q, inside) => { if (inside && q.holy) h = true; }); return h; }
+  shut() { if (this.card) { this.card = null; this.push(); } } // the player closes the card; it stays in the book
   places() { const p = this.pos, f = saved().places; if (this.card && Math.hypot(this.card.at[0] - p.x, this.card.at[1] - p.z) > this.card.r + 2.5) { this.card = null; this.push(); } if (this.bond.scene) return; for (const q of PLACES) if (q !== this.card && Math.hypot(q.at[0] - p.x, q.at[1] - p.z) < q.r && !(f.includes(q.id) && this.last === q.id)) { this.card = q; this.last = q.id; if (!f.includes(q.id)) { const n = [...f, q.id]; save({ places: n }); this.marks.draw(n); sfx.bell(); for (let j = 0; j < 34; j++) this.e.fx.spark(p.x, p.y + .5, p.z, R(-2, 2), R(1, 4), R(-2, 2), { g: 3, life: R(.6, 1.4), size: .035 }); if (n.length === PLACES.length) this.say('Every place found. She knows the whole city now', 5); } this.push(); break; } }
   rise() { if (this.pose !== 'stand') { this.pose = 'stand'; this.push(); } this.idle = 0; }
   stretch() { this.pose = 'stretch'; this.idle = 0; this.strT = 1.5; this.push(); }

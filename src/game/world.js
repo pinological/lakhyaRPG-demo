@@ -15,6 +15,7 @@ const HP = { pot: 1, urn: 1, crate: 1, lantern: 2, wall: 2, stall: 1, chaitya: 3
 const ZONES = [[-30.5, 30.5, -30.5, 30.5], [LANE - 2.45, LANE + 2.45, -47, -30], [COURT.x - 24, COURT.x + 24, COURT.z - 24, -46.5], [COURT.x + 22, DURBAR.x - 22, DURBAR.z - 2.45, DURBAR.z + 2.45], [DURBAR.x - 24, DURBAR.x + 24, DURBAR.z - 24, DURBAR.z + 24]];
 const rnd = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
 
+const NONE = [];
 export class World {
   constructor(scene, fx, A) { this.scene = scene; this.fx = fx; this.props = []; this.broken = 0; this.dirty = 1; this.A = A; this.onBreak = () => {}; this.onArea = () => {}; this.onGate = () => {}; this.breached = false; this.barred = false; this.trees = []; this.solids = []; this.street = []; this._mats(); this._ground(); this._prototypes(); landmarks(this, A.marks); this._layout(); this.park = new Parkour(this, scene); this.blocks = [...this.props, ...this.solids]; this.park.finish(); this.field = new Field(this); this.cull = new Cull(this.field); this._batch(); }
   // scenery that never breaks: drawn with the rest, solid, climbable
@@ -112,9 +113,14 @@ export class World {
   }
   inside(p, x, y, z, m = 0) { if (p.state || y > p.h + m) return false; const a = x - p.x, b = z - p.z; return Math.abs(a * p.c - b * p.n) < p.hx + m && Math.abs(a * p.n + b * p.c) < p.hz + m; }
   // first thing a moving point touches
-  hit(x, y, z, m = .25) { if (y < .12) return 'ground'; for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < (y < .5 ? 1.44 : y < 3.4 ? .42 : 0) + m) return t; } if (z > -30 ? Math.abs(x) > 33.5 || z > 33.5 : ((q) => Math.abs(q[0] - x) > 3 || Math.abs(q[1] - z) > 3)(this.fence(x, z))) return 'house'; for (const p of this.blocks) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
+  // what stands near a spot, looked up in squares of four metres: asking every building in town was the dearest thing in a crowd
+  near(x, z, m) {
+    const B = this.blocks; if (m > 1.8) return B; if (this.nearOf !== B || this.nearN !== B.length) { this.nearOf = B; this.nearN = B.length; const G = this.nearG = new Map(); for (const p of B) { const r = Math.hypot(p.hx, p.hz) + 3; for (let i = Math.floor((p.x - r) / 4); i <= Math.floor((p.x + r) / 4); i++) for (let j = Math.floor((p.z - r) / 4); j <= Math.floor((p.z + r) / 4); j++) { const k = i * 1000 + j; let L = G.get(k); if (!L) G.set(k, L = []); L.push(p); } } }
+    return this.nearG.get(Math.floor(x / 4) * 1000 + Math.floor(z / 4)) || NONE;
+  }
+  hit(x, y, z, m = .25) { if (y < .12) return 'ground'; for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < (y < .5 ? 1.44 : y < 3.4 ? .42 : 0) + m) return t; } if (z > -30 ? Math.abs(x) > 33.5 || z > 33.5 : ((q) => Math.abs(q[0] - x) > 3 || Math.abs(q[1] - z) > 3)(this.fence(x, z))) return 'house'; for (const p of this.near(x, z, m)) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
   collide(o, rad, housesOnly, skip) {
-    for (const p of this.blocks) { if (p.state || p === skip || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const ex = p.hx * (p.solid ? .98 : .92) + rad, ez = p.hz * (p.solid ? .98 : .92) + rad; if (Math.abs(u) < ex && Math.abs(v) < ez) { if (ex - Math.abs(u) < ez - Math.abs(v)) u = Math.sign(u || 1) * ex; else v = Math.sign(v || 1) * ez; o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; } }
+    for (const p of this.near(o.x, o.z, rad)) { if (p.state || p === skip || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const ex = p.hx * (p.solid ? .98 : .92) + rad, ez = p.hz * (p.solid ? .98 : .92) + rad; if (Math.abs(u) < ex && Math.abs(v) < ez) { if (ex - Math.abs(u) < ez - Math.abs(v)) u = Math.sign(u || 1) * ex; else v = Math.sign(v || 1) * ez; o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; } }
     const far = (this.open || this.breached) && o.z < -26; if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = 1.44 + rad; if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
     if (far) { [o.x, o.z] = this.fence(o.x, o.z, o.z); return; } o.x = THREE.MathUtils.clamp(o.x, -LIM, LIM); o.z = THREE.MathUtils.clamp(o.z, -LIM, LIM);
   }

@@ -1,6 +1,6 @@
 # Background music (Google Lyria)
 
-Save the result as `public/audio/music.mp3` (make the `audio` folder). The game loops it quietly under the square's own sounds, and the built-in drum and plucks step aside. Films silence it.
+The game now plays `public/audio/dhime.mp3`. To use a track of your own, replace that file.
 
 ```
 Instrumental Newari lo-fi beat for a video game background, inspired by the night festivals of the Kathmandu Valley. 78 BPM, D minor pentatonic, seamless loop, no vocals.

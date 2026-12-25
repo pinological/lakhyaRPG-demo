@@ -1,3 +1,4 @@
+import { late } from './download.js';
 // Real recordings (all CC0, see public/sfx/CREDITS.txt), several takes of each so nothing repeats, layered and placed in the square.
 // Weather and birds are synthesised, because they never stop and never repeat.
 const TAKES = { punch: 5, heavy: 3, whoosh: 4, boom: 3, blast: 3, rumble: 1, fire: 4, wood: 3, rubble: 4, pot: 3, stone: 2, thud: 3, hurt: 2, gong: 1, bell: 2, jingle: 1, khyah: 4, roar: 3, kich: 2, moan: 3, meow: 4, step: 3, purr: 1, crackle: 1, damaru: 1, twang: 1, woodbell: 1, tbell: 1 };
@@ -5,10 +6,10 @@ let ac, out, wet, nb, amb, quiet = false, day = 0, ear = { x: 0, z: 0, yaw: 0 },
 let voices = 0; const live = {}; // how many recordings are sounding, in all and of each
 const buf = {}, last = {}, when = {}, R = (a, b) => a + Math.random() * (b - a);
 let filming = false; // a film is talking: the square keeps quiet until it is done
-export const hush = (v) => { filming = v; if (ac) (v ? ac.suspend() : ac.resume())?.catch?.(() => {}); };
+export const hush = (v) => { filming = v; if (ac) (v ? ac.suspend() : ac.resume())?.catch?.(() => {}); tune_(); };
 export function initAudio() {
-  if (ac) { if (ac.state !== 'running' && !filming) ac.resume(); return; }
-  ac = new AudioContext(); out = ac.createGain(); out.gain.value = quiet ? 0 : .8; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; out.connect(cp).connect(ac.destination);
+  if (ac) { if (ac.state !== 'running' && !filming) ac.resume(); tune_(); return; }
+  ac = new AudioContext(); out = ac.createGain(); out.gain.value = quiet ? 0 : .8; songs = ac.createGain(); songs.gain.value = still ? 0 : .8; const cp = ac.createDynamicsCompressor(); cp.threshold.value = -14; cp.ratio.value = 5; cp.attack.value = .004; cp.release.value = .16; out.connect(cp).connect(ac.destination); songs.connect(ac.destination); /* past the compressor, so a loud blow does not make the music dip */
   // brick courtyard: a short dense echo that everything feeds a little
   const L = Math.floor(ac.sampleRate * 1.5), ir = ac.createBuffer(2, L, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < L; i++) { const t = i / L; lp += ((Math.random() * 2 - 1) - lp) * (.55 - t * .42); d[i] = lp * (1 - t) ** 3.2 * (i < 700 ? i / 700 : 1); } }
   const cv = ac.createConvolver(); cv.buffer = ir; wet = ac.createGain(); wet.gain.value = 1; wet.connect(cv).connect(out);
@@ -16,13 +17,19 @@ export function initAudio() {
   amb = noise(.02, 1e6, 300, 'lowpass', 300); ambience(); beat(); birds(); music();
   for (const n in TAKES) for (let i = 1; i <= TAKES[n]; i++) fetch(`/sfx/${n}${i}.mp3`).then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).then((b) => { (buf[n] ||= []).push(b); }).catch((e) => console.warn('sound missing', n + i, e.message));
 }
-// tracks of your own, if they are there (docs/music-prompt.md): music.mp3 for calm, phonk.mp3 for a fight. Both run; the fight decides which is heard
-let song_ = false;
-const track = (name) => fetch(`/audio/${name}.mp3`).then((r) => (r.ok && /audio|octet/.test(r.headers.get('content-type') || '') ? r.arrayBuffer() : null)).then((b) => b && ac.decodeAudioData(b)).then((b) => { if (!b) return null; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(out); s.start(); song_ = true; return g; }).catch(() => null);
+// The square's own music, over and over and low. It is played as a stream: six minutes unpacked in memory would be over 100 MB
+let song_ = false, still = false, songs, reel, asked = false;
+const LOW = .2, SONG = '/audio/dhime.mp3';
+// iPhones let a player sound only if it was started by a tap. The music is still on its way then, so a blink of silence goes first and opens the door
+const HUSH = () => { const n = 800, b = new Uint8Array(44 + n).fill(128), v = new DataView(b.buffer), w = (o, t) => [...t].forEach((c, i) => { b[o + i] = c.charCodeAt(0); }); w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); };
+function tune_() { if (!reel) return; if (!still && !asked) { asked = true; reel.src = HUSH(); reel.play()?.catch?.(() => {}); late(SONG).then(() => { const h = reel.src; reel.src = SONG; URL.revokeObjectURL(h); tune_(); }); } if (!reel.src) return; if (still || filming || document.hidden) reel.pause(); else if (reel.paused) reel.play()?.catch?.(() => {}); }
 function music() {
-  Promise.all([track('music'), track('phonk')]).then(([calm, hard]) => { if (!calm && !hard) return; let in_ = false; const mix = () => { in_ = heat > (in_ ? .25 : .5); const t = ac.currentTime; calm?.gain.setTargetAtTime(in_ && hard ? 0 : .22, t, 1.2); hard?.gain.setTargetAtTime(in_ || !calm ? .26 : 0, t, in_ ? .4 : 2); setTimeout(mix, 700); }; mix(); });
+  reel = new Audio(); reel.loop = true; reel.preload = 'auto'; const g = ac.createGain(); g.gain.value = LOW; ac.createMediaElementSource(reel).connect(g).connect(songs);
+  reel.addEventListener('playing', () => { song_ = reel.src.endsWith(SONG); }); reel.addEventListener('error', () => { song_ = false; }); document.addEventListener('visibilitychange', tune_); tune_();
 }
+// the two switches in the settings: blows, spirits and the square's own sounds; and the music
 export const mute = (m) => { quiet = m; if (out) out.gain.value = m ? 0 : .8; };
+export const muteMusic = (m) => { still = m; if (songs) songs.gain.value = m ? 0 : .8; tune_(); };
 export const setDay = (v) => { day = v; if (amb) amb.gain.setTargetAtTime(v ? .008 : .02, ac.currentTime, .6); };
 // where the listener stands, and where the next sounds come from
 export const listen = (x, z, yaw) => { ear.x = x; ear.z = z; ear.yaw = yaw; };

@@ -11,6 +11,7 @@ import { traa } from 'three/addons/tsl/display/TRAANode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 
 import { env } from './env.js';
+import { softGlow } from './glow.js';
 export const grade = { heat: uniform(0), flash: uniform(0) };
 
 export function buildPipeline(renderer, scene, camera, quality) {
@@ -20,7 +21,7 @@ export function buildPipeline(renderer, scene, camera, quality) {
   const free = pipe.dispose.bind(pipe); pipe.dispose = () => { for (const n of made) { n.dispose?.(); n.renderTarget?.dispose(); } made.length = 0; free(); };
   pipe.outputColorTransform = false;
   if (quality === 'lite') { // one pass over the scene, a quarter-size glow, then the grade
-    const flat = keep(pass(scene, camera, { samples: 4 })), col = flat.getTextureNode('output'), gl = keep(bloom(col, .24, .6, .96)); gl.setResolutionScale(.25); finish(pipe, col.rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
+    const flat = keep(pass(scene, camera, { samples: 4 })), col = flat.getTextureNode('output'), gl = keep(/[?&]oldglow/.test(location.search) ? bloom(col, .24, .6, .96).setResolutionScale(.25) : softGlow(col, .24, .96)); finish(pipe, col.rgb.add(gl.rgb)); pipe.nodes = {}; return pipe;
   }
   const pre = keep(pass(scene, camera));
   pre.transparent = false;

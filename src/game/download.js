@@ -15,11 +15,17 @@ async function get(url, size, heard) {
     if (n < size && !r.headers.get('content-encoding')) throw new Error(`cut short ${url}`); return new Blob(parts, { type: r.headers.get('content-type') || '' });
   } finally { clearTimeout(t); }
 }
+// The music is not worth waiting for: it comes after the game has started, once, and only for those who have music switched on
+const LATER = /^\/audio\//; let rest = [], kept = null;
+export async function late(url) {
+  const f = rest.find((q) => q[0] === url); if (!f) return; const old = await kept?.match(url).catch(() => null); if (old && old.headers.get('x-mark') === f[2]) return;
+  try { const b = await get(url, f[1], () => {}); await kept?.put(url, new Response(b, { headers: { 'content-type': b.type || 'audio/mpeg', 'content-length': String(b.size), 'x-mark': f[2] } })); } catch (e) { console.warn('music not kept', e.message); }
+}
 export async function download(show) {
   if (import.meta.env.DEV) return;
   let list; for (let n = 0; !list; n++) { try { list = await (await fetch('/assets.json', { cache: 'no-cache' })).json(); } catch { show(0, 'Waiting for the connection'); await wait(Math.min(8000, 1000 + n * 1000)); } }
   let box = null; try { if (navigator.serviceWorker && window.caches) { await navigator.serviceWorker.register('/sw.js'); box = await caches.open(BOX); if (!navigator.serviceWorker.controller) await Promise.race([new Promise((ok) => navigator.serviceWorker.addEventListener('controllerchange', ok, { once: true })), wait(4000)]); navigator.storage?.persist?.(); } } catch (e) { console.warn('files will not be kept', e); }
-  list = list.filter(wanted); const wire = (f) => (box && open && f[3]) || f[1]; // bytes that have to cross the line
+  list = list.filter(wanted); rest = list.filter((f) => LATER.test(f[0])); list = list.filter((f) => !LATER.test(f[0])); kept = box; const wire = (f) => (box && open && f[3]) || f[1]; // bytes that have to cross the line
   const total = list.reduce((a, f) => a + wire(f), 0), have = new Map(), left = []; let trouble = 0;
   const tell = () => { let n = 0; for (const v of have.values()) n += v; show(n / total, trouble ? 'Weak connection, trying again' : `Downloading ${(n / 1048576).toFixed(0)} of ${(total / 1048576).toFixed(0)} MB`); };
   for (const f of list) { const [url, , mark] = f, old = await box?.match(url); if (old && old.headers.get('x-mark') === mark) have.set(url, wire(f)); else left.push(f); }
