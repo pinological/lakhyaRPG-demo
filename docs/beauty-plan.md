@@ -19,3 +19,14 @@ Skills read for this: game-visuals, level-design, threejs-materials-lighting, we
 5. Each of the seven characters looks better next to its old picture.
 6. The game is no slower: same test, no more than 1 ms extra on the light build, download grows by less than 1.5 MB.
 7. Nothing old is broken: night run, Jakari, cat mode, menus, release build, 0 errors.
+
+## Log and scores
+| # | Item | First round | Now | Evidence |
+|---|---|---|---|---|
+| 1 | Mountains | 7 | 8 | pictures at noon, dusk and night; noon snow was flat, now has light and dark faces |
+| 2 | Light | 6 (milky) | 8 | rays turned down twice; 14 spirits still clear in a sunset fight facing the sun |
+| 3 | New area | 8 | 8 | Kali walks gate to viewpoint; hoop run 16 of 16; 4 of 4000 random edge points slightly past the strict limit |
+| 4 | Place cards | 5 (no pictures) | 8 | 4 photos, sources in places.md; all 4 cards open on phone and PC sizes |
+| 5 | Characters | 7 | 7 | lantern light, moon edge, Kali's eyes. Models themselves are unchanged. Spirit colours are partly random per spirit, so old and new pictures differ by chance too |
+| 6 | Speed | 6 | 7 | best rounds: 0 to 0.5 ms more at 3376x1560 on this PC, but the numbers jump. Download grows about 0.6 MB. No real phone tested |
+| 7 | Nothing broken | - | 8 | bot fights as Lakhey and Jakari, 8 screen sizes, mode switching, release build: 0 errors |
