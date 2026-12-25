@@ -21,7 +21,7 @@ class RayNode extends TempNode {
     const c = safeHalfFloat(this.source.sample(u)).rgb, l = luminance(c), sky = c.div(l.max(.001)).mul(smoothstep(.22, .9, l).mul(l.min(2.2))).mul(smoothstep(.75, .05, near));
     const smear = (t, step) => { let s = vec3(0); for (let i = 0; i < 8; i++) s = s.add(texture(t.texture, u.add(to.mul(float((i + .5) * step)))).rgb.mul(1 - i * .055)); return s.div(8); };
     const job = (n, node) => { const m = new NodeMaterial(); m.name = `Rays ${n}`; m.fragmentNode = vec4(node, 1); return [n, m]; };
-    this.jobs = [job('sky', sky), job('a', smear(this.pics.sky, .014)), job('out', smear(this.pics.a, .1).mul(this.k).mul(.72).mul(smoothstep(1.35, .1, near)))]; return this.result;
+    this.jobs = [job('sky', sky), job('a', smear(this.pics.sky, .014)), job('out', smear(this.pics.a, .1).mul(this.k).mul(.5).mul(smoothstep(1.35, .1, near)))]; return this.result;
   }
   dispose() { super.dispose(); for (const k in this.pics) this.pics[k].dispose(); this.jobs?.forEach(([, m]) => m.dispose()); this.jobs = null; }
 }
