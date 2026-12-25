@@ -32,3 +32,4 @@ Second player comment (22:55, Instagram): too hard to read, too many things to l
 - Step 8 done 23:55: invisible stuck spots in the square 128 -> 11, round corners, trunk only when up on a tree bed.
 - Step 9 (graphics) done: softer shadow edges at the same sample count, dash-only blur on PC (off on phones), 4x AA was already on. Jakari mode, death fall tested OK.
 - Jakari's side tasks reworded. Production build passes. Step 10 (review) running; after it: final checks, then merge to main and push (approved by him), then the live check.
+- Step 10 done: 8 findings, 3 were false alarms, real ones fixed. Found by the test fights: camera went into his hair with a wall behind him (also in the live game); it now rises over him.
