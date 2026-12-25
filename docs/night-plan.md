@@ -29,3 +29,4 @@ Second player comment (22:55, Instagram): too hard to read, too many things to l
 - Steps 1-4 polished after feedback, step 5 (marigold garlands and hoops) done 23:10. Clip uploads/kali-moves.mp4 sent.
 - Step 6 (sounds) done 23:25: own paw and foot sounds, run differs from walk, buttons, coos, wings, shrine bell. No packs downloaded (sites blocked the helper, and downloads need his OK).
 - Step 7 done 23:40: smaller death effects and blasts, damage numbers add up per spirit, HUD quieter.
+- Step 8 done 23:55: invisible stuck spots in the square 128 -> 11, round corners, trunk only when up on a tree bed.

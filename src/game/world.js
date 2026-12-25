@@ -12,6 +12,8 @@ import { landmarks } from './landmarks.js';
 import { Parkour, LANE, COURT } from './parkour.js';
 
 const HP = { pot: 1, urn: 1, crate: 1, lantern: 2, wall: 2, stall: 1, chaitya: 3, bell: 3, shrine: 4, pagoda: 8 }, LIM = 32;
+// how much of its box a thing really fills at the height of a body: [across, deep]
+const BODY = [[.92, .92], [.98, .98]], SLIM = { stall: [.88, .64], bell: [.8, .9], lantern: [.74, .74], column: [.76, .76] };
 const ZONES = [[-30.5, 30.5, -30.5, 30.5], [LANE - 2.45, LANE + 2.45, -47, -30], [COURT.x - 24, COURT.x + 24, COURT.z - 24, -46.5], [COURT.x + 22, DURBAR.x - 22, DURBAR.z - 2.45, DURBAR.z + 2.45], [DURBAR.x - 24, DURBAR.x + 24, DURBAR.z - 24, DURBAR.z + 24]];
 const rnd = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0), ((s ^ (s >>> 14)) >>> 0) / 4294967296);
 
@@ -120,8 +122,9 @@ export class World {
   }
   hit(x, y, z, m = .25) { if (y < .12) return 'ground'; for (const t of this.trees) { const d = Math.hypot(x - t.x, z - t.z); if (d < (y < .5 ? 1.44 : y < 3.4 ? .42 : 0) + m) return t; } if (z > -30 ? Math.abs(x) > 33.5 || z > 33.5 : ((q) => Math.abs(q[0] - x) > 3 || Math.abs(q[1] - z) > 3)(this.fence(x, z))) return 'house'; for (const p of this.near(x, z, m)) if (this.inside(p, x, y, z, m)) { if (p.core && y > .5) { const f = Math.max(.35, 1 - y / p.h * .75), a = Math.abs((x - p.x) * p.c - (z - p.z) * p.n), b = Math.abs((x - p.x) * p.n + (z - p.z) * p.c); if (a > p.hx * f || b > p.hz * f) continue; } return p; } return null; }
   collide(o, rad, housesOnly, skip) {
-    for (const p of this.near(o.x, o.z, rad)) { if (p.state || p === skip || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const ex = p.hx * (p.solid ? .98 : .92) + rad, ez = p.hz * (p.solid ? .98 : .92) + rad; if (Math.abs(u) < ex && Math.abs(v) < ez) { if (ex - Math.abs(u) < ez - Math.abs(v)) u = Math.sign(u || 1) * ex; else v = Math.sign(v || 1) * ez; o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; } }
-    const far = (this.open || this.breached) && o.z < -26; if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = 1.44 + rad; if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
+    for (const p of this.near(o.x, o.z, rad)) { if (p.state || p === skip || o.y > p.h || (housesOnly && !p.house)) continue; const a = o.x - p.x, b = o.z - p.z; let u = a * p.c - b * p.n, v = a * p.n + b * p.c; const [sx, sz] = SLIM[p.name] || BODY[p.solid ? 1 : 0], hx = p.hx * sx, hz = p.hz * sz, du = Math.abs(u) - hx, dv = Math.abs(v) - hz; if (du >= rad || dv >= rad) continue; /* round at the corners, so he slides past a corner instead of catching on empty air */
+      if (du > 0 && dv > 0) { const d = Math.hypot(du, dv); if (d >= rad) continue; const k = rad / (d || 1); u = Math.sign(u) * (hx + du * k); v = Math.sign(v) * (hz + dv * k); } else if (du > dv) u = Math.sign(u || 1) * (hx + rad); else v = Math.sign(v || 1) * (hz + rad); o.x = p.x + u * p.c + v * p.n; o.z = p.z - u * p.n + v * p.c; }
+    const far = (this.open || this.breached) && o.z < -26; if (!housesOnly) for (const t of this.trees) { const a = o.x - t.x, b = o.z - t.z, d = Math.hypot(a, b) || 1, e = (o.y > .4 ? .38 : 1.42) + rad; /* up on the bed round a tree only the trunk is in the way */ if (d < e) { o.x = t.x + a / d * e; o.z = t.z + b / d * e; } }
     if (far) { [o.x, o.z] = this.fence(o.x, o.z, o.z); return; } o.x = THREE.MathUtils.clamp(o.x, -LIM, LIM); o.z = THREE.MathUtils.clamp(o.z, -LIM, LIM);
   }
   harm(p, dmg, x, z, push = 1) { if (p.state) return false; p.hp -= dmg; if (p.hp <= 0) { this.shatter(p, x, z, push); return true; } p.s.jolt = p.house ? .01 : .035; if (p.name === 'bell') from(p.x, p.z).bell(); this.fx.dust({ x: p.x, y: p.h * .3, z: p.z }, Math.min(p.hx, 2), 4); return false; }
