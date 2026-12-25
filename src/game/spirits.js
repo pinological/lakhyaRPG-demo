@@ -1,4 +1,5 @@
 // Newari spirits: Khyah, the hairy house spirit, and Kichkandi, whose feet point backwards. Each kind is one draw call for the near ones and one for the swarm (see puppet.js).
+import { lit, stand } from './lit.js';
 import { AREAS, areaAt, within, keep } from './areas.js';
 import * as THREE from 'three/webgpu';
 import { texture, uniform, uniformArray, floor, int, mix, luminance, fract, vec3, smoothstep, sin, abs, positionGeometry, varying, mx_noise_float, uv, length, max, cos, vec2, vec4, float, interleavedGradientNoise, screenCoordinate, positionView, normalView, positionViewDirection } from 'three/tsl';
@@ -22,7 +23,7 @@ const HIT = { Swing: .42, PunchR: .27, PunchL: .22, Cast: .28, Slam: .87, Ultima
 // A new enemy only needs its own rows here; without any it keeps its painted colours.
 const LOOKS = {
   khyah: [[[1, 1, 1, 0], [0, 0, 0, 0, 0], [1, 1, 1]], [[1.25, .62, .36, .8], [.95, .8, .6, 0, .55], [1.3, .8, .3]], [[.62, .8, 1.25, .75], [.75, .85, 1, 1, .5], [.5, 1, 1.6]], [[1.7, 1.6, 1.45, .8], [.25, .07, .05, 0, .7], [1.6, .4, .3]], [[.62, .95, .5, .75], [.12, .2, .06, 1, .7], [.7, 1.5, .5]]],
-  kichkandi: [[[1, 1, 1, 0], [0, 0, 0, 0, 0], [1, 1, 1]], [[1.25, .5, .48, .6], [.35, .02, .03, 1, .5], [1.6, .5, .4]], [[.5, 1.05, .95, .6], [.03, .22, .2, 0, .4], [.5, 1.5, 1.2]], [[1.25, .95, .45, .6], [.35, .16, .02, 1, .5], [1.5, 1.1, .4]]],
+  kichkandi: [[[1, 1, 1, 0], [0, 0, 0, 0, 0], [1, 1, 1]], [[1.25, .5, .48, .6], [.35, .02, .03, 1, .5], [1.6, .5, .4]], [[.5, 1.05, .95, .6], [.03, .22, .2, 1, .4], [.5, 1.5, 1.2]], [[1.25, .95, .45, .6], [.35, .16, .02, 1, .5], [1.5, 1.1, .4]]],
   masan: [[[1, 1, 1, 0], [0, 0, 0, 0, 0], [1, 1, 1]], [[.55, .58, .66, .7], [.03, .03, .04, 1, .7], [1.6, .5, .3]], [[1.3, 1.12, .85, .65], [.45, .22, .06, 1, .45], [1.4, 1, .4]], [[.75, 1.05, 1.15, .6], [.85, .85, .9, 0, .4], [.5, 1.2, 1.6]]],
   banjhankrini: [[[1, 1, 1, 0], [0, 0, 0, 0, 0], [1, 1, 1]], [[1.15, .8, .55, .55], [.3, .1, .02, 1, .4], [1.3, 1, .5]], [[.65, .85, 1.15, .55], [.05, .15, .25, 0, .35], [.6, 1.2, 1.5]]],
   lakhey: [[[1, 1, 1, 0], [0, 0, 0, 0, 0], [1, 1, 1]], [[.55, .75, 1.35, .65], [.8, .85, 1, 0, .5], [.6, .9, 1.7]], [[1.35, 1, .4, .65], [.4, .04, .02, 1, .55], [1.3, 1.1, .5]], [[.55, .5, .56, .8], [.9, .3, .08, 0, .6], [1.5, .8, .5]]],
@@ -34,15 +35,15 @@ export class Spirits {
     {
       const one = kind === 'jakari', pup = new Puppet(A[kind], one ? 2 : CAP); pup.crowd(one ? ['Hit'] : CLIPS.filter((c) => pup.clips[c]), one ? 1 : SWARM, A.far[kind], one ? 0 : FALLS); const make = ({ pos, st }) => { const name = KINDS[kind].tex || kind, t = (n) => texture(A.tex[`${name}_${n}`]), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), K = KINDS[kind], lp = varying(positionGeometry); // st: dissolve, flash, seed
       const look = this._look(kind, lp, st), n = mobile ? texture(noiseTex(), lp.xy.add(lp.z).mul(.42).add(st.z)).g.sub(.5).mul(1.6).add(.5) : mx_noise_float(lp.mul(7).add(st.z.mul(9))).mul(.5).add(.5), cut = st.x.mul(1.25).sub(.12), solid = n.greaterThan(cut), edge = smoothstep(.2, 0, n.sub(cut)).mul(smoothstep(0, .06, st.x)), lens = interleavedGradientNoise(screenCoordinate.xy).greaterThan(smoothstep(2.3, 1, positionView.z.negate()).mul(.9)); m.maskNode = solid.and(lens); m.maskShadowNode = solid;
-      m.positionNode = pos; m.normalMap = A.tex[name + '_normal']; const orm = t('orm'), alb = look.paint(t('albedo').rgb), rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(2.6); m.colorNode = alb; m.aoNode = orm.r; m.roughnessNode = orm.g; m.metalnessNode = orm.b.mul(.8);
-      m.emissiveNode = t('emissive').rgb.mul(K.eyes).mul(look.eyes).add(alb.mul(vec3(...K.fill))).add(vec3(...K.rim).mul(rim).mul(alb.add(.12)).mul(.85)).add(vec3(...(K.edge || [.55, .22, 1.7])).mul(edge).mul(3)).add(vec3(1, .42, .14).mul(st.y).mul(alb.add(.12)).mul(1.15));
+      m.positionNode = pos; m.normalMap = A.tex[name + '_normal']; const orm = t('orm'), alb = look.paint(t('albedo').rgb), rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(2.6); m.colorNode = alb.mul(stand()); m.aoNode = orm.r; m.roughnessNode = orm.g; m.metalnessNode = orm.b.mul(.8);
+      m.emissiveNode = t('emissive').rgb.mul(K.eyes).mul(look.eyes).add(alb.mul(vec3(...K.fill)).mul(stand()).mul(.8)).add(lit(alb, 1.25)).add(vec3(...K.rim).mul(rim).mul(alb.add(.12)).mul(.85)).add(vec3(...(K.edge || [.55, .22, 1.7])).mul(edge).mul(3)).add(vec3(1, .42, .14).mul(st.y).mul(alb.add(.12)).mul(1.15));
       return m; };
       const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = !mobile; o.receiveShadow = true; o.frustumCulled = false; o.visible = false; this.scene.add(o); return o; }; this.im[kind] = { o: mesh(pup.geo, make(pup.nodes())), c: mesh(pup.cgeo, make(pup.crowdNodes())), pup };
     }
   }
   _look(kind, p, st) {
     const L = LOOKS[kind]; if (!L) return { paint: (c) => c, eyes: vec3(1) }; const arr = (f) => uniformArray(L.map((l) => new THREE.Vector4(...f(l)))), i = int(floor(st.z.mul(L.length)).clamp(0, L.length - 1)), tint = varying(arr((l) => l[0]).element(i)), mark = varying(arr((l) => [...l[1].slice(0, 3), l[1][4]]).element(i)), eye = varying(arr((l) => [...l[2], l[1][3]]).element(i)), own = varying(fract(st.z.mul(37.7)).mul(.3).add(.86)); // own: a little lighter or darker than its neighbour
-    const wob = sin(p.x.mul(11).add(p.z.mul(7))).mul(.9), band = smoothstep(.62, .8, sin(p.y.mul(26).add(wob))), spot = smoothstep(.42, .6, sin(p.x.mul(27).add(p.y.mul(5))).mul(sin(p.y.mul(25))).mul(sin(p.z.mul(27).add(1.2))).abs()), on = mix(band, spot, eye.w).mul(mark.w);
+    const dab = texture(noiseTex(), vec2(p.x.add(p.z).mul(.55).add(st.z.mul(3)), p.y.mul(.32))), wob = dab.g.sub(.5).mul(9), band = smoothstep(.7, .92, sin(p.y.mul(21).add(wob).add(st.z.mul(20)))).mul(smoothstep(.36, .6, texture(noiseTex(), vec2(p.x.sub(p.z).mul(.9), p.y.mul(1.1).add(st.z))).g)), /* painted on with fingers: the bands wander, thin out and break */ spot = smoothstep(.42, .6, sin(p.x.mul(27).add(p.y.mul(5))).mul(sin(p.y.mul(25))).mul(sin(p.z.mul(27).add(1.2))).abs()), on = mix(band, spot, eye.w).mul(mark.w);
     return { eyes: eye.xyz, paint: (c) => { const l = luminance(c), hue = mix(c, l.mul(1.15).add(.015).mul(tint.xyz), tint.w); return mix(hue, mark.xyz.mul(l.mul(1.4).add(.12)), on).mul(own); } };
   }
   _marks() { // ground warnings: the ring fills as the blow winds up

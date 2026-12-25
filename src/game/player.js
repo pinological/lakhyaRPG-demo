@@ -1,4 +1,5 @@
 import * as THREE from 'three/webgpu';
+import { lit, stand } from './lit.js';
 import { texture, vec3, float, mix, uniform, uv, time, mx_noise_float, positionLocal, normalView, positionViewDirection, output, luminance, vec4, sin } from 'three/tsl';
 import { T } from './fx.js';
 import { mobile } from './env.js';
@@ -15,7 +16,7 @@ export class Player {
     const flick = (mobile ? sin(uv().x.mul(40).add(time.mul(7))).mul(sin(uv().y.mul(33).sub(time.mul(5)))) : mx_noise_float(vec3(uv().mul(9), time.mul(2.4)))).mul(.7).add(1); m.emissiveNode = texture(t.lakhya_emissive).rgb.mul(flick).mul(this.heat.mul(4).add(2.6)).add(texture(t.lakhya_albedo).rgb.mul(vec3(1, .22, .04)).mul(this.heat).mul(.35));
     // Hero light: a cool moon rim plus a warm fill in the hair and skin, so he never sinks into the night
     const alb = texture(t.lakhya_albedo).rgb, rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(3);
-    m.emissiveNode = m.emissiveNode.add(alb.add(.03).mul(vec3(.55, .75, 1.3)).mul(rim).mul(.9)).add(alb.mul(vec3(1.25, .8, .7)).add(vec3(.02, .002, .001)).mul(s.r.mul(.16).add(.09)));
+    m.emissiveNode = m.emissiveNode.add(alb.add(.03).mul(vec3(.55, .75, 1.3)).mul(rim).mul(.45)).add(lit(alb, 1.1)).add(alb.mul(vec3(1.25, .8, .7)).mul(stand(.9)).add(vec3(.02, .002, .001)).mul(s.r.mul(.16).add(.09)));
     // Soft shoulder: fire at arm's length keeps its detail instead of burning him flat orange
     const lum = luminance(output.rgb), over = lum.sub(.55).max(0), soft = lum.min(.55).add(over.div(over.div(1.25).add(1))); m.outputNode = vec4(output.rgb.mul(soft.div(lum.max(.001))), output.a);
     // Subsurface: red scatter, strongest where TextureCraft's thickness bake says the body is thin

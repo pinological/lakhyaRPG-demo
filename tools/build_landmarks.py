@@ -359,7 +359,7 @@ def swayambhu():
     for i in range(44): # the row of prayer wheels round its foot
         a=i/44*2*pi
         if min(a%(pi/2),pi/2-a%(pi/2))>.17: k.at(rz=a).box('wood',.62,.1,.09,y=-7.58,z=O+1.12).turn('gold',[(.05,O+.42),(.2,O+.46),(.2,O+.98),(.05,O+1.02)],8,0,-7.72)
-    k.at(); w=1.75; k.box('lime',2*w+.5,2*w+.5,.3,z=O+5.95,bev=.05).box('gold',2*w,2*w,2.0,z=O+6.2,bev=.03).box('gold',2*w+.35,2*w+.35,.16,z=O+8.2,bev=.03).box('red',2*w+.12,2*w+.12,.12,z=O+6.25)
+    k.at(); w=1.75; k.box('lime',2*w+.5,2*w+.5,.3,z=O+5.95,bev=.05).box('saffron',2*w,2*w,2.0,z=O+6.2,bev=.03).box('gold',2*w+.35,2*w+.35,.16,z=O+8.2,bev=.03).box('red',2*w+.12,2*w+.12,.12,z=O+6.25)
     for a in range(4):
         k.side(a*pi/2,0); M=k.M; k.M=M@Matrix.Translation((0,0,O+7.18)); eyes(k,1.75,-w-.02); k.M=M
         k.leaf('gold',2.7,2.2,0,-w-.02,O+8.3,0,.1).ball('sky',.24,0,-w-.12,O+9.0,1,.3,1,8,5); [k.ball('gold',.13,q*.52,-w-.12,O+8.75,1,.4,1.1,7,4) for q in(-1,1)] # the gilded shield over the eyes
@@ -403,7 +403,7 @@ def maruganesh(): # Ashok Binayak at Maru: a very small gilded shrine, open at t
     k.M=M; k.box('gold',2.5,2.3,.09,z=2.32,bev=.02).box('gold',2.0,1.85,.2,z=2.4).box('gold',2.1,1.95,.07,z=2.6,bev=.02).box('gold',1.3,1.2,.18,z=2.67).box('gold',1.4,1.3,.06,z=2.85,bev=.02)
     for a in range(4):
         k.side(a*pi/2,1.22 if a%2 else 1.12); [k.leaf('gold',.12,.16,-1.05+i*.3,0,2.22,pi,.02) for i in range(8)]
-    k.at().box('stone',.5,.8,.1,y=-1.5,z=0); k.turn('gold',[(.06,.0),(.05,.7),(.16,.78),(.18,.84),(.0,.85)],10,.95,-1.45); done(k,'maruganesh',1.25,1.25)
+    k.at().box('stone',.5,.8,.1,y=-1.5,z=0); done(k,'maruganesh',1.25,1.25)
 def guardian(): k=Kit(); k.box('stone',1.5,2.0,.7,bev=.05).box('stone',1.25,1.75,.12,z=.7,bev=.02).lion(0,0,.8,1.35,'stone'); done(k,'guardian',.75,1.0)
 for f in(stupa,swayambhu,vajra,maruganesh,guardian,tower,kumari,gaddi,kastha,shivaparvati,bhairav,hanuman,column,bigbell,hiti,dabali): f()
 FLOOR={'swayambhu':HILL,'vajra':HILL}
