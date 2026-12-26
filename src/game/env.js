@@ -7,18 +7,26 @@ export const h2 = (p) => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758.5453
 export const h1 = (x) => fract(sin(x.mul(127.1)).mul(43758.5453));
 // travelling gusts: `blow` is wind strength integrated over time, so a change of wind never makes the field jump
 export const gustAt = (xz) => { const a = xz.x.mul(.21).add(xz.y.mul(.13)).sub(env.blow), b = xz.x.mul(-.09).add(xz.y.mul(.34)).sub(env.blow.mul(1.37)); return sin(a).mul(.5).add(sin(b).mul(.3)).add(sin(a.mul(2.7).add(b)).mul(.2)).mul(.5).add(.6); };
-// the light build of the scene is for weak devices and for whoever picks it; ?lite and ?full force it either way
+// ?min, ?low, ?lite and ?full force a level
 const Q = typeof location === 'undefined' ? '' : location.search, touch = typeof matchMedia !== 'undefined' && (matchMedia('(pointer:coarse)').matches || /Android|iPad|iPhone|Mobile|Tablet|Silk/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1));
 // Too weak for Medium, as far as a browser will say: little memory or few cores, a phone without WebGPU, and iPhones, which close a page that uses much memory
 const weak = (() => { if (typeof navigator === 'undefined') return true; const n = navigator, mem = n.deviceMemory || 8, cores = n.hardwareConcurrency || 8; return touch ? /iPhone|iPod/.test(n.userAgent) || !n.gpu || mem < 8 || cores < (/Android/.test(n.userAgent) ? 8 : 4) : mem < 4 || cores < 3; })();
-// Auto starts on Medium. It goes to Light on a weak device, on one that proved too slow (engine.js: tune_ and adapt), and on a touch device where Medium did not finish loading last time. The player may pick a level in Settings
+// The levels, weakest first. min to lite share the light build of the scene; Medium, High and Ultra share the full one ("full" when saved)
+export const LEVELS = ['min', 'low', 'lite', 'full'];
+// What the speed test (src/bench.js) says this device can carry, from fights of 45 spirits timed on processors slowed 2, 4 and 8 times: its result times these is about the ms one picture takes, [processor, graphics card]
+export const COST = { full: [30, 28], lite: [15, 10], low: [9, 7] };
+const tested = () => { try { const b = JSON.parse(localStorage.getItem('lakhya.bench')); if (!b) return 3; if (b.soft) return 0; for (let i = 3; i > 0; i--) { const [c, g] = COST[LEVELS[i]]; if (b.cpu * c < CPU_ROOM && b.gpu * g < GPU_ROOM) return i; } return 0; } catch { return 3; } };
+const CPU_ROOM = 27, GPU_ROOM = 65; // 27 ms is 37 pictures a second at the worst moment. The graphics card gets more room: a softer picture can still save it two thirds
+// Auto takes the best level the test allows, no more than Light on a weak device, and lower still if a level proved too slow in play (engine.js: tune_ and adapt) or did not finish loading last time. The player may pick a level himself
 const pick = (() => { try {
-  const k = 'lakhya.save', d = JSON.parse(localStorage.getItem(k)) || {}, s = d.set || {}, g = s.gfx || (weak || s.auto?.lv === 'lite' || s.sharp ? 'lite' : 'full'); if (g !== 'full' || !touch || /[?&](lite|full)/.test(Q)) return g;
+  const k = 'lakhya.save', d = JSON.parse(localStorage.getItem(k)) || {}, s = d.set || {}, cap = LEVELS.indexOf(s.auto?.lv), auto = LEVELS[Math.min(weak || s.sharp ? 2 : 3, tested(), cap < 0 ? 3 : cap)], g = LEVELS.includes(s.gfx) ? s.gfx : auto; if (g !== 'full' || !touch || /[?&](min|low|lite|full)\b/.test(Q)) return g;
   if (localStorage.getItem('lakhya.try')) { d.set = s.gfx ? { ...s, gfx: 'lite', q: null } : { ...s, auto: { lv: 'lite' } }; localStorage.setItem(k, JSON.stringify(d)); localStorage.removeItem('lakhya.try'); return 'lite'; }
   localStorage.setItem('lakhya.try', '1'); return g;
 } catch { return 'lite'; } })();
 export const handheld = touch;
-export const mobile = /[?&]lite/.test(Q) || (!/[?&]full/.test(Q) && pick === 'lite');
+export const level = Q.match(/[?&](min|low|lite|full)\b/)?.[1] || pick, mobile = level !== 'full';
+// low: every building is one draw from one sheet of pictures, no bumps, fewer things. least: also no shadows but the round ones, no glow
+export const low = level === 'low' || level === 'min', least = level === 'min';
 // WebGPU everywhere it exists. If it failed twice in a row (while loading, or lost the graphics card in play), this device gets WebGL from now on (Settings can change it back)
 export const wantGPU = (() => { if (/[?&]webgl/.test(Q)) return false; if (/[?&]webgpu/.test(Q)) return true; if (typeof navigator === 'undefined' || !navigator.gpu) return false; try { const k = 'lakhya.save', d = JSON.parse(localStorage.getItem(k)) || {}, a = d.set?.api; if (a === 'webgl') return false; if (/iPhone/.test(navigator.userAgent) && a !== 'webgpu') return false; /* iPhones get WebGL, which is gentler on their memory, unless WebGPU is chosen in Settings */ const bad = +localStorage.getItem('lakhya.gpu') || 0; if (bad > 1) { d.set = { ...d.set, api: 'webgl' }; localStorage.setItem(k, JSON.stringify(d)); localStorage.removeItem('lakhya.gpu'); return false; } if (touch) localStorage.setItem('lakhya.gpu', bad + 1); } catch {} return true; })();
 // lantern glow for the light build: worked out with plain distance, not as six real lamps

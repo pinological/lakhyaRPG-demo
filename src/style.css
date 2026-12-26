@@ -200,7 +200,7 @@ body .cover>svg{display:none}body .cover::before{content:'';width:112px;height:1
 .title .go,.title .go.alt,.title .go.cat,.title .go.jak{filter:drop-shadow(0 3px 6px #000a);font-size:16px;padding:10px 34px;border-image-width:9px 30px}
 .title nav.main>.go:first-child{font-size:18px;padding:13px 34px;border-image-width:11px 36px}
 .title .go:hover{filter:brightness(1.12) drop-shadow(0 2px 4px #0009)}
-.title .main .small{grid-template-columns:repeat(5,1fr);gap:6px;margin-top:4px}
+.title .main .small{grid-template-columns:repeat(6,1fr);gap:6px;margin-top:4px}
 .title .small button,.title .small button:hover,.title .small button:active{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;padding:8px 1px 6px;border:1px solid #c98f5466;border-radius:12px;border-image:none;background:#1b0d12c4;font-size:10.5px;font-weight:600;line-height:1.15;text-shadow:none;filter:none;position:relative}
 .title .small button:hover{border-color:#ffc266;background:#2c1420e6}.title .small .mini{width:26px;height:26px;margin:0}.title .small b{position:absolute;top:3px;right:6px;margin:0;font-size:10px;color:#ffcf6b}
 .title .soon{font-size:12px;text-align:center;opacity:.85}
@@ -301,3 +301,5 @@ body .cover{gap:14px;font-size:19px}body .cover::before{width:72px;height:72px}b
 }
 .atlas.night .side{width:calc(var(--m)*.62)}
 .sheet:focus{outline:none}.picks.green button{opacity:.62;cursor:default}
+
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:min(720px,92vw)}.looks button{display:grid;gap:2px;align-content:center;min-height:64px;padding:8px 10px;border-radius:12px;background:#1b0d12c4;border:1px solid #c98f5466;color:#fff3dd}.looks b{font-size:17px}.looks span{font-size:12px;opacity:.85}.looks .on{border:2px solid var(--gold);background:#3a1a10}.looks button:hover:not(:disabled){border-color:#ffc266}.looks button:disabled{opacity:.4}@media(orientation:portrait){.looks{grid-template-columns:1fr 1fr}.opts2 .opt.wide.gfx>.seg{grid-template-columns:repeat(4,minmax(0,1fr))!important}}

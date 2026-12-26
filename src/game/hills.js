@@ -2,7 +2,7 @@
 // The trees are flat cards that turn to face the camera, the old racing-game trick: one draw for each side of the valley.
 import * as THREE from 'three/webgpu';
 import { attribute, texture, uv, vec2, vec3, float, positionGeometry, positionWorld, sin, cameraPosition, normalize, mix } from 'three/tsl';
-import { env, mobile, HILL, OLD } from './env.js';
+import { env, mobile, low, least, HILL, OLD } from './env.js';
 import { onRoad } from './light.js';
 const X0 = -83, X1 = 84, Z0 = -100, Z1 = 40; // the town
 const away = (x, z) => Math.hypot(Math.max(X0 - x, 0, x - X1), Math.max(Z0 - z, 0, z - Z1));
@@ -29,7 +29,7 @@ export function hills(scene) {
     for (let i = 0; i < p.count; i++) p.setY(i, height(p.getX(i), p.getZ(i)));
     for (let i = 0; i < g.index.count; i += 3) { const a = g.index.getX(i), b = g.index.getX(i + 1), c = g.index.getX(i + 2); if ([a, b, c].some((v) => away(p.getX(v), p.getZ(v)) > 0)) idx.push(a, b, c); }
     g.setIndex(idx); g.computeVertexNormals(); const m = new THREE.MeshBasicNodeMaterial(); m.colorNode = vec3(.028, .056, .026).mul(light).mul(attribute('normal', 'vec3').x.mul(.5).add(1)); const h = new THREE.Mesh(g, m); scene.add(h); }
-  const map = atlas(rnd), sides = [[], [], [], []], N = mobile ? 1750 : 3000;
+  const map = atlas(rnd), sides = [[], [], [], []], N = least ? 700 : low ? 1100 : mobile ? 1750 : 3000;
   for (let n = 0, tries = 0; n < N && tries < N * 6; tries++) { const x = -152 + rnd() * 304, z = -170 + rnd() * 280, d = away(x, z); if (d < 4 || d > 58 || rnd() < d / 90) continue; n++; sides[Math.abs(x) / 84 > Math.abs(z + 30) / 70 ? (x > 0 ? 0 : 1) : z > -30 ? 2 : 3].push([x, height(x, z) - .4, z, 3 + rnd() * 2.6, (rnd() * 4) | 0]); }
   // woods over every bare patch in the valley, and saplings down the alleys, each on a little grass
   const side = (x, z) => (Math.abs(x) / 84 > Math.abs(z + 30) / 70 ? (x > 0 ? 0 : 1) : z > -30 ? 2 : 3), grass = [];

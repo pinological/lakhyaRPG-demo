@@ -23,6 +23,7 @@ export function buildPipeline(renderer, scene, camera, quality) {
   // or a change of level leaves the old one's few hundred megabytes on the graphics card until the browser gives up
   const free = pipe.dispose.bind(pipe); pipe.dispose = () => { for (const n of made) { n.dispose?.(); n.renderTarget?.dispose(); } made.length = 0; free(); };
   pipe.outputColorTransform = false;
+  if (quality === 'low' || quality === 'min') { const flat = keep(pass(scene, camera)), col = flat.getTextureNode('output'); finish(pipe, quality === 'min' ? col.rgb : col.rgb.add(keep(softGlow(col, .24, .96)).rgb)); pipe.nodes = {}; return pipe; }
   if (quality === 'lite') { // one pass over the scene, a quarter-size glow, then the grade
     const flat = keep(pass(scene, camera, { samples: 4 })), col = flat.getTextureNode('output'), gl = keep(/[?&]oldglow/.test(location.search) ? bloom(col, .24, .6, .96).setResolutionScale(.25) : softGlow(col, .24, .96)); finish(pipe, rush(col).rgb.add(gl.rgb).add(keep(rays(col, camera)).rgb)); pipe.nodes = {}; return pipe;
   }

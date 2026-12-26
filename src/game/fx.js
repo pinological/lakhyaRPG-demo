@@ -1,10 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { attribute, uniform, texture, vec2, vec3, vec4, float, mix, smoothstep, cameraProjectionMatrix, cameraViewMatrix, positionGeometry, positionLocal, normalLocal, uv, time, sin, cos, floor, fract, mod, screenUV, perspectiveDepthToViewZ, cameraNear, cameraFar, positionView, mx_noise_float, mx_fractal_noise_float, mx_worley_noise_float, atan, length, varying, clamp, pow, normalize, cross, abs, max, normalView, positionViewDirection } from 'three/tsl';
 
-import { env, mobile } from './env.js';
+import { env, mobile, low, least } from './env.js';
 import { noiseTex } from './lite.js';
 
-const MAX = mobile ? 2048 : 6144, SPK = mobile ? 3072 : 16384, DEC = mobile ? 14 : 28, LESS = mobile ? .6 : 1;
+const LIT = least ? 0 : low ? 1 : 6; // every lamp is paid for by every pixel
+const MAX = least ? 640 : low ? 1024 : mobile ? 2048 : 6144, SPK = least ? 768 : low ? 1280 : mobile ? 3072 : 16384, DEC = mobile ? 14 : 28, LESS = mobile ? .6 : 1;
 // Particles live on the GPU: a spawn writes one slot of a ring buffer, and the vertex shader works out where that
 // particle is now from its birth time, velocity, drag and the wind. The CPU never touches it again.
 // The sheet holds eight animations (tools/build_flipbooks.py). Each particle picks among the ones that suit it, mirrored or not, at its own pace.
@@ -76,7 +77,7 @@ export class Fx {
   }
   // Lightning: a jagged path from one point to another, split into short glowing strips that always face the camera
   _bolts() {
-    const r = this.Z = this._ring(mobile ? 384 : 1024, ['iA', 'iB', 'iC']), a = attribute('iA', 'vec4'), b = attribute('iB', 'vec4'), k = attribute('iC', 'vec4'), m = premul(new THREE.MeshBasicNodeMaterial()), t = this.uT.sub(a.w), q = clamp(t.div(b.w), 0, 1), live = t.greaterThanEqual(0).and(t.lessThan(b.w)).select(float(1), float(0));
+    const r = this.Z = this._ring(low ? 160 : mobile ? 384 : 1024, ['iA', 'iB', 'iC']), a = attribute('iA', 'vec4'), b = attribute('iB', 'vec4'), k = attribute('iC', 'vec4'), m = premul(new THREE.MeshBasicNodeMaterial()), t = this.uT.sub(a.w), q = clamp(t.div(b.w), 0, 1), live = t.greaterThanEqual(0).and(t.lessThan(b.w)).select(float(1), float(0));
     const A = cameraViewMatrix.mul(vec4(a.xyz, 1)), B = cameraViewMatrix.mul(vec4(b.xyz, 1)), d = normalize(B.xy.sub(A.xy).add(vec2(.00001))), w = k.x.mul(live), y = positionGeometry.y, off = d.mul(y.mul(w).mul(.5)).add(vec2(d.y.negate(), d.x).mul(positionGeometry.x.mul(w))); m.vertexNode = cameraProjectionMatrix.mul(mix(A, B, y.add(.5)).add(vec4(off, 0, 0)));
     const lit = varying(q.oneMinus().pow(1.4).mul(fract(t.mul(27).add(a.w.mul(9))).lessThan(.62).select(float(1), float(.35)))), c = varying(k.yzw), x = abs(uv().x.sub(.5)).mul(2), core = smoothstep(.17, .03, x), halo = clamp(x.oneMinus(), 0, 1).pow(3).mul(.55); m.colorNode = vec4(c.mul(halo).add(vec3(2.2, 2.4, 3).mul(core)).mul(lit), 0);
     const o = new THREE.Mesh(r.g, m); o.frustumCulled = false; o.renderOrder = 12; this.scene.add(o);
@@ -125,8 +126,8 @@ export class Fx {
     this.columns = [1, .62].map((w) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(2.6 * w, .95 * w, 1, 56, 24, true).translate(0, .5, 0), tm); o.visible = false; o.frustumCulled = false; o.renderOrder = 8; o.userData.k = 0; this.scene.add(o); return o; });
   }
   ring(p, r, dur = .6, h = 1.1) { const o = this.rings.find((x) => !x.visible) || this.rings[0]; o.visible = true; o.position.copy(p); o.userData.a = 0; this.jobs.push({ t: 0, dur, f: (k) => { const e = 1 - (1 - k) ** 3; o.userData.a = k; o.scale.set(.3 + r * e, h * (1 - k * .6), .3 + r * e); }, end: () => { o.visible = false; } }); }
-  _lights() { this.lights = []; for (let i = 0; i < (mobile ? 3 : 6); i++) { const l = new THREE.PointLight(0xff7a26, 0, 17, 1.9); l.position.y = -20; this.scene.add(l); this.lights.push({ l, hold: null }); } }
-  flash(p, i = 90, dur = .5, c = 0xff7a26) { const s = this.lights.slice(0, 3).sort((a, b) => a.l.intensity - b.l.intensity)[0]; const l = s.l; s.id = (s.id || 0) + 1; const id = s.id; l.color.setHex(c); l.position.copy(p); this.jobs.push({ t: 0, dur, f: (k) => { if (s.id === id) l.intensity = i * (1 - k) ** 2; }, end: () => { if (s.id === id) l.intensity = 0; } }); }
+  _lights() { this.lights = []; for (let i = 0; i < (mobile ? 3 : 6); i++) { const l = new THREE.PointLight(0xff7a26, 0, 17, 1.9); l.position.y = -20; if (i < LIT) this.scene.add(l); this.lights.push({ l, hold: null }); } }
+  flash(p, i = 90, dur = .5, c = 0xff7a26) { const s = this.lights.slice(0, low ? 1 : 3).sort((a, b) => a.l.intensity - b.l.intensity)[0]; const l = s.l; s.id = (s.id || 0) + 1; const id = s.id; l.color.setHex(c); l.position.copy(p); this.jobs.push({ t: 0, dur, f: (k) => { if (s.id === id) l.intensity = i * (1 - k) ** 2; }, end: () => { if (s.id === id) l.intensity = 0; } }); }
   take() { const s = this.lights.slice(3).find((x) => !x.hold); if (s) s.hold = 1; return s && s.l; }
   give(l) { const s = this.lights.find((x) => x.l === l); if (s) { s.hold = null; l.intensity = 0; } }
   sprite(type, x, y, z, o = {}) {

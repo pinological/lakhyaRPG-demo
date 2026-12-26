@@ -4,7 +4,7 @@ import { AREAS, areaAt, within, keep } from './areas.js';
 import * as THREE from 'three/webgpu';
 import { texture, uniform, uniformArray, floor, int, mix, luminance, fract, vec3, smoothstep, sin, abs, positionGeometry, varying, mx_noise_float, uv, length, max, cos, vec2, vec4, float, interleavedGradientNoise, screenCoordinate, positionView, normalView, positionViewDirection } from 'three/tsl';
 import { Puppet, dropPuppet } from './puppet.js';
-import { env, mobile } from './env.js';
+import { env, mobile, low, least } from './env.js';
 import { T } from './fx.js';
 import { sfx, from } from './audio.js';
 import { noiseTex } from './lite.js';
@@ -12,9 +12,9 @@ import { Jakari, GREEN } from './jakari.js';
 // one move of its own for each kind, from a little way off: how near it must be, how long it winds up
 const SPECIAL = { khyah: { act: 'stomp', range: 2.6, dur: .95, clip: 'Swing' }, masan: { act: 'ashburst', range: 3, dur: 1.15, clip: 'Cast' }, kichkandi: { act: 'curse', range: 11, dur: 1.1, clip: 'Cast' }, banjhankrini: { act: 'roots', range: 12, dur: 1.15, clip: 'Cast' }, lakhey: { act: 'stomp', range: 2.6, dur: .9, clip: 'Swing' } };
 const R = (a, b) => a + Math.random() * (b - a), CAP = 28, VIO = [.75, .3, 2.1];
-export const KINDS = { khyah: { hp: 3, sp: 2.5, rad: .55, h: 1.95, eyes: 4, fill: [.4, .37, .38], rim: [.3, .26, .55] }, banjhankrini: { hp: 6, sp: 2.9, rad: .5, h: 2, eyes: 3, fill: [.3, .26, .22], rim: [.3, .6, .25], edge: [.35, 1.6, .4] }, masan: { hp: 4.5, sp: 1.7, rad: .42, h: 2, eyes: 4, fill: [.3, .31, .32], rim: [.55, .42, .36], edge: [1.4, .7, .3] }, kichkandi: { hp: 2, sp: 4.3, rad: .42, h: 1.95, eyes: 2, fill: [.12, .12, .17], rim: [.42, .3, 1.15] }, lakhey: { tex: 'lakhya', hp: 3.4, sp: 4.2, rad: .45, h: 2, eyes: 3, fill: [.42, .34, .32], rim: [.8, .4, .2], edge: [1.8, .6, .12] }, jakari: { hp: 9, sp: 3.4, rad: .42, h: 2.0, eyes: 3, fill: [.2, .2, .2], rim: [.1, .24, .14], edge: [.25, 1.7, .4] } }, BOSS = { khyah: [80, 2.1], lakhey: [95, 1.5], kichkandi: [135, 1.8], jakari: [310, 1.5] }, LIE = mobile ? 4 : 9, BODIES = mobile ? 3 : 8, FALLS = 4; // LIE: bodies left on the ground at once
+export const KINDS = { khyah: { hp: 3, sp: 2.5, rad: .55, h: 1.95, eyes: 4, fill: [.4, .37, .38], rim: [.3, .26, .55] }, banjhankrini: { hp: 6, sp: 2.9, rad: .5, h: 2, eyes: 3, fill: [.3, .26, .22], rim: [.3, .6, .25], edge: [.35, 1.6, .4] }, masan: { hp: 4.5, sp: 1.7, rad: .42, h: 2, eyes: 4, fill: [.3, .31, .32], rim: [.55, .42, .36], edge: [1.4, .7, .3] }, kichkandi: { hp: 2, sp: 4.3, rad: .42, h: 1.95, eyes: 2, fill: [.12, .12, .17], rim: [.42, .3, 1.15] }, lakhey: { tex: 'lakhya', hp: 3.4, sp: 4.2, rad: .45, h: 2, eyes: 3, fill: [.42, .34, .32], rim: [.8, .4, .2], edge: [1.8, .6, .12] }, jakari: { hp: 9, sp: 3.4, rad: .42, h: 2.0, eyes: 3, fill: [.2, .2, .2], rim: [.1, .24, .14], edge: [.25, 1.7, .4] } }, BOSS = { khyah: [80, 2.1], lakhey: [95, 1.5], kichkandi: [135, 1.8], jakari: [310, 1.5] }, LIE = low ? 2 : mobile ? 4 : 9, BODIES = least ? 1 : low ? 2 : mobile ? 3 : 8, FALLS = 4; // LIE: bodies left on the ground at once
 // NEAR: how many get their own cloth and physics. Everyone past that is posed by the graphics card. SWARM: most of one kind at once
-export const NEAR = mobile ? 6 : 12, SWARM = mobile ? 72 : 160, CLIPS = ['Idle', 'Walk', 'Jog', 'Sprint', 'PunchR', 'PunchL', 'Swing', 'Cast'], GRID = 27, CELL = 2;
+export const NEAR = least ? 2 : low ? 4 : mobile ? 6 : 12, SWARM = mobile ? 72 : 160, CLIPS = ['Idle', 'Walk', 'Jog', 'Sprint', 'PunchR', 'PunchL', 'Swing', 'Cast'], GRID = 27, CELL = 2;
 // seconds into each clip at which the blow lands
 const HIT = { Swing: .42, PunchR: .27, PunchL: .22, Cast: .28, Slam: .87, Ultimate: 1.07 };
 
@@ -33,9 +33,9 @@ export class Spirits {
   _mesh(A) { this.im = {}; this.A = A; for (const kind in KINDS) if (A[kind]) this._kind(kind, A); }
   _kind(kind, A) {
     {
-      const one = kind === 'jakari', pup = new Puppet(A[kind], one ? 2 : CAP); pup.crowd(one ? ['Hit'] : CLIPS.filter((c) => pup.clips[c]), one ? 1 : SWARM, A.far[kind], one ? 0 : FALLS); const make = ({ pos, st }) => { const name = KINDS[kind].tex || kind, t = (n) => texture(A.tex[`${name}_${n}`]), m = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide }), K = KINDS[kind], lp = varying(positionGeometry); // st: dissolve, flash, seed
+      const one = kind === 'jakari', pup = new Puppet(A[kind], one ? 2 : CAP); pup.crowd(one ? ['Hit'] : CLIPS.filter((c) => pup.clips[c]), one ? 1 : SWARM, A.far[kind], one ? 0 : FALLS); const make = ({ pos, st }) => { const name = KINDS[kind].tex || kind, t = (n) => texture(A.tex[`${name}_${n}`]), m = new THREE[low ? 'MeshLambertNodeMaterial' : 'MeshStandardNodeMaterial']({ side: THREE.DoubleSide }), K = KINDS[kind], lp = varying(positionGeometry); // st: dissolve, flash, seed
       const look = this._look(kind, lp, st), n = mobile ? texture(noiseTex(), lp.xy.add(lp.z).mul(.42).add(st.z)).g.sub(.5).mul(1.6).add(.5) : mx_noise_float(lp.mul(7).add(st.z.mul(9))).mul(.5).add(.5), cut = st.x.mul(1.25).sub(.12), solid = n.greaterThan(cut), edge = smoothstep(.2, 0, n.sub(cut)).mul(smoothstep(0, .06, st.x)), lens = interleavedGradientNoise(screenCoordinate.xy).greaterThan(smoothstep(2.3, 1, positionView.z.negate()).mul(.9)); m.maskNode = solid.and(lens); m.maskShadowNode = solid;
-      m.positionNode = pos; m.normalMap = A.tex[name + '_normal']; const orm = t('orm'), alb = look.paint(t('albedo').rgb), rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(2.6); m.colorNode = alb.mul(stand()); m.aoNode = orm.r; m.roughnessNode = orm.g; m.metalnessNode = orm.b.mul(.8);
+      m.positionNode = pos; if (!low) m.normalMap = A.tex[name + '_normal']; const orm = t('orm'), alb = look.paint(t('albedo').rgb), rim = normalView.dot(positionViewDirection).abs().oneMinus().pow(2.6); m.colorNode = alb.mul(stand()); m.aoNode = orm.r; m.roughnessNode = orm.g; m.metalnessNode = orm.b.mul(.8);
       m.emissiveNode = t('emissive').rgb.mul(K.eyes).mul(look.eyes).add(alb.mul(vec3(...K.fill)).mul(stand()).mul(.8)).add(lit(alb, 1.25)).add(vec3(...K.rim).mul(rim).mul(alb.add(.12)).mul(.85)).add(vec3(...(K.edge || [.55, .22, 1.7])).mul(edge).mul(3)).add(vec3(1, .42, .14).mul(st.y).mul(alb.add(.12)).mul(1.15));
       return m; };
       const mesh = (g, m) => { const o = new THREE.Mesh(g, m); o.castShadow = !mobile; o.receiveShadow = true; o.frustumCulled = false; o.visible = false; this.scene.add(o); return o; }; this.im[kind] = { o: mesh(pup.geo, make(pup.nodes())), c: mesh(pup.cgeo, make(pup.crowdNodes())), pup };
@@ -169,7 +169,7 @@ export class Spirits {
     s.tweak?.(s.mats, p, dt); // limbs moved by hand, before the cloth looks at where the legs are
     s.cloth.step(s.mats, s.sc, dt, env.wind.value, this.fx.time + s.seed * 20);
   }
-  bars(b, cam) { for (const s of this.list) { if (s.mini || s.st === 'dead' || s.dis > .5) continue; const d = Math.hypot(s.x - cam.x, s.z - cam.z), k = Math.min(1, Math.max(0, (34 - d) / 8)); if (k > 0) b.add(s.x, s.y + s.sc * 2.02 + .22, s.z, s.boss ? 2.2 : .8, Math.max(0, s.hp / s.max), s.lag, -1, k); } }
+  bars(b, cam) { for (const s of this.list) { if (s.mini || s.st === 'dead' || s.dis > .5) continue; const d = Math.hypot(s.x - cam.x, s.z - cam.z), k = Math.min(1, Math.max(0, (34 - d) / 8), Math.max(0, (d - (s.boss ? 3 : 1.8)) / 1.2)); /* one right at the lens would fill the picture */ if (k > 0) b.add(s.x, s.y + s.sc * 2.02 + .22, s.z, s.boss ? 2.2 : .8, Math.max(0, s.hp / s.max), s.lag, -1, k); } }
   wind(s, house, D) {
     if (s.kind === 'jakari') return this.jak.wind(s);
     if (s.helper && !house && D > 2.4) { const L = this.needy(s); s.st = 'wind'; s.t = 0; s.done = 0; s.lockYaw = 0; s.home = null; s.act = L.length ? 'ward' : 'leaves'; s.dur = L.length ? .9 : .7; this.anim(s, 'Cast', s.dur); if (L.length) this.jak.motes(s.x, 1.6, s.z, 10, 2); return; }
