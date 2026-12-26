@@ -8,6 +8,7 @@ args=sys.argv[sys.argv.index('--')+1:]; out=args[0]; bpy.ops.wm.read_factory_set
 MATS={'brick':(.42,.16,.09),'wood':(.16,.06,.03),'roof':(.3,.1,.06),'stone':(.36,.34,.31),'gold':(.9,.6,.15),'clay':(.4,.14,.06),'lamp':(1,.6,.2),'cloth':(.6,.1,.05),'window':(.05,.03,.02),'lime':(.9,.88,.82),'saffron':(.9,.55,.03),'red':(.62,.03,.02),'black':(.025,.025,.03),'water':(.4,.65,.7),'sky':(.25,.55,.8)}
 mats=[]; MI={}
 for i,(n,c) in enumerate(MATS.items()): m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*c,1); b.inputs['Metallic'].default_value=1 if n=='gold' else 0; b.inputs['Roughness'].default_value=.35 if n=='gold' else .8; mats.append(m); MI[n]=i
+tau_=2*pi
 class Kit:
     def __init__(s): s.b=bmesh.new(); s.M=Matrix.Identity(4)
     def at(s,x=0,y=0,z=0,rz=0,k=1): s.M=Matrix.Translation((x,y,z))@Matrix.Rotation(rz,4,'Z')@Matrix.Scale(k,4); return s
@@ -33,6 +34,14 @@ class Kit:
     def ball(s,m,r,x,y,z,sx=1,sy=1,sz=1,u=8,v=5,rx=0,ry=0): b=bmesh.new(); bmesh.ops.create_uvsphere(b,u_segments=u,v_segments=v,radius=1); return s._in(b,m,Matrix.Translation((x,y,z))@Matrix.Rotation(ry,4,'Y')@Matrix.Rotation(rx,4,'X')@Matrix.Diagonal((r*sx,r*sy,r*sz,1)),True)
     def limb(s,m,a,b_,r0,r1,seg=6,cap=True): # a tapered round bar between two points
         a=V(a); c=V(b_); d=c-a; b=bmesh.new(); bmesh.ops.create_cone(b,cap_ends=cap,segments=seg,radius1=r0,radius2=r1,depth=d.length); return s._in(b,m,Matrix.Translation((a+c)/2)@d.to_track_quat('Z','Y').to_matrix().to_4x4(),True)
+    def pour(s,m,x,y0,z0,y1,z1,n=16,seg=12): # falling water: one unbroken skin along the curve a stream really takes, thin as it speeds up, spread where it lands
+        b=bmesh.new(); rs=[]
+        for i in range(n+1):
+            t=i/n; y=y0+(y1-y0)*t; z=z0+.035*4*t*(1-t)*(t<.5)-(z0-z1)*t*t; dy=(y1-y0); dz=-(z0-z1)*2*t-.02; l=math.hypot(dy,dz); ny,nz=-dz/l,dy/l; w=.05*(1-.25*t)+.05*max(0,t-.86)/.14*(t>.86)+.0025*math.sin(t*17+x*3); d=w*(.62+.25*max(0,t-.8)/.2)
+            rs.append([b.verts.new((x+math.cos(tau_*k/seg)*w,y+math.sin(tau_*k/seg)*d*ny,z+math.sin(tau_*k/seg)*d*nz)) for k in range(seg)])
+        for a,c in zip(rs,rs[1:]):
+            for k in range(seg): b.faces.new((a[k],a[(k+1)%seg],c[(k+1)%seg],c[k]))
+        return s._in(b,m,None,True)
     # clay: rough shapes melted into one smooth body, then thinned to `tris` triangles
     def sculpt(s,m,c,tris,vox=.02,soft=3,M=None):
         me=bpy.data.meshes.new('c'); c.b.to_mesh(me); o=bpy.data.objects.new('c',me); bpy.context.collection.objects.link(o)
@@ -329,7 +338,7 @@ def hiti():
         for i in range(4): B(.05-.006*i,0,.36+i*.13,1.47+.02*i,.6,1,1.2)
         k.sculpt('gold',c,1300,.0165,2,Matrix.Translation((x,0,0)))
         for q in(-1,1): k.ball('lime',.034,x+q*.12,.325,1.385,.8,1,1,6,4).ball('black',.018,x+q*.13,.298,1.385,u=5,v=3); [k.limb('lime',(x+q*.075,.17+i*.06,1.235),(x+q*.075,.165+i*.06,1.185),.012,.003,4) for i in range(3)]
-        k.limb('water',(x,.2,1.17),(x,.04,1.02),.042,.045,8,False).limb('water',(x,.04,1.02),(x,-.04,.62),.045,.05,8,False).limb('water',(x,-.04,.62),(x,-.07,.26),.05,.075,8,False)
+        k.pour('water',x,.2,1.16,-.1,.255)
         for i in range(7): a=pi*i/6; k.leaf('gold',.16,.22,x+math.cos(a)*.24,.72,1.5+math.sin(a)*.22,pi/2-a,.03)
         k.ball('gold',.12,x,.74,1.62,1,.4,1.1,8,5)
     for x in(-2.2,2.2): k.box('stone',.5,.4,.75,x=x,y=1.1,z=2.14).ball('lime',.17,x,1.1,3.02).box('window',.3,.06,.4,x=x,y=.9,z=2.3)

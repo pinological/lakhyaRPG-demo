@@ -1,5 +1,5 @@
 import * as THREE from 'three/webgpu';
-import { attribute, uniform, texture, textureLoad, ivec2, vec2, vec3, vec4, float, int, mix, smoothstep, positionLocal, normalLocal, positionWorld, transformNormalToView, normalMap, cross, floor, min, clamp, uv, mx_noise_float, mx_fractal_noise_float, sin, time, normalize, normalView, interleavedGradientNoise, screenCoordinate, bool, positionView, fract, length, abs, cameraViewMatrix, varying } from 'three/tsl';
+import { attribute, uniform, texture, textureLoad, ivec2, vec2, vec3, vec4, float, int, mix, smoothstep, positionLocal, normalLocal, positionWorld, transformNormalToView, normalMap, cross, floor, min, clamp, uv, mx_noise_float, mx_fractal_noise_float, sin, time, normalize, normalView, interleavedGradientNoise, screenCoordinate, bool, positionView, fract, length, abs, cameraViewMatrix, cameraPosition, varying } from 'three/tsl';
 import { sfx, from } from './audio.js';
 import { T } from './fx.js';
 import { env, h2, mobile, lampAt } from './env.js';
@@ -61,7 +61,7 @@ export class World {
   }
   _ground() {
     const ripple = (p, o) => { const c = floor(p), f = fract(p).sub(.5), t = fract(env.clock.mul(1.25).add(h2(c.add(o)))), d = f.sub(vec2(h2(c.add(3.1)), h2(c.add(8.7))).sub(.5).mul(.4)), l = length(d).add(.001), w = l.sub(t.mul(.45)), a = sin(w.mul(46)).mul(smoothstep(.09, 0, abs(w))).mul(t.oneMinus()).mul(.5), g = d.div(l).mul(a); return vec3(g.x, 0, g.y); }; // raindrop rings
-    const { tex } = this.A, m = new THREE.MeshStandardNodeMaterial(), c = positionWorld.xz.mul(.3), arm = texture(tex.ground_arm, c);
+    const { tex } = this.A, m = new THREE.MeshStandardNodeMaterial(), c0 = positionWorld.xz.mul(.3), look = cameraPosition.sub(positionWorld), c = c0.sub(look.xz.div(look.y.max(.2)).mul(texture(tex.ground_arm, c0).r.oneMinus()).mul(.018).mul(smoothstep(16, 5, look.length()))), arm = texture(tex.ground_arm, c);
     const n = mobile ? texture(noiseTex(), positionWorld.xz.mul(.01)).g.sub(.5).mul(1.7) : mx_fractal_noise_float(vec3(positionWorld.xz.mul(.16), 1.7), 3), wet = smoothstep(float(.12).sub(env.wet.mul(.5)), float(.42).sub(env.wet.mul(.42)), n.add(arm.r.oneMinus().mul(.25))).mul(env.day.mul(smoothstep(.3, .05, env.wet)).oneMinus()); // rain pooled in the low bricks
     // flagstones of three widths in staggered rows, worn pale in the middle, with dark joints; lawns are earth under the grass
     const P2 = positionWorld.xz, mk = paintAt(P2), road = smoothstep(.45, .6, mk.r), lawn = smoothstep(.25, .75, mk.g.add((mobile ? texture(noiseTex(), P2.mul(.09)).g.sub(.5) : mx_noise_float(P2.mul(1.3)).mul(.4)))), rowN = floor(P2.y.div(.62)), sx = P2.x.div(.98).add(h2(vec2(rowN, 7.7)).mul(3)), cell = vec2(floor(sx), rowN), tone = h2(cell), fx = fract(sx), fy = fract(P2.y.div(.62)), joint = smoothstep(.0, .035, min(min(fx, fx.oneMinus()).mul(.98), min(fy, fy.oneMinus()).mul(.62))), rim = smoothstep(.3, .5, mk.r).mul(smoothstep(.8, .62, mk.r));

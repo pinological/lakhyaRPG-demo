@@ -1,10 +1,10 @@
-// The Himalaya behind the town: the real range from height data (Copernicus DEM), its peaks in their real order from west to east (north is -z), worked out once by tools/build_himal.py. The picture
-// holds slopes, snow and distance instead of colours, so the noon sun, a pink evening and the moon each light it in their own way. It is part of
+// The Himalaya behind the town: the real range from 30 m height data (Copernicus DEM) with its real snow and rock (Sentinel-2 satellite pictures), its peaks in their real order from west to east (north is -z), worked out once by tools/build_himal.py. The picture
+// holds slopes, snow, rock grain and distance instead of colours, so the noon sun, a pink evening and the moon each light it in their own way. It is part of
 // the sky's own shader: no extra draw, and it is in the reflections too.
 import { Fn, If, texture, vec2, vec3, float, mix, smoothstep, clamp, atan, asin, sin, sqrt, dot, time, max } from 'three/tsl';
 import { env } from './env.js';
 import { noiseTex } from './lite.js';
-const K = .6, LO = -1, HI = 17, H = 448, haze = (h) => mix(mix(vec3(.07, .08, .13), vec3(.5, .66, .86), env.day), vec3(.86, .5, .46), env.dusk.mul(.55)).mul(smoothstep(.0, .3, h).mul(-.18).add(1));
+const K = .6, LO = -1, HI = 17, H = 512, haze = (h) => mix(mix(vec3(.07, .08, .13), vec3(.5, .66, .86), env.day), vec3(.86, .5, .46), env.dusk.mul(.55)).mul(smoothstep(.0, .3, h).mul(-.18).add(1));
 // above the highest summit nothing of this is worked out
 export const himal = (map, d, sky) => Fn(() => { const c = sky.toVar(); If(d.y.lessThan(.29), () => { c.assign(snows(map, d, sky)); }); return c; })();
 function snows(map, d, sky) {
@@ -12,7 +12,7 @@ function snows(map, d, sky) {
   const A = texture(map, vec2(u, t.mul(-.5).add(1))).level(0).rgb, B = texture(map, vec2(u, t.mul(-.5).add(.5))).level(0).rgb, x = A.r.mul(2).sub(1), z = A.g.mul(2).sub(1), n = vec3(x, sqrt(max(x.mul(x).add(z.mul(z)).oneMinus(), .02)), z);
   const L = env.key, lit = mix(smoothstep(-.05, .85, dot(n, L)), smoothstep(.3, .98, dot(n, L)).mul(.95).add(.12), env.day.mul(env.dusk.oneMinus())), far = B.r, snow = A.b, seen = smoothstep(.3, .7, B.g).mul(smoothstep(16.8, 15.5, e));
   // the ground runs from forest through bare rock (.5) to snow (1)
-  const wood = mix(vec3(.045, .085, .045), vec3(.075, .105, .07), B.b), stone = mix(vec3(.08, .08, .1), vec3(.23, .205, .19), B.b), white = smoothstep(.5, .95, snow), rock = mix(mix(wood, stone, smoothstep(.06, .5, snow)), mix(vec3(.72, .8, .95), vec3(.97, .98, 1), B.b), white);
+  const wood = mix(vec3(.026, .055, .028), vec3(.1, .135, .08), B.b), stone = mix(vec3(.05, .05, .062), vec3(.34, .3, .27), B.b), white = smoothstep(.5, .95, snow), rock = mix(mix(wood, stone, smoothstep(.06, .5, snow)), mix(vec3(.6, .7, .9), vec3(1, 1, 1), B.b), white);
   // the last sun stays on the high snow after the valley has gone dark
   const high = smoothstep(4, 10, e).mul(white), warm = mix(vec3(1.12, 1.06, .96), vec3(1.7, .6, .34), env.dusk), sun = mix(vec3(.3, .4, .72).mul(.62), warm, env.day).add(vec3(1, .42, .3).mul(high).mul(env.dusk).mul(.22)), fill = mix(vec3(.05, .065, .12), vec3(.15, .25, .47), env.day).mul(mix(float(1), float(.62), env.dusk)).mul(B.b.mul(.75).add(.35));
   let c = rock.mul(sun.mul(lit).mul(mix(float(1.1), float(.74), env.day.mul(env.dusk.oneMinus()))).add(fill));

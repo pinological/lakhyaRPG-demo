@@ -47,13 +47,13 @@ Each prop is pre-fractured, and four different collapses are recorded at 15 FPS 
 - `steep` in `src/game/engine.js` builds shaders in the background behind the loading film, so the first frame does not freeze.
 
 ## Credits
-Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (CC0). Mountains (`tools/build_himal.py`): contain Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Font: Rakkas (OFL). Sounds are synthesised in code.
+Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (CC0). Mountains (`tools/build_himal.py`): contain Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved; and modified Copernicus Sentinel data 2020-2026. Pigeon: [“Low-poly pigeon”](https://sketchfab.com/3d-models/low-poly-pigeon-1707cf074a7e45fbbf621a886b4fb74e) by [TenderMeatPopsicle](https://sketchfab.com/salvation188), [CC BY 4.0](http://creativecommons.org/licenses/by/4.0/), repacked with moving wings by `tools/build_pigeon.py`. Font: Rakkas (OFL). Sounds are synthesised in code.
 
 ## Night, weather and nature
 
 - **Sky:** Poly Haven HDRI `kloppenheim_07_puresky` (CC0), stored as a cube-root encoded 4K JPEG (`public/tex/night_sky.jpg`) and also used as the environment light.
 - **Trees:** Poly Haven `jacaranda_tree` (CC0), reduced from 3.9M faces by `tools/build_tree.py`; instanced, wind in the vertex shader. Fire burns the leaves off and they grow back.
-- **Grass:** 30,000 instanced blades (9,000 on phones). Bends with the wind, parts around Lakhey, burns to stubble and regrows.
+- **Grass:** 130,000 instanced blades (64,000 in Light). Bends with the wind, parts around Lakhey, burns to stubble and regrows.
 - **Weather** (`src/game/weather.js`): Clear, Mist, Rain, Storm. Changes by itself; press V to switch.
 - **Particles** (`src/game/fx.js`): fire, smoke and sparks are ring buffers. The CPU writes a particle once; the vertex shader moves it.
 - **Shared wind and wetness:** `src/game/env.js`.

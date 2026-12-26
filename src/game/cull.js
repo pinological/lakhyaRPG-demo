@@ -27,7 +27,7 @@ export class Cull {
       g.live.needsUpdate = true; for (const m of g.meshes) m.count = g.vis;
     }
     const shade = !light || light.shadow.autoUpdate || light.shadow.needsUpdate; for (const g of this.groups) { let near = 1e9; if (g.vis) for (let i = 0; i < g.n; i++) if (g.seen[i]) near = Math.min(near, (g.at[i].x - c.x) ** 2 + (g.at[i].z - c.z) ** 2); const v = shade ? 3 : !g.vis ? 0 : near < 2500 || g.grand ? 3 : 1; if (g.vis0 !== v) { g.vis0 = v; for (const m of g.meshes) m.visible = v === 3 || (v === 1 && COARSE.test(m.material.name)); } } // a kind of building with nothing in view is not even looked at
-    for (const r of this.regions) { const s = see(r); if (s && !inside && (jump || !r.was || idx % 6 === t)) r.hid = this.hidden(c, r); idx++; r.was = s; r.mesh.visible = s && (inside || !r.hid); }
+    for (const r of this.regions) { const s = see(r); if (s && !inside && (jump || !r.was || idx % 6 === t)) r.hid = this.hidden(c, r); idx++; r.was = s; r.mesh.visible = s && (inside || !r.hid); const q = r.mesh.geometry, all = q.userData.all; if (all && r.mesh.visible) q.instanceCount = Math.ceil(all * Math.max(.3, Math.min(1, 1.3 - Math.max(0, Math.hypot(r.x - c.x, r.z - c.z) - 9) / 30))); /* the blades are in no order, so grass far away can be thinner */ }
   }
   stats() { let a = 0, b = 0; for (const g of this.groups) { a += g.seen.reduce((x, y) => x + y, 0); b += g.n; } return `${a} of ${b}, grass ${this.regions.filter((r) => r.mesh.visible).length} of ${this.regions.length}`; }
 }

@@ -3,10 +3,11 @@
 import * as THREE from 'three/webgpu';
 import { attribute, texture, uv, vec2, vec3, float, positionGeometry, positionWorld, sin, cameraPosition, normalize, mix } from 'three/tsl';
 import { env, mobile, HILL } from './env.js';
+import { onRoad } from './light.js';
 const X0 = -40, X1 = 84, Z0 = -100, Z1 = 40; // the town
 const away = (x, z) => Math.hypot(Math.max(X0 - x, 0, x - X1), Math.max(Z0 - z, 0, z - Z1));
 // where streets and courts stand, [x0, x1, z0, z1]; everything else inside the valley is grown over
-const BUILT = [[-37, 37, -37, 37], [-5, 9, -48, -37], [-24, 28, -96, -37], [28, 33, -76, -64], [31, 83, -96, -44], [42, 82, -46, 35.5]];
+const BUILT = [[-37, 37, -37, 37], [-5, 9, -48, -35], [-24, 28, -96, -35], [28, 33, -76, -64], [31, 83, -96, -44], [42, 82, -46, 35.5]];
 const bare = (x, z) => !BUILT.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
 // the alleys behind the square's own houses
 const alley = (x, z) => { const m = Math.max(Math.abs(x), Math.abs(z)); return m > 29.4 && m < 32.8 && !(z < 0 && Math.abs(x - 1.9) < 8); };
@@ -32,7 +33,7 @@ export function hills(scene) {
   for (let n = 0, tries = 0; n < N && tries < N * 6; tries++) { const x = -108 + rnd() * 260, z = -170 + rnd() * 280, d = away(x, z); if (d < 4 || d > 58 || rnd() < d / 90) continue; n++; sides[Math.abs(x - 22) / 62 > Math.abs(z + 30) / 70 ? (x > 22 ? 0 : 1) : z > -30 ? 2 : 3].push([x, height(x, z) - .4, z, 3 + rnd() * 2.6, (rnd() * 4) | 0]); }
   // woods over every bare patch in the valley, and saplings down the alleys, each on a little grass
   const side = (x, z) => (Math.abs(x - 22) / 62 > Math.abs(z + 30) / 70 ? (x > 22 ? 0 : 1) : z > -30 ? 2 : 3), grass = [];
-  for (let z = Z0 - 8; z < Z1 + 8; z += 2) for (let x = X0 - 8; x < X1 + 8; x += 2) if (bare(x + 1, z + 1) || alley(x + 1, z + 1)) grass.push(x, z);
+  for (let z = Z0 - 8; z < Z1 + 8; z += 2) for (let x = X0 - 8; x < X1 + 8; x += 2) if ((bare(x + 1, z + 1) || alley(x + 1, z + 1)) && ![[0, 0], [2, 0], [0, 2], [2, 2], [1, 1]].some(([a, b]) => onRoad(x + a, z + b))) grass.push(x, z);
   for (let z = Z0 - 6; z < Z1 + 6; z += 3.6) for (let x = X0 - 6; x < X1 + 6; x += 3.6) { const u = x + rnd() * 3, v = z + rnd() * 3; if (bare(u, v) && bare(u - 1, v - 1) && bare(u + 1, v + 1)) sides[side(u, v)].push([u, 0, v, 2.8 + rnd() * 2.6, (rnd() * 4) | 0]); }
   for (let t = -31; t < 31; t += 2.3) for (const [u, v] of [[t, 31.1], [t, -31.1], [31.1, t], [-31.1, t]]) if (alley(u, v)) sides[side(u, v)].push([u + rnd() - .5, 0, v + rnd() - .5, 2.2 + rnd() * 1.4, (rnd() * 4) | 0]);
   // a belt of trees round the shoulders of Swayambhu hill, as on the real one, open to the north where the mountains are

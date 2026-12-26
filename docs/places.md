@@ -17,7 +17,7 @@ What the cards say, and where it comes from:
 | Swayambhu, the lake legend and the eastern stairs | https://en.wikipedia.org/wiki/Swayambhunath |
 | The Great Thunderbolt | https://www.lonelyplanet.com/nepal/around-the-kathmandu-valley/swayambhunath/attractions/great-thunderbolt/a/poi-sig/1432706/357133 |
 | Maru Ganesh (Ashok Binayak) | https://en.wikipedia.org/wiki/Ashok_Binayak_Temple, https://nepaltraveller.com/sidetrack/119 |
-| The Himalaya: which peaks can be seen | https://kathmandupost.com/visual-stories/2026/11/25/clear-skies-reveal-a-sweep-of-himalayan-peaks-from-namo-buddha, https://en.wikipedia.org/wiki/Ganesh_Himal. Shapes and order from Copernicus DEM GLO-90 height data, see tools/build_himal.py; the view is spread wider than the real one |
+| The Himalaya: which peaks can be seen | https://kathmandupost.com/visual-stories/2026/11/25/clear-skies-reveal-a-sweep-of-himalayan-peaks-from-namo-buddha, https://en.wikipedia.org/wiki/Ganesh_Himal. Shapes and order from Copernicus DEM height data (30 m and 90 m), snow and rock from Sentinel-2 pictures of clear October and November days, see tools/build_himal.py; the view is spread wider than the real one |
 | Kumari Ghar | https://www.lonelyplanet.com/points-of-interest/kumari-ghar-kumari-bahal/386969 |
 
 The cards for Gaddi Baithak, King Pratap Malla's column and the chaitya come from general web search and have not been checked against one firm source. Someone who knows the square should read all sixteen.
