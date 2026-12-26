@@ -4,6 +4,7 @@
 import { HalfFloatType, NodeMaterial, NodeUpdateType, QuadMesh, RenderTarget, RendererUtils, TempNode, Vector2, Vector3 } from 'three/webgpu';
 import { float, luminance, nodeObject, passTexture, safeHalfFloat, smoothstep, uniform, uv, vec2, vec3, vec4, texture } from 'three/tsl';
 import { env } from './env.js';
+export const warming = { on: false }; // on the loading screen they are drawn once wherever the sun is, so their shaders are ready
 const quad = new QuadMesh(), size = new Vector2(), at = new Vector3(), look = new Vector3(); let state;
 const target = (name) => { const t = new RenderTarget(1, 1, { depthBuffer: false, type: HalfFloatType }); t.texture.name = `Rays ${name}`; t.texture.generateMipmaps = false; return t; };
 class RayNode extends TempNode {
@@ -12,7 +13,7 @@ class RayNode extends TempNode {
   getTextureNode() { return this.result; }
   updateBefore({ renderer }) {
     if (!this.jobs) return; const c = this.camera, d = c.getWorldDirection(look).dot(env.key.value); at.copy(env.key.value).multiplyScalar(100).add(c.position).project(c); const out = Math.max(Math.abs(at.x), Math.abs(at.y));
-    const day = env.day.value, k = d < .05 ? 0 : Math.max(0, Math.min(1, (2.1 - out) / 1.1)) * (1 - env.storm.value) * (day > .5 ? .55 + env.dusk.value * .75 : .5); if (!k && !this.k.value) return; // once more after the last one, to wipe it clean
+    const day = env.day.value, k = warming.on ? 1 : d < .05 ? 0 : Math.max(0, Math.min(1, (2.1 - out) / 1.1)) * (1 - env.storm.value) * (day > .5 ? .55 + env.dusk.value * .75 : .5); if (!k && !this.k.value) return; // once more after the last one, to wipe it clean
     this.k.value = k; this.sun.value.set(at.x * .5 + .5, .5 - at.y * .5); this.wide.value = c.aspect; state = RendererUtils.resetRendererState(renderer, state); renderer.getDrawingBufferSize(size); const w = Math.max(1, Math.round(size.width / 8)), h = Math.max(1, Math.round(size.height / 8));
     for (const [to, m] of this.jobs) { this.pics[to].setSize(w, h); renderer.setRenderTarget(this.pics[to]); quad.material = m; quad.name = m.name; quad.render(renderer); } RendererUtils.restoreRendererState(renderer, state);
   }

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { onRoad, inLawn } from './game/light.js';
+import { groundAt } from './game/light.js';
 import { PLACES } from './game/places.js';
 import { saved } from './game/save.js';
 import { AREAS, areaAt } from './game/areas.js';
@@ -10,7 +10,7 @@ let town = null;
 const box = (c, p, k, ox, oz, grow = 0) => { c.save(); c.translate((p.x - ox) * k, (p.z - oz) * k); c.transform(p.c, -p.n, p.n, p.c, 0, 0); c.beginPath(); c.rect(-(p.hx + grow) * k, -(p.hz + grow) * k, (p.hx + grow) * 2 * k, (p.hz + grow) * 2 * k); };
 function paint(w) {
   const o = document.createElement('canvas'); o.width = W * PX; o.height = H * PX; const c = o.getContext('2d'); c.fillStyle = '#3b2a2b'; c.fillRect(0, 0, o.width, o.height);
-  for (let j = 0; j < H * 2; j++) for (let i = 0; i < W * 2; i++) { const x = X0 + i / 2 + .25, z = Z0 + j / 2 + .25, g = inLawn(x, z) > .12, r = onRoad(x, z); if (g || r) { c.fillStyle = r ? '#7d6a60' : '#4c6b3c'; c.fillRect(i * 2, j * 2, 2.5, 2.5); } }
+  for (let j = 0; j < H * 2; j++) for (let i = 0; i < W * 2; i++) { const x = X0 + i / 2 + .25, z = Z0 + j / 2 + .25, g = groundAt(x, z); if (g) { c.fillStyle = g > 1 ? '#7d6a60' : '#4c6b3c'; c.fillRect(i * 2, j * 2, 2.5, 2.5); } }
   for (const p of w.solids) if (p.box && !p.name && p.hx > 15) { box(c, p, PX, X0, Z0); c.fillStyle = p.h > 4 ? '#5d7a45' : '#4c6b3c'; c.fill(); c.restore(); }
   const big = /swayambhu|vajra|maruganesh|basantapur|gaddi|kumari|kastha|shivaparvati|pagoda|shrine|bhairav|bigbell|chaitya|annapurna|akash|shiva/; for (const p of [...w.solids, ...w.props.filter((q) => !q.house && (q.z < -30 || q.x > 38 || q.x < -31))]) { if (!p.name || p.h < .8) continue; const b = big.test(p.name); box(c, p, PX, X0, Z0, .3); c.fillStyle = b ? '#c9803a' : /hiti/.test(p.name) ? '#4f93a3' : '#241617'; c.fill(); if (b) { c.strokeStyle = '#ffd98a'; c.lineWidth = 1.5; c.stroke(); } c.restore(); } return o;
 }

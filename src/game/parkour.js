@@ -1,7 +1,7 @@
 // Everything a cat can climb that is not a house: a second court with a pond and a tall temple behind the north gate, prayer-flag ropes to
-// balance on, bamboo towers, awnings that bounce, and three timed runs through marigold hoops.
+// balance on, bamboo towers, awnings that bounce, and timed runs through cloth-wrapped hoops.
 import * as THREE from 'three/webgpu';
-import { mala, petals } from './marigold.js';
+import { hoop, wound } from './hoop.js';
 import { texture, attribute, positionGeometry, normalGeometry, positionWorld, vec2, vec3, float, sin, cos, mix, smoothstep, time, varying, transformNormalToView, uniform, uv, length, atan } from 'three/tsl';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { env, mobile, low } from './env.js';
@@ -156,8 +156,8 @@ export class Parkour {
       { name: 'Lotus temple run', par: 62, p: [V(X, .5, -30.5), V(X, .5, -38), V(X, .5, -46), ...[0, 2, 4, 6, 8].map((i) => V(this.pads[i].x, .7, this.pads[i].z)), V(X, .5 + top(X, -67.4), -67.4), g(X + 1.4, -72.3), g(X + 3.5, -72.5), g(X + 4.4, -74.2), g(X + 2.9, -73.9), g(X + 3, -75.4), on(this.r6, .25), on(this.r6, .55), on(this.r6, .85), g(X + 23, -64)] },
       { name: 'Royal square run', par: 60, p: [V(50, .5, -70), V(45.5, .5, -78), ...[[-14.9, -13.4], [-14.9, -15.3], [-14.9, -17.2], [-14.9, -19.1], [-12, -17.3], [-6.5, -17.3], [-1.5, -17]].map(([x, z]) => g(DURBAR.x + x, DURBAR.z + z)), ...[.15, .38, .6, .82].map((t) => on(this.r7, t)), g(DURBAR.x + 11.2, DURBAR.z - 4)] },
       { name: 'Swayambhu run', par: 40, p: [V(HILL.gate, .5, -44), V(HILL.gate + 1, .5, -36), V(HILL.x - 3, .5, -26), ...[-15, -11.5, -8, -5, -1.4].map((z) => g(HILL.x, z)), ...[-2.2, -2.9, 2.75, 1.9, 1.05, .25].map((a) => g(HILL.x + Math.sin(a) * 10.3, HILL.stupa + Math.cos(a) * 10.3)), g(HILL.x + 4, -.6), g(HILL.x + 9, -3.35)] }];
-    const tor = mala(28, .62, .62, .085), N = this.N = 12, G = new THREE.InstancedBufferGeometry(); for (const k of ['position', 'normal', 'tint', 'face']) G.setAttribute(k, tor.attributes[k]); this.hA = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.hB = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); for (const a of [this.hA, this.hB]) a.setUsage(THREE.DynamicDrawUsage); G.setAttribute('iA', this.hA); G.setAttribute('iB', this.hB); G.instanceCount = 0;
-    const m = flat(), A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), q = positionGeometry.mul(B.x), shade = petals(), petal = attribute('tint', 'vec3').mul(vec3(shade, shade.mul(shade.mul(.45).add(.55)), shade)), c = cos(A.w), s = sin(A.w); m.positionNode = vec3(q.x.mul(c).add(q.z.mul(s)), q.y, q.z.mul(c).sub(q.x.mul(s))).add(A.xyz); const hue = varying(B.y); m.colorNode = mix(petal, vec3(.5, .12, 1).mul(petal.r), hue); m.emissiveNode = m.colorNode.mul(varying(B.z)).mul(sin(time.mul(5)).mul(.25).add(.9)); // violet: a run starts here
+    const tor = hoop(), N = this.N = 12, G = new THREE.InstancedBufferGeometry(); G.index = tor.index; for (const k of ['position', 'normal', 'tint', 'face']) G.setAttribute(k, tor.attributes[k]); this.hA = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.hB = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); for (const a of [this.hA, this.hB]) a.setUsage(THREE.DynamicDrawUsage); G.setAttribute('iA', this.hA); G.setAttribute('iB', this.hB); G.instanceCount = 0;
+    const m = flat(), A = attribute('iA', 'vec4'), B = attribute('iB', 'vec4'), q = positionGeometry.mul(B.x), petal = attribute('tint', 'vec3').mul(wound()), c = cos(A.w), s = sin(A.w); m.positionNode = vec3(q.x.mul(c).add(q.z.mul(s)), q.y, q.z.mul(c).sub(q.x.mul(s))).add(A.xyz); const hue = varying(B.y); m.colorNode = mix(petal, vec3(.5, .12, 1).mul(petal.dot(vec3(.3, .5, .2)).mul(.8).add(.3)), hue); m.emissiveNode = m.colorNode.mul(varying(B.z)).mul(sin(time.mul(5)).mul(.25).add(.9)); // violet: a run starts here
     const o = this.hoops = new THREE.Mesh(G, m); o.frustumCulled = false; o.visible = false; this.scene.add(o);
   }
   start() { this.cur = null; this.hoops.visible = true; this.open(true); }
