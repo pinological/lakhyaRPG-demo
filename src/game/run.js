@@ -43,7 +43,7 @@ export class Run {
   update(dt) {
     if (!this.on || this.state !== 'wave') return; const S = this.e.spirits; this.t += dt;
     this.goals.update(dt); if (this.state !== 'wave') return;
-    if (this.wave === 2 && this.t > 4 && !this.told && !this.e.world.breached) { this.told = true; this.say('The north gate is old wood. Heavy blows will break it and open new ground', 4); }
+    if (!this.told && this.t > 9 && !this.e.world.breached) { this.told = true; this.say('The north gate is old wood. Run at it to break through to new ground', 4); }
     if (this.q.length && (this.gap -= dt) < 0 && S.alive - S.minis < Math.min(mobile ? 20 : 26, 12 + this.wave) && !(this.q[0][0] === '*' && S.minis > (mobile ? 24 : 40))) { const n = this.q.shift(); if (n[0] === '*') { S.pack(+n.slice(1), this.as && this.wave % 2 ? 'lakhey' : 'khyah'); this.gap = 2; return; } const b = n[0] === '!'; S.spawn(b ? n.slice(1) : n, b); this.gap = b ? 4 : Math.max(.5, 1.4 - this.wave * .07); }
     if (this.xp >= need(this.lv) && this.e.hp > 0 && !this.e.ulting && !this.clear) { this.xp -= need(this.lv); this.lv++; sfx.cast(); this.lvPick = true; return this.pick(); }
     if (!this.as && this.standing < this.min && this.e.hp > 0) return this.finish(false, 'Too many houses fell, and Jakari holds the square'); if (this.e.hp <= 0) { if ((this.fell += dt) > 2.6) this.finish(false, this.as ? 'The dancers burned their way through' : 'The spirits put out your fire'); return; }

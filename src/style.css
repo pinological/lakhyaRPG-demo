@@ -300,3 +300,4 @@ body .cover{gap:14px;font-size:19px}body .cover::before{width:72px;height:72px}b
 .hud .top{padding:7px 25px 6px;gap:7px;border-image-width:11px 23px}.hud .top strong{font-size:28px}.hud .top em{font-size:15px}.goal{font-size:12.5px}
 }
 .atlas.night .side{width:calc(var(--m)*.62)}
+.sheet:focus{outline:none}.picks.green button{opacity:.62;cursor:default}

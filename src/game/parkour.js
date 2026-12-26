@@ -49,7 +49,7 @@ export class Parkour {
   }
   // the Basantapur court: the landmarks stand closer together than in Kathmandu, but each faces the square the way it does there
   _durbar(fix, row) {
-    const D = DURBAR, W = this.w, d = (n, x, z, ry = 0, s = 1) => { fix(n, D.x + x, D.z + z, ry, s); return W.solids.at(-1); }, guard = (q) => { if (Math.abs(q.n) > .5) [q.hx, q.hz] = [q.hz, q.hx]; q.box = q.holy = 1; q.h = 9; };
+    const D = DURBAR, W = this.w, d = (n, x, z, ry = 0, s = 1) => { return fix(n, D.x + x, D.z + z, ry, s); }, guard = (q) => { if (Math.abs(q.n) > .5) [q.hx, q.hz] = [q.hz, q.hx]; q.box = q.holy = 1; q.h = 9; };
     fix('house3', 29.5, D.z - 3.75, 0); fix('house3', 29.5, D.z + 3.75, P); row(D.x - 23, D.z, 0, 1, P / 2, true); row(D.x + 23, D.z, 0, 1, -P / 2); row(D.x, D.z - 23, 1, 0, 0); row(D.x, D.z + 23, 1, 0, P, HILL.gate - D.x);
     d('dabali', 0, 0); d('basantapur', 14.6, -1, -P / 2); d('gaddi', -6.5, -17.3); d('kumari', 3, 16.5, P); d('shivaparvati', 14.5, 13.5, -P / 2); d('bigbell', -16.5, -8.5); d('hiti', 15.4, -14.5, -P / 2); d('chaitya', -4.6, 9.6, 0, 1.4); d('chaitya', 8.5, -9.5, 0, 1.2);
     guard(d('bhairav', 6.5, -18)); guard(d('hanuman', 9.4, 5.5, -P / 2)); guard(d('column', -5.5, -7.5)); const k = d('kastha', -12.5, 10.5); k.hx = k.hz = .95; k.holy = 1; for (const a of [-2.2, 2.2]) for (const b of [-2.2, 2.2]) this.decks.push({ x: k.x + a, z: k.z + b, y: .42, hx: 2.25, hz: 2.25, c: 1, n: 0 });
@@ -60,7 +60,7 @@ export class Parkour {
   // Swayambhu hill. Below: a level forecourt with the small golden Ganesh of Maru. Then the stairs with their lions, the thunderbolt at the head of
   // them, and the stupa whose eyes look out over the whole valley. The parapet at the top faces north, to the snows
   _hill(fix) {
-    const { x: X, stupa: SZ, low: L, top: T, gate: G } = HILL, W = this.w, holy = (n, x, z, ry, s, y) => { fix(n, x, z, ry, s, y); W.solids.at(-1).holy = 1; return W.solids.at(-1); };
+    const { x: X, stupa: SZ, low: L, top: T, gate: G } = HILL, W = this.w, holy = (n, x, z, ry, s, y) => { const q = fix(n, x, z, ry, s, y); q.holy = 1; return q; };
     for (const s of [-1, 1]) fix('house2', G + s * 5.05, -46.2, -s * P / 2); this.put('wood', box(5.4, .5, 1, G, 4.75, -46.9)); this.put('stone', box(5.6, .1, 1.2, G, 5.05, -46.9)); for (const s of [-1, 1]) this.put('gold', new THREE.ConeGeometry(.14, .5, 10).translate(G + s * 2.3, 5.35, -46.9));
     // low walls round the forecourt, topped with stone
     const wall = (x, z, hx, hz, h = 1.15) => { this.block(x, z, hx, hz, h, 'brick'); this.put('stone', box(hx * 2 + .16, .09, hz * 2 + .16, x, h + .04, z)); }; wall(42.6, -28.4, .22, 14.4); wall(81.4, -28.4, .22, 14.4); for (const s of [-1, 1]) { this.block(HILL.gate + s * 3.25, -46.9, .68, .24, 4.7, 'brick'); this.put('stone', box(1.5, .14, .62, HILL.gate + s * 3.25, 4.76, -46.9)); } /* no way round the closed gate */ wall(45.4, -43, 3, .22); wall(69, -43, 12.6, .22);
