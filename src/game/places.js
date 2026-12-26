@@ -1,7 +1,7 @@
 // Places worth finding. Each tells a little about the real one in Kathmandu. Sources are listed in docs/places.md
 import * as THREE from 'three/webgpu';
 import { attribute, vec3, cos, sin, time, positionGeometry, varying } from 'three/tsl';
-import { DURBAR, HILL } from './env.js';
+import { DURBAR, HILL, ASON, INDRA } from './env.js';
 const D = (x, z) => [DURBAR.x + x, DURBAR.z + z], T = HILL.top;
 export const PLACES = [
   { id: 'chaitya', at: [5.5, -9], r: 2.6, up: 3.7, name: 'Chaitya', np: 'चैत्य', text: 'A small Buddhist stupa. Visitors walk around it clockwise.' },
@@ -19,7 +19,11 @@ export const PLACES = [
   { id: 'maruganesh', at: [71.6, -31], r: 2.6, up: 4.2, name: 'Maru Ganesh', np: 'मरु गणेश', text: 'Also called Ashok Binayak. A very small golden shrine with no pinnacle on its roof. The story says ashok trees grew so close that nobody could put one on.' },
   { id: 'vajra', at: [HILL.x, -.4], r: 2.4, up: T + 3.4, name: 'The Great Thunderbolt', np: 'वज्र', text: 'A vajra, the thunderbolt that stands for wisdom nothing can break. It waits at the head of the long eastern stairs, which King Pratap Malla had built in the 1600s.' },
   { id: 'swayambhu', at: [HILL.x, 7.4], r: 2.8, up: T + 5.6, name: 'Swayambhu', np: 'स्वयम्भू', text: 'The story says this valley was a lake with a shining lotus on it. Manjushri cut the hills open, the water ran out, and the lotus became this stupa. Its eyes look in all four directions.' },
-  { id: 'himal', at: [HILL.x - 11, -2.4], r: 2.6, up: T + 2.2, name: 'The Himalaya', np: 'हिमाल', text: 'Look north, over the roofs. From left to right the great snows are Ganesh Himal, Langtang Lirung and Dorje Lakpa. Clear winter mornings show them best.' }];
+  { id: 'himal', at: [HILL.x - 11, -2.4], r: 2.6, up: T + 2.2, name: 'The Himalaya', np: 'हिमाल', text: 'Look north, over the roofs. From left to right the great snows are Ganesh Himal, Langtang Lirung and Dorje Lakpa. Clear winter mornings show them best.' },
+  { id: 'annapurna', at: [ASON.x + 5, ASON.z - 5.8], r: 2.6, up: 5.2, name: 'Annapurna of Ason', np: 'अन्नपूर्णा', text: 'She is the goddess of plentiful grain, and she looks after this market. Inside she is shown as a full grain measure. Six streets meet in front of her temple.' },
+  { id: 'nyalon', at: [ASON.x - 3.5, ASON.z + 3.4], r: 2.2, up: 2.4, name: 'The stone fish', np: 'असन', text: 'The story says a fish fell from the sky and landed here. This stone marks the spot, and the founding of Ason is told from it.' },
+  { id: 'akash', at: [INDRA.x - 9, INDRA.z - 1.2], r: 2.8, up: 5.4, name: 'Akash Bhairav', np: 'आकाश भैरव', text: 'The god of the sky. His great blue mask is kept upstairs, with shops underneath. Once a year, at Indra Jatra, it is brought out for everyone to see.' },
+  { id: 'pote', at: [INDRA.x + 15.6, INDRA.z - 2.8], r: 2.6, up: 3.4, name: 'Raki Bazaar', np: 'राकी बजार', text: 'Glass beads, string after string. The families who sell them are believed to have come from Iraq hundreds of years ago.' }];
 export class Markers { // a slow golden diamond over each place not found yet
   constructor(scene) {
     const o = new THREE.OctahedronGeometry(.2), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', o.attributes.position); g.setAttribute('normal', o.attributes.normal); this.a = new THREE.InstancedBufferAttribute(new Float32Array(PLACES.length * 4), 4); g.setAttribute('iP', this.a); g.instanceCount = PLACES.length;

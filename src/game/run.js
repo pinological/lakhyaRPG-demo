@@ -4,7 +4,7 @@ import { set, get, put } from '../store.js';
 import { save, saved, lvl } from './save.js';
 import { POWERS } from './powers.js';
 import { mobile } from './env.js';
-import { AREAS } from './areas.js';
+import { AREAS, areaAt } from './areas.js';
 import { Goals } from './goals.js';
 import { RAID, GIFTS } from './asjakari.js';
 // Four days and nights. Each is five waves: night, dawn, noon, sunset, and a boss at midnight. hour: 0 midnight, 1 noon
@@ -30,7 +30,7 @@ export class Run {
   load(c) { const e = this.e; Object.assign(this, { wave: c.wave, kills: c.kills, small: c.small || 0, lv: c.lv, xp: c.xp, swaps: c.swaps }); Object.assign(e.mods, c.mods); e.maxHp = c.max; e.hp = c.hp; e.energy = c.energy; e.lives = c.life; for (const k in c.pow) for (let i = 0; i < c.pow[k]; i++) e.powers.add(k); this.houses.forEach((p, i) => { if (c.down[i]) e.world.ruin(p); }); this.goals.reset(c.goals); e.world.park.gates.forEach((g, i) => { if (c.gates?.[i]) { g.state = 1; g.mesh.visible = false; e.world.breached = true; } }); }
   // every gate shut and whole again
   bar() { this.e.world.park.open(false); this.e.world.breached = false; }
-  gate(g, down) { const e = this.e; if (!this.on) return; if (!down) return this.say(`The ${g.label} is cracking: ${Math.ceil(g.hp / g.max * 100)}%`, 1.4); e.world.breached = true; sfx.boom(1.2); e.shake(.8); e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .35); this.say(`The ${g.label} is down. Carry the fight to ${AREAS[g.to].name}`, 3.5); }
+  gate(g, down) { const e = this.e; if (!this.on) return; if (!down) return this.say(`The ${g.label} is cracking: ${Math.ceil(g.hp / g.max * 100)}%`, 1.4); e.world.breached = true; sfx.boom(1.2); e.shake(.8); e.hp = Math.min(e.maxHp, e.hp + e.maxHp * .35); this.say(`The ${g.label} is down. Carry the fight to ${AREAS[areaAt(e.player.pos.x, e.player.pos.z) === g.to ? g.from : g.to].name}`, 3.5); }
   gain(n) { this.xp += n; }
   get sky() { const W = this.list[this.wave - 1]; return !W ? 'night' : /Rain|Storm/.test(W.w) ? 'rain' : W.hour === 0 ? 'night' : W.hour > .9 ? 'sun' : 'dawn'; }
   stop() { this.film = this.then = null; set({ film: null }); this.on = false; this.state = 'off'; this.e.world.hold = false; this.e.world.barred = false; this.bar(); this.e.spirits.clear(); this.houses.forEach((p) => { p.max = 5; p.hp = Math.min(p.hp, 5); }); this.e.freshHero(); set({ run: null, picks: null, end: null }); }

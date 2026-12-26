@@ -5,7 +5,7 @@ import bpy,bmesh,sys,math,json,random
 from mathutils import Vector as V, Matrix
 from mathutils.bvhtree import BVHTree
 args=sys.argv[sys.argv.index('--')+1:]; out=args[0]; bpy.ops.wm.read_factory_settings(use_empty=True); pi=math.pi
-MATS={'brick':(.42,.16,.09),'wood':(.16,.06,.03),'roof':(.3,.1,.06),'stone':(.36,.34,.31),'gold':(.9,.6,.15),'clay':(.4,.14,.06),'lamp':(1,.6,.2),'cloth':(.6,.1,.05),'window':(.05,.03,.02),'lime':(.9,.88,.82),'saffron':(.9,.55,.03),'red':(.62,.03,.02),'black':(.025,.025,.03),'water':(.4,.65,.7),'sky':(.25,.55,.8)}
+MATS={'brick':(.42,.16,.09),'wood':(.16,.06,.03),'roof':(.3,.1,.06),'stone':(.36,.34,.31),'gold':(.9,.6,.15),'clay':(.4,.14,.06),'lamp':(1,.6,.2),'cloth':(.6,.1,.05),'window':(.05,.03,.02),'lime':(.9,.88,.82),'saffron':(.9,.55,.03),'red':(.62,.03,.02),'black':(.025,.025,.03),'water':(.4,.65,.7),'sky':(.25,.55,.8),'brass':(.5,.38,.17),'leaf':(.16,.36,.07)}
 mats=[]; MI={}
 for i,(n,c) in enumerate(MATS.items()): m=bpy.data.materials.new(n); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*c,1); b.inputs['Metallic'].default_value=1 if n=='gold' else 0; b.inputs['Roughness'].default_value=.35 if n=='gold' else .8; mats.append(m); MI[n]=i
 tau_=2*pi
@@ -66,13 +66,13 @@ class Kit:
         for i,q in enumerate(pts): s.ball(m[0] if i%4 else m[1],r,*q,1,1,.8,u,v)
         return s
     # a flared Newar roof over a rectangle: half widths out at the eaves, half widths where it ends
-    def roof(s,z,wx,wy,h,tx,ty,lift=.2):
+    def roof(s,z,wx,wy,h,tx,ty,lift=.2,m='roof'):
         b=bmesh.new(); rs=[]; e=min(wx,wy)
         for j,(f,zz) in enumerate([(-.03,z-.09),(0,z+.05),(.3,z+h*.25),(.64,z+h*.6),(1,z+h)]):
             X=wx+(tx-wx)*f; Y=wy+(ty-wy)*f; rs.append([b.verts.new((sx*X,sy*Y,zz+(lift if sx and sy and j<2 else 0))) for sx,sy in((-1,-1),(0,-1),(1,-1),(1,0),(1,1),(0,1),(-1,1),(-1,0))])
         for a,d in zip(rs,rs[1:]):
             for i in range(8): b.faces.new((a[i],a[(i+1)%8],d[(i+1)%8],d[i]))
-        b.faces.new(rs[0][::-1]); b.faces.new(rs[-1]); s._in(b,'roof')
+        b.faces.new(rs[0][::-1]); b.faces.new(rs[-1]); s._in(b,m)
         for sx in(-1,1):
             for sy in(-1,1): q=[(sx*(wx+(tx-wx)*f),sy*(wy+(ty-wy)*f),zz) for f,zz in((0,z+.07+lift),(.3,z+h*.25+.02),(.64,z+h*.6+.02),(1,z+h+.02))]; [s.limb('wood',a,b,.075,.075,4,False) for a,b in zip(q,q[1:])] # ridge
         return s
@@ -414,7 +414,117 @@ def maruganesh(): # Ashok Binayak at Maru: a very small gilded shrine, open at t
         k.side(a*pi/2,1.22 if a%2 else 1.12); [k.leaf('gold',.12,.16,-1.05+i*.3,0,2.22,pi,.02) for i in range(8)]
     k.at().box('stone',.5,.8,.1,y=-1.5,z=0); done(k,'maruganesh',1.25,1.25)
 def guardian(): k=Kit(); k.box('stone',1.5,2.0,.7,bev=.05).box('stone',1.25,1.75,.12,z=.7,bev=.02).lion(0,0,.8,1.35,'stone'); done(k,'guardian',.75,1.0)
-for f in(stupa,swayambhu,vajra,maruganesh,guardian,tower,kumari,gaddi,kastha,shivaparvati,bhairav,hanuman,column,bigbell,hiti,dabali): f()
+def ribs(k,z,w,h,t,n,m='brass'): # the seams of a sheet metal roof, laid with roof(): same curve
+    for a in range(4):
+        k.side(a*pi/2,0)
+        for i in range(n):
+            u=(i+.5)/n*2-1; P=[(u*(w+(t-w)*f)*.93,-(w+(t-w)*f)-.01,zz) for f,zz in((0,z+.07),(.3,z+h*.25+.02),(.64,z+h*.6+.02),(.99,z+h+.01))]; [k.limb(m,p,q,.045,.04,4,False) for p,q in zip(P,P[1:])]
+    return k.at()
+def fringe(k,z,w,n,lift=.2,m='gold',s=.17): # gilt leaves and little bells hanging along the eaves
+    for a in range(4):
+        k.side(a*pi/2,w)
+        for i in range(n): u=(i+.5)/n*2-1; c=lift*max(0,abs(u)-.55)*1.6; k.leaf(m,s*.8,s,u*w*.97,-.02,z+c,pi,.015)
+    return k.at()
+def ribbon(k,P,w=.2): # the pataka: a gilt ribbon that hangs from the pinnacle down over the roofs
+    for (y0,z0),(y1,z1) in zip(P,P[1:]): l=math.hypot(y1-y0,z1-z0); k.box('gold',w,l+.03,.035,0,(y0+y1)/2,(z0+z1)/2-.017,rx=math.atan2(z1-z0,y1-y0))
+    return k.leaf('gold',w*2.1,.5,0,P[-1][0]-.02,P[-1][1]+.06,pi,.03)
+def torana(k,m,x,z,rx,rz,y=-.2,n=11): # half a wheel of petals over a door
+    for i in range(n): a=pi*i/(n-1); k.leaf(m,rx*.4,rx*.52,x+math.cos(a)*rx,y,z+math.sin(a)*rz,pi/2-a,.05)
+    k.ball(m,rx*.42,x,y,z+rz*.35,1.2,.5,1,9,6); return k
+def annapurna(): # Ason, after photographs: three brass roofs one above the other, the shrine open below behind red panels and rows of bells
+    k=Kit(); k.box('stone',6.6,6.6,.22,bev=.03).box('stone',5.6,5.6,.2,z=.22,bev=.03).box('wood',3.3,3.3,2.95,z=.42)
+    for a in range(4):
+        k.side(a*pi/2,1.65); k.box('gold',1.5,.2,2.35,z=.42).box('black',.86,.1,1.6,y=-.1,z=.95).box('gold',1.0,.24,.42,y=-.05,z=.5)
+        for q in(-1,1): k.turn('gold',[(.1,.42),(.07,.55),(.07,2.3),(.12,2.5)],8,q*.62,-.14).box('red',.74,.1,1.15,x=q*1.2,y=-.02,z=.42).box('gold',.8,.12,.1,x=q*1.2,y=-.02,z=1.57).box('black',.7,.06,.75,x=q*1.2,y=.0,z=1.7)
+        torana(k,'gold',0,2.62,.62,.42,-.18)
+        if not a: k.ball('gold',.2,0,-.16,1.25,1,.6,1.1,10,7).ball('red',.09,0,-.24,1.5,1,.5,1,7,5).beads([(math.sin(t)*.27,-.24,1.3-.2*math.cos(t)) for t in[(i/8-.5)*3.4 for i in range(9)]],.045,u=5,v=3)
+    k.at()
+    for x in(-2.35,2.35):
+        for y in(-2.35,2.35):
+            k.box('wood',.24,.24,2.8,x,y,.42)
+            for i in range(6): k.turn('gold',[(.12,0),(.1,.07),(.03,.13)],7,x+(.17 if x>0 else -.17),y-.05,z=.95+i*.32) # bells up the posts
+    for q in(-1,1): k.lion(q*1.35,-3.25,0,.82,'gold').box('stone',.75,.16,1.25,x=q*2.7,y=-3.05,z=0,bev=.05)
+    for a,b,h,t,z,l in((3.75,2.0,1.2,1.62,3.3,.42),(2.75,1.45,1.0,1.05,5.35,.36),(1.8,.85,.95,.1,7.15,.32)):
+        k.struts(b,b,z+.05,(a-b)*.72,.75,.85).roof(z,a,a,h,t,t,l,'brass'); ribs(k,z,a,h,t,7); fringe(k,z-.02,a,18 if a>3 else 13,l)
+        for x in(-1,1):
+            for y in(-1,1): k.limb('gold',(x*a,y*a,z+l),(x*(a+.22),y*(a+.22),z+l+.26),.05,.02,5)
+    k.box('wood',3.0,3.0,1.0,z=4.45).box('wood',1.95,1.95,.85,z=6.3)
+    for a in range(4):
+        k.side(a*pi/2,1.5); [k.win(x,4.62,.5,.55) for x in(-.85,0,.85)]; k.side(a*pi/2,.97); [k.win(x,6.45,.42,.45) for x in(-.42,.42)]
+    k.at().pin(8.05,1.15)
+    for x in(-1,1): k.pin(8.0,.5,x*.24,0)
+    ribbon(k,[(-.2,8.35),(-1.15,7.62),(-1.95,7.2),(-2.0,6.35),(-2.95,5.45),(-3.0,4.4),(-3.95,3.42),(-3.97,2.75)],.2); done(k,'annapurna',2.9,2.9)
+def akash(): # Indra Chowk, after photographs: shops below, golden beasts along the balcony, a black carved gallery and one great tiled roof
+    k=Kit(); X,Y=7,3.9; k.box('stone',2*X+.7,2*Y+.7,.22,bev=.03).box('brick',2*X,2*Y,5.7,z=.22)
+    k.box('stone',2*X+.12,2*Y+.12,.1,z=3.05); k.side(0,Y)
+    for i in range(9): x=-5.2+i*1.12; k.box('black',1.0,.12,2.15,x=x,y=-.02,z=.25); [k.box('wood',.045,.1,2.1,x=x+q,y=-.08,z=.27) for q in(-.46,0,.46)]
+    k.box('brass',10.6,1.35,.07,x=-.75,y=-.62,z=2.78,rx=.3); [k.box('wood',.07,1.35,.07,x=-5.9+i*.86,y=-.62,z=2.84,rx=.3) for i in range(13)]
+    # the balcony
+    k.box('brick',10.6,1.05,.42,x=-.75,y=-.5,z=3.05).box('wood',10.7,.08,.08,x=-.75,y=-1.0,z=4.0).box('wood',10.7,.06,.06,x=-.75,y=-1.0,z=3.66); [k.box('wood',.05,.05,.55,x=-5.95+i*.4,y=-1.0,z=3.47) for i in range(27)]
+    for x in(-5.4,-2.75,1.3,3.9): k.box('brick',.72,.7,.75,x=x,y=-.8,z=3.05); O=k.M; k.M=O@Matrix.Translation((x,-.8,3.72)); T=k.M; beast(k,.62); k.M=O
+    # the gilded doors behind it
+    k.box('gold',1.7,.2,1.95,x=-.75,y=-.03,z=3.45).box('black',.95,.12,1.5,x=-.75,y=-.13,z=3.5); torana(k,'gold',-.75,5.3,.8,.5,-.2)
+    for q in(-1,1): k.leaf('gold',.5,1.5,-.75+q*1.25,-.75,3.9,q*.12,.04)
+    for x in(-3.9,2.55): k.box('gold',1.5,.18,1.25,x=x,y=-.03,z=3.75).box('black',.8,.1,.8,x=x,y=-.1,z=3.95); torana(k,'gold',x,4.95,.6,.34,-.16,9)
+    for x in(-6.15,5.75): k.fine(x,3.75,.95,1.25)
+    # the way up, at the right hand end, with its own lion
+    k.box('gold',1.5,.22,2.3,x=5.75,y=-.04,z=.22).box('black',.85,.12,1.75,x=5.75,y=-.14,z=.24); torana(k,'gold',5.75,2.45,.72,.45,-.2,9); k.at().lion(6.75,-Y-.75,0,.8,'gold')
+    for a,D,xs in((pi/2,X,(-2.3,0,2.3)),(pi,Y,(-5,-2.5,0,2.5,5)),(-pi/2,X,(-2.3,0,2.3))): k.side(a,D); [k.win(x,z,.85,1.1) for x in xs for z in(.9,3.7)]
+    # the black gallery, wider than the walls, and the deep eaves
+    k.at().box('black',2*X+.5,2*Y+.5,.16,z=5.5).box('black',2*X+1.0,2*Y+1.0,.7,z=5.66).box('black',2*X+1.2,2*Y+1.2,.1,z=6.36).box('black',2*X+.7,2*Y+.7,1.1,z=6.46)
+    for a,D,L,n in((0,Y+.5,X+.4,20),(pi,Y+.5,X+.4,20),(pi/2,X+.5,Y+.4,11),(-pi/2,X+.5,Y+.4,11)):
+        k.side(a,D); [k.box('wood',.07,.08,.6,x=-L+2*L*i/n,y=-.02,z=5.71) for i in range(n+1)]; [k.box('window',L*2/n*1.45,.05,.62,x=-L+2*L*(i+.5)/n,y=.14,z=6.62) for i in range(0,n,2)]
+    k.at().struts(X+.35,Y+.35,7.5,1.35,.95,1.45).roof(7.4,X+2.1,Y+2.1,3.0,X-3.0,.15,.22)
+    for a,D,L in((0,Y+2.05,X+2.05),(pi,Y+2.05,X+2.05),(pi/2,X+2.05,Y+2.05),(-pi/2,X+2.05,Y+2.05)):
+        k.side(a,D).box('gold',2*L-.2,.05,.16,y=.03,z=7.32); k.box('red',2*L-.3,.03,.34,y=.07,z=7.0); n=round(L*3); [k.leaf('gold',.12,.16,-L+.15+(2*L-.3)*(i+.5)/n,.0,7.33,pi,.015) for i in range(n)]
+    k.at()
+    for x,q in((-.75,.95),(-1.45,.6),(-.05,.6)): k.pin(10.35,q,x)
+    k.at(-.75); T=k.M; ribbon(k,[(-.1,10.62),(-.25,10.42),(-2.26,9.29),(-4.25,8.24),(-6.03,7.55),(-6.07,5.9)],.2); k.M=T; k.at(); done(k,'akash',7.1,4.0)
+def beast(k,s): # a standing temple beast in gilt bronze, half lion and half horse, one forepaw lifted; faces -Y
+    c=Kit(); B=lambda r,*q:c.ball('gold',r,*q,u=10,v=7); L=lambda a,b,p,q:c.limb('gold',a,b,p,q,8)
+    B(.3,0,.1,1.0,.85,1.7,.95); B(.29,0,-.38,1.12,.9,.9,1.15); L((0,-.42,1.2),(0,-.62,1.62),.21,.16); B(.21,0,-.72,1.75,.95,1.25,.9); B(.12,0,-.95,1.68,1.05,1,.7)
+    for q in(-1,1):
+        L((q*.17,.45,.95),(q*.18,.55,.5),.14,.08); L((q*.18,.55,.5),(q*.18,.45,.06),.08,.07); B(.09,q*.18,.38,.06,1,1.5,.6); B(.06,q*.12,-.62,1.95,.6,.6,1.6)
+        if q<0: L((q*.17,-.45,1.0),(q*.18,-.42,.5),.12,.08); L((q*.18,-.42,.5),(q*.18,-.45,.06),.08,.07); B(.09,q*.18,-.52,.06,1,1.5,.6)
+        else: L((q*.17,-.45,1.0),(q*.2,-.8,.85),.12,.08); L((q*.2,-.8,.85),(q*.2,-.78,.5),.07,.06)
+    for i in range(6): B(.1,0,-.42+i*.05,1.72-i*.13,.8,1,1)
+    L((0,.58,1.1),(0,.85,1.35),.07,.06); L((0,.85,1.35),(0,.72,1.75),.07,.09)
+    T=Matrix.Scale(s,4); k.sculpt('gold',c,900,.03,2,T); O=k.M; k.M=O@T
+    for q in(-1,1): k.ball('black',.035,q*.12,-.9,1.82,1,.7,1,5,3)
+    k.box('red',.62,.6,.05,y=.12,z=1.27); k.M=O; return k
+def nyalon(): # the stone fish of Ason, lying in its trough
+    k=Kit(); k.box('stone',2.3,1.5,.2,bev=.03).box('stone',2.0,1.2,.3,z=.2,bev=.02).box('clay',1.8,1.0,.03,z=.5)
+    for q in(-1,1): k.box('stone',2.0,.12,.12,y=q*.54,z=.5,bev=.02).box('stone',.12,1.2,.12,x=q*.94,z=.5,bev=.02)
+    c=Kit(); [c.ball('stone',r,x,0,.66,1.25,.85,.8,u=12,v=8) for x,r in((-.55,.13),(-.42,.18),(-.25,.21),(-.05,.215),(.15,.19),(.33,.15),(.48,.1),(.58,.07))]; c.limb('stone',(.6,0,.66),(.8,.13,.7),.05,.03).limb('stone',(.6,0,.66),(.8,-.13,.7),.05,.03).limb('stone',(.62,0,.66),(.84,0,.68),.05,.03).limb('stone',(-.3,0,.85),(.12,0,.86),.035,.02); [c.limb('stone',(-.22,q*.16,.66),(-.05,q*.3,.6),.04,.02) for q in(-1,1)]
+    k.sculpt('stone',c,900,.016,1)
+    for q in(-1,1): k.ball('lime',.035,-.56,q*.085,.72,1,.6,1,8,5).ball('black',.02,-.565,q*.1,.725,1,.6,1,6,4)
+    for i in range(6): k.ring('stone',.2-.02*abs(i-1.5),.012,-.34+i*.14,0,.66,(1,0,0),12)
+    for x,m in((-.36,'red'),(-.1,'saffron'),(.05,'red'),(.2,'saffron')): k.ball(m,.09,x,0,.8,1.2,.9,.45,7,4)
+    rr=random.Random(3); [k.ball(rr.choice(('red','saffron','lime')),.035,rr.uniform(-.8,.8),rr.choice((-1,1))*rr.uniform(.28,.42),.545,1,1,.5,5,3) for i in range(16)]; done(k,'nyalon',1.15,.75)
+def shiva(): # Indra Chowk: a small white domed shrine
+    k=Kit(); k.box('stone',4.0,4.0,.35,bev=.03).box('stone',3.4,3.4,.3,z=.35,bev=.03).box('lime',2.7,2.7,2.3,z=.65).box('lime',3.05,3.05,.16,z=2.95,bev=.03).box('lime',2.6,2.6,.3,z=3.11)
+    for a in range(4):
+        k.side(a*pi/2,1.35).box('lime',1.35,.2,1.95,y=-.03,z=.65).box('black',.85,.12,1.55,y=-.1,z=.67); torana(k,'lime',0,2.25,.55,.36,-.12,9)
+        for q in(-1,1): k.turn('lime',[(.14,.65),(.1,.8),(.1,2.65),(.15,2.9)],8,q*1.15,-.08)
+    k.at().turn('lime',[(1.22,3.4),(1.27,3.6),(1.24,3.95),(1.08,4.35),(.78,4.68),(.4,4.88),(.16,4.94)],24).turn('saffron',[(1.28,3.42),(1.31,3.47),(1.28,3.53)],24).pin(4.92,.85)
+    for x in(-1,1):
+        for y in(-1,1): k.turn('lime',[(.2,3.41),(.22,3.55),(.12,3.75),(.02,3.95)],8,x*1.15,y*1.15)
+    done(k,'shiva',1.75,1.75)
+def veg(): # what the market sells: greens, radishes, oranges and spices in baskets on a mat
+    k=Kit(); rr=random.Random(8); k.box('cloth',1.5,1.15,.03)
+    for x,y,r,m in((-.42,-.24,.27,'saffron'),(.2,-.28,.25,'red'),(-.36,.28,.29,'lime'),(.32,.24,.31,'leaf')):
+        k.turn('wood',[(r*.72,.02),(r,.24),(r*1.06,.27),(r*.9,.25)],10,x,y)
+        for i in range(12): a=i*2.4; q=r*.78*math.sqrt((i+.5)/12); (k.limb('lime',(x+math.cos(a)*q-.08,y+math.sin(a)*q,.29+.05*(1-q/r)),(x+math.cos(a)*q+.12,y+math.sin(a)*q,.33),.035,.008,5) if m=='lime' else k.ball(m,.082,x+math.cos(a)*q,y+math.sin(a)*q,.27+.11*(1-q/r),1,1,.9,6,4))
+    done(k,'veg',.75,.58)
+def pote(): # the glass bead sellers of Raki Bazaar: strings of beads hanging in rows
+    k=Kit(); k.box('wood',2.3,.95,.62,bev=.02).box('cloth',2.34,.98,.08,z=.6)
+    for x in(-1.1,1.1): k.box('wood',.09,.09,2.45,x,.38,0)
+    for z in(1.6,2.35): k.limb('wood',(-1.15,.38,z),(1.15,.38,z),.035,.035,5)
+    C=('red','red','saffron','leaf','sky','red','black','lime','red','sky','saffron','red','leaf','red')
+    for j,z in enumerate((2.33,1.58)): [k.limb(C[(i*5+j*3)%14],(-1.02+i*.157,.36,z),(-1.02+i*.157,.33,z-.66),.055,.045,5) for i in range(14)]
+    for i in range(7): k.ball(C[(i*3)%14],.12,-.9+i*.3,-.12+(i%2)*.2,.7,1.1,1,.5,7,4)
+    k.box('roof',2.6,1.5,.06,y=-.1,z=2.5,rx=.12); done(k,'pote',1.2,.55)
+for f in(stupa,swayambhu,vajra,maruganesh,guardian,tower,kumari,gaddi,kastha,shivaparvati,bhairav,hanuman,column,bigbell,hiti,dabali,annapurna,akash,nyalon,shiva,veg,pote): f()
 FLOOR={'swayambhu':HILL,'vajra':HILL}
 rnd=random.Random(4); man={}; objs=[]
 DIR=[V((math.cos(t)*r,math.sin(t)*r,math.sqrt(1-r*r))) for i in range(20) for t,r in((i*2.39996,math.sqrt((i+.5)/20)),)]
@@ -442,5 +552,5 @@ if len(args)>1:
     sc=bpy.context.scene; sc.render.engine='BLENDER_WORKBENCH'; sc.display.shading.light='STUDIO'; sc.display.shading.color_type='MATERIAL'; sc.display.shading.show_cavity=True
     for m,c in zip(mats,MATS.values()): m.diffuse_color=(*c,1)
     cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); sc.collection.objects.link(cam); sc.camera=cam; cam.data.type='ORTHO'; sc.render.resolution_x=2200; sc.render.resolution_y=620
-    for part,(a,b2) in enumerate(((0,5),(5,12))):
+    for part,(a,b2) in enumerate(((0,5),(5,12),(16,22))):
         L=objs[a:b2]; x0=L[0].location.x-man[L[0].name]['half'][0]; x1=L[-1].location.x+man[L[-1].name]['half'][0]; cam.data.ortho_scale=x1-x0+3; H=(x1-x0+3)*620/2200; cam.location=((x0+x1)/2+8,-40,H*.5-.8+9); cam.rotation_euler=(V((-8,40,-9))).to_track_quat('-Z','Y').to_euler(); sc.render.filepath=args[1].replace('.png',f'{part}.png'); bpy.ops.render.render(write_still=True)

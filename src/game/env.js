@@ -28,4 +28,6 @@ export const TREES = [[-10.5, 19, 1], [11.6, 19.4, .95], [-20.6, 16.5, .9], [21,
 // the Basantapur court, east of the temple court, reached through a passage
 export const DURBAR = { x: 57, z: -70 };
 // Swayambhu hill, south of the Durbar court: a forecourt on the level, stairs, a terrace half way (LOW) and the top where the great stupa stands (TOP)
+// the old trade road west of the square: Ason, the market where six streets meet, and Indra Chowk. gate: where the road between them runs; west: where the square opens on to it
+export const ASON = { x: -53.2, z: -70 }, INDRA = { x: -58.5, z: -8 }, OLD = { gate: -56, mid: -39, west: 2.27 };
 export const HILL = { x: 62, z: -28, gate: 52, stupa: 17, low: 2.4, top: 5.1 };

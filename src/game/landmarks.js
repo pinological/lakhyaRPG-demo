@@ -10,4 +10,6 @@ export const shaded = (g) => { if (!g.attributes._shade) g.setAttribute('_shade'
 export function landmarks(W, { man, scene }) {
   const by = {}; scene.traverse((o) => { if (o.isMesh) (by[man[o.name] ? o.name : o.parent.name] ||= []).push(o); });
   for (const n in by) { W.proto[n] = by[n]; W.A.man[n] = { ...W.A.man[n], ...man[n] }; } for (const n in W.proto) if (!/_shards$/.test(n)) for (const o of W.proto[n]) shaded(o.geometry);
+  // market goods have no recorded collapse of their own: a mat of vegetables bursts like a crate, a bead stall comes down like any stall
+  for (const [n, as] of [['veg', 'crate'], ['pote', 'stall']]) { const { row, takes, shards } = W.A.man[as]; Object.assign(W.A.man[n], { row, takes, shards }); W.proto[n + '_shards'] = W.proto[as + '_shards']; }
 }

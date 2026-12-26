@@ -19,7 +19,12 @@ What the cards say, and where it comes from:
 | Maru Ganesh (Ashok Binayak) | https://en.wikipedia.org/wiki/Ashok_Binayak_Temple, https://nepaltraveller.com/sidetrack/119 |
 | The Himalaya: which peaks can be seen | https://kathmandupost.com/visual-stories/2026/11/25/clear-skies-reveal-a-sweep-of-himalayan-peaks-from-namo-buddha, https://en.wikipedia.org/wiki/Ganesh_Himal. Shapes and order from Copernicus DEM height data (30 m and 90 m), snow and rock from Sentinel-2 pictures of clear October and November days, see tools/build_himal.py; the view is spread wider than the real one |
 | Kumari Ghar | https://www.lonelyplanet.com/points-of-interest/kumari-ghar-kumari-bahal/386969 |
+| Annapurna of Ason, the stone fish | https://en.wikipedia.org/wiki/Asan,_Kathmandu; the temple modelled after https://commons.wikimedia.org/wiki/File:Kathmandu-Asan-Annapurna-06-2013-gje.jpg and https://commons.wikimedia.org/wiki/File:AnnapurnaAjima1.jpg, the fish after https://commons.wikimedia.org/wiki/File:Nyalon_stone_fish.jpg |
+| Akash Bhairav | https://en.wikipedia.org/wiki/Indra_Chowk, https://en.wikipedia.org/wiki/Akash_Bhairav; modelled after https://commons.wikimedia.org/wiki/File:Wangah_square.jpg |
+| Raki Bazaar | https://en.wikipedia.org/wiki/Indra_Chowk |
 
-The cards for Gaddi Baithak, King Pratap Malla's column and the chaitya come from general web search and have not been checked against one firm source. Someone who knows the square should read all sixteen.
+The cards for Gaddi Baithak, King Pratap Malla's column and the chaitya come from general web search and have not been checked against one firm source. Someone who knows the square should read all twenty.
+
+Ason and Indra Chowk lie on the old trade road that runs from the Durbar Square through both, as in the real city, but they are nearer to each other here and Kel Tole between them is left out.
 
 Swayambhu hill stands right beside the Durbar court here. The real one is about two kilometres west of the square. Kali cannot climb the stupa, the thunderbolt or the Ganesh shrine.

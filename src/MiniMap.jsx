@@ -5,19 +5,19 @@ import { saved } from './game/save.js';
 import { AREAS, areaAt } from './game/areas.js';
 import { useGame } from './store.js';
 // A round map that turns with the camera, so up is always ahead. The town is painted once from the real layout; only what moves is drawn again.
-const X0 = -40, Z0 = -100, W = 128, H = 140, PX = 4, S = 336;
+const X0 = -86, Z0 = -100, W = 174, H = 140, PX = 4, S = 336;
 let town = null;
 const box = (c, p, k, ox, oz, grow = 0) => { c.save(); c.translate((p.x - ox) * k, (p.z - oz) * k); c.transform(p.c, -p.n, p.n, p.c, 0, 0); c.beginPath(); c.rect(-(p.hx + grow) * k, -(p.hz + grow) * k, (p.hx + grow) * 2 * k, (p.hz + grow) * 2 * k); };
 function paint(w) {
   const o = document.createElement('canvas'); o.width = W * PX; o.height = H * PX; const c = o.getContext('2d'); c.fillStyle = '#3b2a2b'; c.fillRect(0, 0, o.width, o.height);
   for (let j = 0; j < H * 2; j++) for (let i = 0; i < W * 2; i++) { const x = X0 + i / 2 + .25, z = Z0 + j / 2 + .25, g = inLawn(x, z) > .12, r = onRoad(x, z); if (g || r) { c.fillStyle = r ? '#7d6a60' : '#4c6b3c'; c.fillRect(i * 2, j * 2, 2.5, 2.5); } }
   for (const p of w.solids) if (p.box && !p.name && p.hx > 15) { box(c, p, PX, X0, Z0); c.fillStyle = p.h > 4 ? '#5d7a45' : '#4c6b3c'; c.fill(); c.restore(); }
-  const big = /swayambhu|vajra|maruganesh|basantapur|gaddi|kumari|kastha|shivaparvati|pagoda|shrine|bhairav|bigbell|chaitya/; for (const p of [...w.solids, ...w.props.filter((q) => !q.house && (q.z < -30 || q.x > 38))]) { if (!p.name || p.h < .8) continue; const b = big.test(p.name); box(c, p, PX, X0, Z0, .3); c.fillStyle = b ? '#c9803a' : /hiti/.test(p.name) ? '#4f93a3' : '#241617'; c.fill(); if (b) { c.strokeStyle = '#ffd98a'; c.lineWidth = 1.5; c.stroke(); } c.restore(); } return o;
+  const big = /swayambhu|vajra|maruganesh|basantapur|gaddi|kumari|kastha|shivaparvati|pagoda|shrine|bhairav|bigbell|chaitya|annapurna|akash|shiva/; for (const p of [...w.solids, ...w.props.filter((q) => !q.house && (q.z < -30 || q.x > 38 || q.x < -31))]) { if (!p.name || p.h < .8) continue; const b = big.test(p.name); box(c, p, PX, X0, Z0, .3); c.fillStyle = b ? '#c9803a' : /hiti/.test(p.name) ? '#4f93a3' : '#241617'; c.fill(); if (b) { c.strokeStyle = '#ffd98a'; c.lineWidth = 1.5; c.stroke(); } c.restore(); } return o;
 }
 const gate = (c, d, w, k) => { const a = Math.max(8, w * k); c.fillStyle = d.state ? '#7fd08a' : '#e2452f'; c.strokeStyle = '#1c1214'; c.lineWidth = 2.5; for (const s of d.state ? [-1, 1] : [0]) { const l = d.state ? a * .28 : a * 2, x = s * a * .85 - l / 2; c.strokeRect(x, -4, l, 8); c.fillRect(x, -4, l, 8); } };
 const star = (c, q, r) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, l = i % 2 ? r * .45 : r; c.lineTo(q[0] + Math.cos(a) * l, q[1] + Math.sin(a) * l); } c.closePath(); c.strokeStyle = '#1c1214'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#ffd84a'; c.fill(); };
 // The whole town on one sheet, north up. The game stands still while it is open, so it is drawn once
-const Z = 9, AT = [[0, 34], [2, -95.5], [57, -95.5], [62, 37]], short = (n) => n.replace(/^the /, '');
+const Z = 9, AT = [[0, 34], [2, -95.5], [57, -95.5], [62, 37], [-53.2, -95.5], [-58.5, 19.5]], short = (n) => n.replace(/^the /, '');
 export function Atlas({ eng, shut }) {
   const ref = useRef(), s = useGame(), g = eng.current, cat = g.cat.on, night = g.run.on, me = cat ? g.kali : g.player, f = saved().places, as = night && g.run.as, here = AREAS[areaAt(me.pos.x, me.pos.z)].name;
   useEffect(() => {

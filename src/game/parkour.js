@@ -6,17 +6,18 @@ import { texture, attribute, positionGeometry, normalGeometry, positionWorld, ve
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { env, mobile } from './env.js';
 import { pondMirror } from './light.js';
-import { DURBAR, HILL } from './env.js';
+import { DURBAR, HILL, ASON, INDRA, OLD } from './env.js';
 import { shaded } from './landmarks.js';
 import { noiseTex } from './lite.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), P = Math.PI;
 export const LANE = 1.9, COURT = { x: LANE, z: -70, r: 21.6 }; // the lane runs north from the gate; the court lies beyond it
+const LAMPS_A = [[-7, -4], [7.5, -3], [-8, 8], [4, 13], [12, -13], [-13, -13]], LAMPS_I = [[-8, -8], [8, -8], [-8, 8], [8, 6], [0, 15], [14, -14]]; // the same spots as in areas.js
 const POND = { x: LANE, z: -59.5, hx: 7, hz: 4.6 };
 const flat = (o = {}) => (mobile ? new THREE.MeshLambertNodeMaterial(o) : new THREE.MeshStandardNodeMaterial({ roughness: .8, ...o }));
 // a box whose texture is measured in metres
 function box(w, h, d, x = 0, y = 0, z = 0, ry = 0) { const g = new THREE.BoxGeometry(w, h, d), p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv; for (let i = 0; i < p.count; i++) Math.abs(n.getY(i)) > .5 ? u.setXY(i, p.getX(i), p.getZ(i)) : u.setXY(i, Math.abs(n.getX(i)) > .5 ? p.getZ(i) : p.getX(i), p.getY(i)); return g.rotateY(ry).translate(x, y, z); }
 
-const area = (x, z) => (x > 38.5 && z > -45.5 ? 4 : z > -38 ? (x < 0 ? 0 : 1) : x < 27 ? 2 : 3);
+const area = (x, z) => (x < -31 ? (z < OLD.mid ? 5 : 6) : x > 38.5 && z > -45.5 ? 4 : z > -38 ? (x < 0 ? 0 : 1) : x < 27 ? 2 : 3);
 export class Parkour {
   constructor(world, scene) { this.w = world; this.scene = scene; this.decks = []; this.ropes = []; this.geo = {}; this.poles = []; this._court(); }
   // kept apart by area, so an area behind you or far away is not drawn
@@ -36,12 +37,13 @@ export class Parkour {
     const W = this.w, X = LANE, C = COURT; this.water = { water: 1 }; const fix = (n, x, z, ry = 0, s = 1, y = 0) => W.fix(n, x, z, ry, s, y);
     // the gate: two brick piers and a beam that joins the roofs
     for (const s of [-1, 1]) this.block(X + s * 3.55, -26.6, .95, 1.2, 4.6, 'brick'); this.put('wood', box(9.2, .5, 1.5, X, 4.85, -26.6)); this.decks.push({ x: X, z: -26.6, y: 5.1, hx: 4.6, hz: .75, c: 1, n: 0 }); this.put('stone', box(9.4, .1, 1.7, X, 5.13, -26.6)); for (const s of [-1, 1]) this.put('gold', new THREE.ConeGeometry(.16, .6, 10).translate(X + s * 3.5, 5.45, -26.6));
-    this.door = { x: X, z: -26.9, hx: 2.6, hz: .2, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {} }; W.solids.push(this.door); this.gate2 = { x: 29.5, z: DURBAR.z, hx: .2, hz: 2.6, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {} }; W.solids.push(this.gate2); this.gates = [Object.assign(this.door, { label: 'north gate', to: 1 }), Object.assign(this.gate2, { label: 'palace gate', to: 2 })]; this.gate3 = { x: HILL.gate, z: -46.9, hx: 2.6, hz: .2, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {}, label: 'hill gate', to: 3 }; W.solids.push(this.gate3); this.gates.push(this.gate3); for (const g of this.gates) g.hp = g.max = 70; this.doorG = [box(2.55, 4.4, .16, X - 1.3, 2.2, -26.9), box(2.55, 4.4, .16, X + 1.3, 2.2, -26.9), ...[-1, 1].flatMap((s) => [.7, 1.9, 3.1].map((y) => box(2.2, .14, .1, X + s * 1.3, y, -26.76)))];
+    this.door = { x: X, z: -26.9, hx: 2.6, hz: .2, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {} }; W.solids.push(this.door); this.gate2 = { x: 29.5, z: DURBAR.z, hx: .2, hz: 2.6, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {} }; W.solids.push(this.gate2); this.gates = [Object.assign(this.door, { label: 'north gate', to: 1 }), Object.assign(this.gate2, { label: 'palace gate', to: 2 })]; this.gate3 = { x: HILL.gate, z: -46.9, hx: 2.6, hz: .2, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {}, label: 'hill gate', to: 3 }; W.solids.push(this.gate3); this.gates.push(this.gate3); this.gates.forEach((g, i) => { g.from = i; });
+    for (const [x, z, wide, label, from, to] of [[-26.6, OLD.west, 0, 'west gate', 0, 5], [(COURT.x + ASON.x) / 2, ASON.z, 0, 'market gate', 1, 4], [OLD.gate, OLD.mid, 1, 'old road gate', 4, 5]]) { const g = { x, z, hx: wide ? 2.6 : .2, hz: wide ? .2 : 2.6, h: 4.5, c: 1, n: 0, state: 0, solid: 1, box: 1, s: {}, label, from, to }; W.solids.push(g); this.gates.push(g); } for (const g of this.gates) g.hp = g.max = 70; this.doorG = [box(2.55, 4.4, .16, X - 1.3, 2.2, -26.9), box(2.55, 4.4, .16, X + 1.3, 2.2, -26.9), ...[-1, 1].flatMap((s) => [.7, 1.9, 3.1].map((y) => box(2.2, .14, .1, X + s * 1.3, y, -26.76)))];
     // lane
     for (const s of [-1, 1]) [-31, -37.1, -43.2].forEach((z, i) => fix(i === 1 ? 'house2' : 'house0', X + s * 3.75, z, -s * P / 2)); this.rope(V(X - 2.5, 5.2, -34), V(X + 2.5, 5.2, -34), .5, false); this.rope(V(X - 2.5, 5, -40), V(X + 2.5, 5, -40), .5, false);
     // houses round the court
     const row = (ox, oz, ax, az, ry, skip) => { let u = -22.4, i = 0; const seq = ['house1', 'house3', 'house0', 'house1', 'house2', 'house3', 'house0', 'house1']; while (u < 22) { const n = seq[(i++ + Math.abs(Math.round(ox + oz))) % 8], w = W.A.man[n].w + .06; const g = skip === true ? 0 : skip; if (g !== undefined && u + w > g - 4.95 && u < g + 4.95) { if (u < g - 5.1) { fix('house2', ox + ax * (g - 4.95 - 2.5), oz + az * (g - 4.95 - 2.5), ry); } u = g + 4.95; continue; } fix(n, ox + ax * (u + w / 2), oz + az * (u + w / 2), ry); u += w; } };
-    row(C.x, C.z + 22.9, 1, 0, P, true); row(C.x, C.z - 22.9, 1, 0, 0); row(C.x - 23, C.z, 0, 1, P / 2); row(C.x + 23, C.z, 0, 1, -P / 2, true); this._durbar(fix, row); this._hill(fix);
+    row(C.x, C.z + 22.9, 1, 0, P, true); row(C.x, C.z - 22.9, 1, 0, 0); row(C.x - 23, C.z, 0, 1, P / 2, true); row(C.x + 23, C.z, 0, 1, -P / 2, true); this._durbar(fix, row); this._hill(fix); this._road(fix, row);
     fix('pagoda', X, -78.5, 0, 1.7); fix('shrine', X - 14.5, -59, P / 2, 1.15); fix('shrine', X + 14.5, -59, -P / 2, 1.15); fix('chaitya', X - 9.6, -68.5, 0, 1.7); fix('chaitya', X + 9.6, -68.5, 0, 1.7); fix('bell', X - 14, -76, P / 2); fix('lantern', X - 8.4, -54, 0); fix('lantern', X + 8.4, -54, 0); fix('lantern', X - 8.4, -65.3, 0); fix('lantern', X + 8.4, -65.3, 0); fix('stall', X + 15, -72, -P / 2); fix('wall', X - 12.5, -51.5, 0); fix('wall', X + 12.5, -51.5, 0);
     // the pond: a low stone rim, still water, lotus leaves big enough to hop across
     const p = POND; for (const s of [-1, 1]) { this.block(p.x, p.z + s * (p.hz + .3), p.hx + .6, .3, .34, 'stone'); this.block(p.x + s * (p.hx + .3), p.z, .3, p.hz, .34, 'stone'); }
@@ -59,6 +61,26 @@ export class Parkour {
   }
   // Swayambhu hill. Below: a level forecourt with the small golden Ganesh of Maru. Then the stairs with their lions, the thunderbolt at the head of
   // them, and the stupa whose eyes look out over the whole valley. The parapet at the top faces north, to the snows
+  // the old trade road: Ason with Annapurna's temple, the stone fish and the market, then down to Indra Chowk and Akash Bhairav, and through the west gate back to the square
+  _road(fix, row) {
+    const A = ASON, I = INDRA, a = (n, x, z, ry = 0, s = 1) => fix(n, A.x + x, A.z + z, ry, s), c = (n, x, z, ry = 0, s = 1) => fix(n, I.x + x, I.z + z, ry, s), H = P / 2;
+    row(A.x - 23, A.z, 0, 1, H); row(A.x + 23, A.z, 0, 1, -H, true); row(A.x, A.z - 23, 1, 0, 0); row(A.x, A.z + 23, 1, 0, P, OLD.gate - A.x);
+    row(I.x - 23, I.z, 0, 1, H); row(I.x + 23, I.z, 0, 1, -H, OLD.west - I.z); row(I.x, I.z - 23, 1, 0, 0, OLD.gate - I.x); row(I.x, I.z + 23, 1, 0, P);
+    for (const s of [-1, 1]) { fix('house3', (COURT.x + A.x) / 2, A.z + s * 3.75, s < 0 ? 0 : P); fix('house0', -31, OLD.west + s * 3.75, s < 0 ? 0 : P); for (const z of [-42.2, -36]) fix('house0', OLD.gate + s * 3.75, z, -s * H); }
+    // the west gate stands where a house of the square stood
+    for (const s of [-1, 1]) this.block(-26.6, OLD.west + s * 2.85, 1.2, .38, 4.6, 'brick'); this.put('wood', box(1.5, .5, 6.3, -26.6, 4.85, OLD.west)); this.put('stone', box(1.7, .1, 6.5, -26.6, 5.13, OLD.west)); this.decks.push({ x: -26.6, z: OLD.west, y: 5.18, hx: .75, hz: 3.1, c: 1, n: 0 }); for (const s of [-1, 1]) this.put('gold', new THREE.ConeGeometry(.16, .6, 10).translate(-26.6, 5.45, OLD.west + s * 2.7));
+    // Ason
+    a('annapurna', 5, -10.5); a('nyalon', -3.5, 1.5, .5); a('shrine', -8.5, -16, 0); a('shrine', -17, -8.5, H, .72); a('dabali', 12.5, 9.5);
+    for (const [x, z, r] of [[-15.5, 2.5, H], [-15.5, 7, H], [-9, 17.5, P], [3.5, 18, P], [8.5, 18, P], [18, -8, -H], [18, 14.5, -H]]) a('stall', x, z, r);
+    for (const [x, z, r] of [[-11.4, 1.4, 1.5], [-11.6, 3.4, 1.7], [-11.2, 6.2, 1.4], [-11.5, 8.2, 1.6], [-8.6, -7.6, .3], [-6.4, -8, -.1], [-9.8, 13.2, .2], [-7.4, 13.6, -.2], [2.4, 14.4, .1], [5.2, 14, .2], [8.4, 14.2, -.1], [13.6, -6.2, 1.4], [13.8, -8.4, 1.7], [12.2, -12, .2], [-1.6, -14.5, .2], [14.2, 3.2, 1.5]]) a('veg', x, z, r);
+    for (const [n, x, z] of [['crate', -17, 4.8], ['crate', -13.6, 9.4], ['crate', 6, 16.6], ['crate', 17.6, -5.4], ['crate', 16.4, 16.6], ['pot', -12.8, -.8], ['pot', -13.6, .2], ['urn', 1.2, -8.2], ['urn', 8.9, -7.4], ['pot', 10.8, 15.6], ['pot', 11.8, 16.2], ['urn', -6.3, -13.4], ['pot', 16.2, -10.6]]) a(n, x, z, x * z);
+    // Indra Chowk
+    c('akash', -15.2, -2, H); c('shiva', 11.5, -13.5); c('shrine', -11.5, 15, P, .72); c('bell', 5, 17.5, P);
+    for (const [x, z, r] of [[17.8, -8.2, -H], [17.8, -4.6, -H], [17.8, -1, -H], [17.8, 2.6, -H], [-3.6, 18.2, P], [.2, 18.4, P]]) c('pote', x, z, r); for (const [x, z, r] of [[-6, -18, 0], [16.5, 16.8, P], [-17.5, 9.5, H]]) c('stall', x, z, r);
+    for (const [x, z, r] of [[-9.2, 4, 1.5], [-9.4, 6.2, 1.6], [-9.2, -8.8, 1.5], [6.2, -9.6, .1], [13.2, -6.4, 1.5]]) c('veg', x, z, r); for (const [n, x, z] of [['pot', 8.2, -15.6], ['pot', 14.9, -15.2], ['urn', 9, -10.6], ['urn', 14, -10.6], ['crate', -3.4, -17.4], ['crate', -8.8, -16.6], ['crate', 15.2, 5.4], ['pot', -14.8, 11.4], ['pot', 8, 15.8], ['urn', -8.4, 13.2]]) c(n, x, z, x * z);
+    for (const [L, k] of [[LAMPS_A, a], [LAMPS_I, c]]) for (const [x, z] of L) k('lantern', x, z);
+    for (const [p, q, s] of [[V(A.x + 20.5, 5.4, A.z - 2.5), V(A.x + 20.5, 5.4, A.z + 2.5), .45], [V(OLD.gate - 2.5, 5.2, -43), V(OLD.gate + 2.5, 5.2, -43), .5], [V(OLD.gate - 2.5, 5.2, -35), V(OLD.gate + 2.5, 5.2, -35), .5], [V(-31, 5.4, OLD.west - 2.5), V(-31, 5.4, OLD.west + 2.5), .45]]) this.rope(p, q, s, false);
+  }
   _hill(fix) {
     const { x: X, stupa: SZ, low: L, top: T, gate: G } = HILL, W = this.w, holy = (n, x, z, ry, s, y) => { const q = fix(n, x, z, ry, s, y); q.holy = 1; return q; };
     for (const s of [-1, 1]) fix('house2', G + s * 5.05, -46.2, -s * P / 2); this.put('wood', box(5.4, .5, 1, G, 4.75, -46.9)); this.put('stone', box(5.6, .1, 1.2, G, 5.05, -46.9)); for (const s of [-1, 1]) this.put('gold', new THREE.ConeGeometry(.14, .5, 10).translate(G + s * 2.3, 5.35, -46.9));
@@ -86,8 +108,11 @@ export class Parkour {
     this.r5 = this.rope(at(X - 9.5, -47.6), at(X - 3, -75.4), 1.3); this.r6 = this.rope(at(X + 3, -75.4), at(X + 23, -64), 1.1); [[X + 19, -84, 1.5], [X + 19, -85.9, 3], [X + 19, -87.8, 4.5], [X + 19.6, -89.7, 6.1]].forEach(([x, z, y]) => this.deck(x, z, y));
     this.deck(X + 3.5, -72.5, 4.3, .8, .7); this.deck(X + 2.9, -73.9, 8.4, .7, .6); // scaffolding up the great temple
     { const D = DURBAR, q = (x, z) => at(D.x + x, D.z + z); [[-14.9, -13.4, 1.5], [-14.9, -15.3, 3], [-14.9, -17.2, 4.5], [-14.9, -19.1, 6.1]].forEach(([x, z, y]) => this.deck(D.x + x, D.z + z, y)); this.r7 = this.rope(q(.2, -16.8), q(11.2, -4), .9); this.r8 = this.rope(q(-10.5, -16), q(-12.5, 6.6), 1.2); this.r9 = this.rope(q(-8.8, 11.2), q(-1.4, 16), .5); this.awning(D.x - 19.6, D.z + 17.5, 2.6, 1.7, 1, P / 2); for (const [a, b] of [[V(D.x + 7.2, 12.9, D.z - 5), q(-14, -21.6)], [V(D.x + 7.2, 12.9, D.z - 5), q(-21.8, 8.5)], [V(D.x + 7.2, 12.9, D.z - 5), q(6, 21.6)], [V(D.x + 7.2, 12.9, D.z - 5), q(21.8, -13)], [V(28, 5.6, D.z - 2.5), V(28, 5.6, D.z + 2.5)], [V(31.5, 5.4, D.z - 2.5), V(31.5, 5.4, D.z + 2.5)]]) this.rope(a, b, a.y > 8 ? 1.5 : .45, false); }
+    // flags from the pinnacles of Annapurna and Akash Bhairav, bamboo towers and awnings in the market
+    { const A = ASON, I = INDRA, pa = V(A.x + 5, 8.9, A.z - 10.5), pi = V(I.x - 15.2, 11, I.z - 1.2); for (const [a, b] of [[pa, at(A.x - 14, A.z + 22.4)], [pa, at(A.x + 22.4, A.z + 9)], [pa, at(A.x - 22.4, A.z - 4)], [pi, at(I.x + 22.4, I.z - 12)], [pi, at(I.x + 5, I.z + 22.4)], [pi, at(I.x + 12, I.z - 22.4)]]) this.rope(a, b, 1.6, false);
+      for (const [x, z, y] of [[A.x - 19, A.z + 12.5, 1.5], [A.x - 19, A.z + 14.4, 3], [A.x - 19, A.z + 16.3, 4.5], [A.x - 19.6, A.z + 18.2, 6.1], [I.x + 19, I.z + 17.4, 1.5], [I.x + 19, I.z + 15.5, 3], [I.x + 19, I.z + 13.6, 4.5]]) this.deck(x, z, y); this.awning(A.x + 19.6, A.z + 6.5, 2.4, 1.6, 1, P / 2); this.awning(A.x - 1, A.z - 19.8, 2.6, 1.7, 1); this.awning(I.x - 12.5, I.z - 18.6, 2.6, 1.7, 1); }
     // flags too high to reach, only for the eye
-    const pw = V(-12.5, 9.2, -13.5), pe = V(13.5, 9.2, -12.5); for (const [a, b] of [[pw, at(-25.4, 2.3)], [pw, at(-15.5, -25.4)], [pe, at(25.4, -.2)], [pe, at(11, -25.4)], [V(X, 15.6, -78.5), at(X - 22, -58)], [V(X, 15.6, -78.5), at(X + 22, -80)], [V(X, 15.6, -78.5), at(X + 9, -48)]]) this.rope(a, b, 1.4, false);
+    const pw = V(-12.5, 9.2, -13.5), pe = V(13.5, 9.2, -12.5); for (const [a, b] of [[pw, V(-26.6, 5.2, OLD.west)], [pw, at(-15.5, -25.4)], [pe, at(25.4, -.2)], [pe, at(11, -25.4)], [V(X, 15.6, -78.5), at(X - 22, -58)], [V(X, 15.6, -78.5), at(X + 22, -80)], [V(X, 15.6, -78.5), at(X + 9, -48)]]) this.rope(a, b, 1.4, false);
     this._meshes(); this._flags(); this._pond(); this._runs(top);
   }
   _meshes() {
@@ -97,6 +122,7 @@ export class Parkour {
     const d = this.doorM = new THREE.Mesh(shaded(mergeGeometries(this.doorG)), M.wood); d.userData.s = {}; d.castShadow = d.receiveShadow = true; this.scene.add(d);
     { const x = 29.5, z = DURBAR.z, G = [box(.16, 4.4, 2.55, x, 2.2, z - 1.3), box(.16, 4.4, 2.55, x, 2.2, z + 1.3), ...[-1, 1].flatMap((s) => [.7, 1.9, 3.1].map((y) => box(.1, .14, 2.2, x - .14, y, z + s * 1.3)))], d2 = new THREE.Mesh(shaded(mergeGeometries(G)), M.wood); d2.userData.s = {}; d2.castShadow = d2.receiveShadow = true; this.scene.add(d2); this.door.mesh = d; this.gate2.mesh = d2; }
     { const { x, z } = this.gate3, G = [box(2.55, 4.4, .16, x - 1.3, 2.2, z), box(2.55, 4.4, .16, x + 1.3, 2.2, z), ...[-1, 1].flatMap((s) => [.7, 1.9, 3.1].map((y) => box(2.2, .14, .1, x + s * 1.3, y, z - .14)))], q = this.gate3.mesh = new THREE.Mesh(shaded(mergeGeometries(G)), M.wood); q.userData.s = {}; q.castShadow = q.receiveShadow = true; this.scene.add(q); }
+    for (const g of this.gates.slice(3)) { const { x, z } = g, w = g.hx > g.hz, G = [-1, 1].flatMap((s) => [w ? box(2.55, 4.4, .16, x + s * 1.3, 2.2, z) : box(.16, 4.4, 2.55, x, 2.2, z + s * 1.3), ...[.7, 1.9, 3.1].map((y) => (w ? box(2.2, .14, .42, x + s * 1.3, y, z) : box(.42, .14, 2.2, x, y, z + s * 1.3)))]), q = g.mesh = new THREE.Mesh(shaded(mergeGeometries(G)), M.wood); q.userData.s = {}; q.castShadow = q.receiveShadow = true; this.scene.add(q); }
   }
   open(v) { for (const g of this.gates) { g.state = v ? 1 : 0; g.mesh.visible = !v; g.mesh.position.set(0, 0, 0); g.hp = g.max; } } // open by day, barred at night
   // a blow of the hero's near a barred gate wears it down; a big one counts for more, up to a limit
@@ -113,7 +139,7 @@ export class Parkour {
     const m = flat({ side: THREE.DoubleSide }), F = attribute('iF', 'vec4'), k = attribute('iK', 'float'), p = positionGeometry, c = cos(F.w), s = sin(F.w), w = float(step * .84), // sine waves run along each cloth and down it: still at the cord, widest at the hem, bigger when the wind picks up
       hang = p.y.negate(), ph = F.x.mul(1.7).add(F.z.mul(1.3)), a1 = time.mul(3.4).add(ph).sub(p.x.mul(4.6)).sub(hang.mul(2.4)), a2 = time.mul(5.7).add(ph.mul(1.9)).add(p.x.mul(7)).sub(hang.mul(3.6)), amp = env.gust.mul(.11).add(.075), fl = sin(a1).add(sin(a2).mul(.42)).mul(amp).add(env.gust.mul(.16)).mul(hang), slope = cos(a1).mul(-4.6).add(cos(a2).mul(2.9)).mul(amp).mul(hang).div(w), along = p.x.mul(w).add(sin(a1.mul(.6)).mul(hang).mul(.025)), side = fl, yy = p.y.mul(.3).add(fl.abs().mul(.2));
     m.positionNode = vec3(F.x.add(s.mul(along)).add(c.mul(side)), F.y.add(yy), F.z.add(c.mul(along)).sub(s.mul(side))); m.normalNode = transformNormalToView(vec3(c.sub(s.mul(slope)), .25, s.negate().sub(c.mul(slope))).normalize()); const pick = (i, col, r) => mix(r, vec3(...col), smoothstep(i - .5, i - .49, k)), col = pick(4, [.75, .5, .03], pick(3, [.03, .3, .08], pick(2, [.6, .03, .03], pick(1, [.72, .7, .64], vec3(.03, .1, .5))))); m.colorNode = varying(col).mul(smoothstep(.02, .06, uv().x).mul(smoothstep(.98, .94, uv().x)).mul(.25).add(.75)).mul(varying(slope).mul(.22).clamp(-.3, .3).add(1)); m.emissiveNode = varying(col).mul(.12);
-    this.flags = new THREE.Group(); this.scene.add(this.flags); for (let i = 0; i < 5; i++) { const l = a.filter((q) => area(q[0], q[2]) === i); if (!l.length) continue; const o = new THREE.Mesh(geo(l), m); o.receiveShadow = !mobile; this.flags.add(o); }
+    this.flags = new THREE.Group(); this.scene.add(this.flags); for (let i = 0; i < 7; i++) { const l = a.filter((q) => area(q[0], q[2]) === i); if (!l.length) continue; const o = new THREE.Mesh(geo(l), m); o.receiveShadow = !mobile; this.flags.add(o); }
   }
   _pond() {
     const p = POND, m = new THREE.MeshStandardNodeMaterial({ roughness: .05, metalness: 0 }), q = positionWorld.xz, rip = (f, s, a) => vec2(cos(q.x.mul(f).add(q.y.mul(f * .6)).add(time.mul(s))), sin(q.y.mul(f * 1.1).sub(q.x.mul(f * .4)).add(time.mul(s * .8)))).mul(a), r = rip(2.1, .9, .012).add(rip(5.3, 1.5, .009)); m.colorNode = vec3(.012, .05, .042); m.normalNode = transformNormalToView(vec3(r.x, 1, r.y).normalize()); m.aoNode = float(.12); m.emissiveNode = pondMirror(); const o = new THREE.Mesh(new THREE.PlaneGeometry(p.hx * 2, p.hz * 2).rotateX(-P / 2).translate(p.x, .1, p.z), m); o.receiveShadow = !mobile; this.scene.add(o); this.waterM = m;
