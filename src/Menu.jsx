@@ -5,6 +5,7 @@ import { useSave, tune, save, SHRINE, price, buy } from './game/save.js';
 import { mute, muteMusic, initAudio } from './game/audio.js';
 import { Icon, Mini } from './icons.jsx';
 import { PLACES } from './game/places.js';
+import { Atlas } from './MiniMap.jsx';
 import { Film, VILLAIN } from './Story.jsx';
 
 // Kali's book: every place on the left page, the one being read on the right. Pictures are taken in the game (public/places)
@@ -40,7 +41,7 @@ export function Shrine() {
 }
 const How = () => { const touch = matchMedia('(pointer:coarse)').matches; return <div className="how">
   <section><h3>Lakhey</h3><p>{touch ? 'Left thumb anywhere on the left side walks. Push all the way to run. Drag on the right to look.' : 'W A S D to walk, Shift to run, mouse to look, Esc for the menu.'}</p><p>Tap the fist to punch, again and again for the combo. Hold it and let go for a great blow. Jump twice for the bubble, and keep jump held to float in it. Punch in the air to come down like a meteor.</p><p>Roll away just before a blow lands and time slows down.</p></section>
-  <p className="credit">Music: “Dhime Baja” by Prajwal Shrestha. Damaru and murchunga by pbimal, bells by soundandmelodies and pashupati_007 (CC0).</p>
+  <p className="credit">Music: “Dhime Baja” by Prajwal Shrestha. Damaru and murchunga by pbimal, bells by soundandmelodies and pashupati_007 (CC0). The mountains contain Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved.</p>
   <section><h3>The night</h3><p>{VILLAIN} sends his spirits to tear the square down. Twenty waves come, by night, at dawn, in sunshine and in rain, and then Jakari himself. The north gate is old wood: beat it down with heavy blows to carry the fight into the Temple Court, and break the palace gate for the Durbar Court. The spirits follow you, and the houses you leave behind are safe from them. Each court has a goal of its own, shown at the top: meet it once a night for its reward. His vines can hold you: tap fast to burn them. Break his green shield to stun him. Every fifth wave brings a boss. Masons rebuild a few houses each morning. Keep at least half of the houses standing. Fallen spirits leave gems: walk near to gather them, and enough of them gain you a level and a power. A gift comes after every third wave and every boss. The game saves at the start of each wave.</p><p>Kali fights beside you. Choose Kali’s claws, or sharpen them at the shrine, to make her stronger.</p></section>
   <section><h3>Jakari</h3><p>The other side of the story. You are the drummer, and Lakhey comes to burn the forest. Throw leaves, raise a road of thorns, bind your enemies with vines, and beat the war drum behind your green shield. Eight waves, and Lakhey himself on the fourth and the last.</p></section>
   <section><h3>Kali the Cat</h3><p>Jump at a wall and hold to climb. Go through a violet hoop to start a run. Walk up to a golden marker to learn about the place, and open the book to read about it again. The lane north leads to two more courts. Sit still near Lakhey and see what he does.</p></section></div>; };
@@ -60,6 +61,7 @@ export function Title({ eng, start }) {
 }
 export function Pause({ eng }) {
   const s = useGame(), book = s.menu === 'places', [page, go] = useState(book ? 'places' : 'home'), g = eng.current; // the book on screen opens straight at the places, and closes back into the game
+  if (s.menu === 'map') return <Atlas eng={eng} shut={() => g.pause(false)} />;
   if (page === 'places') return <Book shut={() => (book ? g.pause(false) : go('home'))} />;
   if (page !== 'home') return <section className="sheet menu"><Back to="home" go={go} /><h2>{{ set: 'Settings', how: 'How to play' }[page]}</h2>{page === 'set' ? <Settings eng={eng} /> : <How />}</section>;
   return <section className="sheet menu"><h2>Paused</h2><nav className="col"><button className="go" autoFocus onClick={() => g.pause(false)}>Carry on</button><button className="go alt" onClick={() => go('set')}>Settings</button><button className="go alt" onClick={() => go('how')}>How to play</button>{s.cat && <button className="go alt" onClick={() => go('places')}><Mini id="book" />Book of places</button>}

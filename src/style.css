@@ -281,3 +281,22 @@ body .cover{gap:14px;font-size:19px}body .cover::before{width:72px;height:72px}b
 /* the side task speaks up when it is new, then steps back */
 .goal{animation:settle 1.2s 8s both}
 @keyframes settle{to{opacity:.5;background-color:transparent;border-color:transparent;box-shadow:none}}
+/* the whole town, opened by a tap on the small map (M on a keyboard) */
+.mapbtn{position:absolute;z-index:3;left:14px;top:6px;width:130px;height:149px;border-radius:50%;background:none;zoom:calc(var(--s,1)*var(--k,1))}
+.sheet>.atlas{--m:min(calc(var(--H)*.9),calc(var(--W)*.5),760px);zoom:1;position:relative;display:flex;flex:none;gap:calc(var(--m)*.045);padding:calc(var(--m)*.025);height:var(--m);max-width:calc(var(--W)*.94);border-radius:14px;background:#2a1512f5;box-shadow:inset 0 0 0 2px #c08f3f,0 18px 50px #000c;text-align:left;font-size:max(12.5px,calc(var(--m)/36));line-height:1.35}
+.atlas canvas{flex:none;height:100%;width:auto;border-radius:8px}.atlas .side{width:calc(var(--m)*.92);min-width:0;padding-right:calc(var(--m)*.05);display:flex;flex-direction:column;gap:.6em;overflow:auto}
+.sheet .atlas h2{font:400 2.1em/1 Rakkas,serif;color:var(--gold);padding-right:44px}.sheet .atlas p{margin:0;font-size:1em;max-width:none}.sheet .atlas .tip{opacity:.8}
+.atlas ul,.atlas ol{display:grid;grid-template-columns:1fr 1fr;gap:.3em .9em;margin:0;padding:0}.atlas ul{list-style:none}.atlas ol{list-style-position:inside}.atlas ol li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.atlas ol .no{opacity:.55}
+.key li{display:flex;align-items:center;gap:.5em}.key i{flex:none;width:.95em;height:.95em;border-radius:50%;box-shadow:0 0 0 1.5px #1c1214}.key .bar{height:.45em;border-radius:2px}
+.atlas .shut{right:-12px;top:-12px}
+/* the count sits in the middle of its plaque, and the houses bar stays inside its box */
+.hud .top{align-items:center;white-space:nowrap}.hud .top strong{line-height:.8;transform:translateY(.07em)}.stand .meter{min-width:0}
+/* phones on their side: a bigger map, bigger words, bigger buttons (their size is --b in main.jsx) */
+@media(max-height:480px) and (pointer:coarse){
+.map{left:22px;top:36px;width:114px;height:114px}.mapring,.mapbtn{left:10px;top:4px;width:138px;height:158px}
+.stand{left:10px;top:163px;width:138px;font-size:12px;line-height:1.1;padding:3px 7px}.stand strong{font-size:18px}.stand .meter{height:7px;margin:2px 0 1px}.stand small{font-size:10px}
+.lvl{left:10px;top:200px;width:138px}.stand:has(small)~.lvl{top:212px}.pow{left:156px;grid-template-columns:repeat(2,32px)}.pow span{width:32px;height:32px}
+.head{grid-template-columns:minmax(calc(232px*var(--u)),1fr) minmax(0,calc(380px*var(--u))) minmax(calc(76px*var(--s,1)),1fr)}
+.hud .top{padding:7px 25px 6px;gap:7px;border-image-width:11px 23px}.hud .top strong{font-size:28px}.hud .top em{font-size:15px}.goal{font-size:12.5px}
+}
+.atlas.night .side{width:calc(var(--m)*.62)}

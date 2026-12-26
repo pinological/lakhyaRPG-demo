@@ -47,7 +47,7 @@ Each prop is pre-fractured, and four different collapses are recorded at 15 FPS 
 - `steep` in `src/game/engine.js` builds shaders in the background behind the loading film, so the first frame does not freeze.
 
 ## Credits
-Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (CC0). Font: Rakkas (OFL). Sounds are synthesised in code.
+Animations: Quaternius Universal Animation Library (CC0). Textures: Poly Haven (CC0). Mountains (`tools/build_himal.py`): contain Copernicus DEM © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018, provided under COPERNICUS by the European Union and ESA; all rights reserved. Font: Rakkas (OFL). Sounds are synthesised in code.
 
 ## Night, weather and nature
 
